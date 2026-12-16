@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERP maison — guide d'utilisation</title>
+<style>
+  :root { --texte:#1b1d2a; --second:#474b60; --discret:#646a82; --bordure:#e1e4ef; --doux:#f4f5fb; --accent:#6c47ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; color: var(--texte); line-height: 1.6; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 40px 0 10px; padding-top: 10px; border-top: 2px solid var(--bordure); }
+  .chapeau { color: var(--second); font-size: 18px; }
+  .astuce { border-left: 4px solid var(--accent); background: #f3f0ff; padding: 10px 14px; margin: 14px 0; }
+  nav { background: var(--doux); border-radius: 12px; padding: 12px 20px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--bordure); }
+  th { background: var(--doux); }
+  @media print { h2 { break-before: page; } }
+</style>
+</head>
+<body>
+<main>
+<h1>ERP maison — guide d'utilisation</h1>
+<p class="chapeau">Tout ce qu'il faut pour utiliser l'ERP, sans connaissance technique.</p>
+
+<nav aria-label="Sommaire"><ol>
+  <li><a href="#connexion">Se connecter</a></li>
+  <li><a href="#accueil">L'accueil et vos apps</a></li>
+  <li><a href="#organisations">Plusieurs organisations</a></li>
+  <li><a href="#compte">Mon compte</a></li>
+  <li><a href="#membres">Gérer les membres</a></li>
+  <li><a href="#apps">Gérer les apps</a></li>
+  <li><a href="#journal">Le journal</a></li>
+  <li><a href="#plateforme">La plateforme (super-administrateur)</a></li>
+  <li><a href="#erreur">Si une fenêtre d'erreur s'ouvre</a></li>
+</ol></nav>
+
+<section id="connexion">
+<h2>1. Se connecter</h2>
+<p>
+  Ouvrez l'adresse de l'ERP et entrez votre adresse e-mail et votre mot de passe. Vous n'avez pas encore de
+  compte ? C'est l'administrateur de votre organisation qui vous ajoute : il vous communique un
+  <strong>mot de passe provisoire</strong>.
+</p>
+<p>
+  À la première connexion, l'ERP vous demande d'abord de <strong>choisir votre propre mot de passe</strong>
+  (10 caractères au moins). L'accueil reste fermé tant que c'est le provisoire.
+</p>
+</section>
+
+<section id="accueil">
+<h2>2. L'accueil et vos apps</h2>
+<p>L'accueil montre des <strong>tuiles de couleur</strong> :</p>
+<ul>
+  <li><strong>Vos apps</strong> : les apps de votre organisation (par exemple Présences). Une tuile les ouvre dans un nouvel onglet.</li>
+  <li><strong>Gérer…</strong> : Membres, Apps et Journal, visibles seulement pour les propriétaires et les administrateurs.</li>
+  <li><strong>Plateforme</strong> : Organisations, visible seulement pour le super-administrateur.</li>
+</ul>
+<p>Chaque page a un lien <strong>« ← Accueil »</strong> en haut pour revenir aux tuiles.</p>
+<div class="astuce">L'ERP suit le réglage de votre appareil : fond clair d'habitude, fond sombre si votre téléphone est en mode sombre. Il s'adapte aussi au grand écran d'un téléphone pliant.</div>
+</section>
+
+<section id="organisations">
+<h2>3. Plusieurs organisations</h2>
+<p>
+  Une même personne peut faire partie de plusieurs organisations, par exemple deux clubs. Une liste apparaît
+  alors en haut de la page : choisissez-y l'organisation sur laquelle vous voulez travailler. L'accueil
+  affiche alors ses apps, et les pages de gestion ses membres.
+</p>
+</section>
+
+<section id="compte">
+<h2>4. Mon compte</h2>
+<p>« Mon compte », en haut de chaque page, montre votre nom et votre adresse, et permet de changer votre mot de passe.</p>
+</section>
+
+<section id="membres">
+<h2>5. Gérer les membres</h2>
+<p>Réservé aux propriétaires et administrateurs. Tuile <strong>Membres</strong>.</p>
+<ul>
+  <li><strong>Ajouter</strong> : adresse e-mail, nom, rôle. Si la personne n'a pas de compte, il est créé et un mot de passe provisoire s'affiche <strong>une seule fois</strong> : notez-le et transmettez-le-lui.</li>
+  <li><strong>Changer le rôle</strong> : choisissez-le dans la liste, il est enregistré aussitôt.</li>
+  <li><strong>Retirer</strong> : la personne perd l'accès à cette organisation (son compte reste, pour ses autres organisations).</li>
+</ul>
+<table>
+  <thead><tr><th>Rôle</th><th>Ce qu'il permet</th></tr></thead>
+  <tbody>
+    <tr><td>Membre</td><td>utiliser les apps de l'organisation</td></tr>
+    <tr><td>Administrateur</td><td>en plus : gérer les membres, les apps, lire le journal</td></tr>
+    <tr><td>Propriétaire</td><td>en plus : nommer ou retirer d'autres propriétaires</td></tr>
+  </tbody>
+</table>
+<div class="astuce">Une organisation garde toujours au moins un propriétaire : nommez-en un autre avant de changer le dernier.</div>
+</section>
+
+<section id="apps">
+<h2>6. Gérer les apps</h2>
+<p>
+  Tuile <strong>Apps</strong>. Ajoutez une app avec son nom, son adresse (qui commence par <code>https://</code>),
+  une description courte et la couleur de sa tuile. Elle apparaît aussitôt dans l'accueil de tous les
+  membres. « Retirer » enlève la tuile ; l'app elle-même n'est pas touchée.
+</p>
+</section>
+
+<section id="journal">
+<h2>7. Le journal</h2>
+<p>Tuile <strong>Journal</strong> : les 200 dernières actions (qui, quoi, quand). Rien ne s'y efface.</p>
+</section>
+
+<section id="plateforme">
+<h2>8. La plateforme (super-administrateur)</h2>
+<p>
+  Tuile <strong>Organisations</strong> : créez une organisation en donnant son nom et son premier propriétaire.
+  « Désactiver » la cache à ses membres sans rien effacer ; « Réactiver » la rend de nouveau visible.
+  La plateforme ne montre pas les données des organisations : pour y travailler, il faut en être membre.
+</p>
+</section>
+
+<section id="erreur">
+<h2>9. Si une fenêtre d'erreur s'ouvre</h2>
+<p>
+  Elle explique pourquoi l'action n'a pas pu se faire (« Cette personne fait déjà partie de
+  l'organisation »). Cliquez sur <strong>Compris</strong> : vous êtes toujours sur la page où vous étiez,
+  rien n'est perdu. Si le message parle d'une erreur imprévue, réessayez ; si cela recommence, prévenez
+  l'administrateur en indiquant l'heure et ce que vous faisiez.
+</p>
+</section>
+</main>
+</body>
+</html>

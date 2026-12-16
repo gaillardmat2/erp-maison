@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Organisations')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <a th:href="@{/}" class="retour">← Accueil</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <div class="titre-avec-action">
+        <h1>Organisations</h1>
+        <a th:href="@{/organisations/nouvelle}" class="bouton bouton-principal">Nouvelle organisation</a>
+    </div>
+    <p class="sous-titre">
+        La plateforme voit la liste des organisations, pas leurs données : pour y travailler,
+        il faut en être membre.
+    </p>
+
+    <section class="carte">
+        <p th:if="${organisations.isEmpty()}" class="vide">Aucune organisation pour l'instant.</p>
+        <div class="tableau-defilant" th:unless="${organisations.isEmpty()}">
+            <table>
+                <thead>
+                <tr><th scope="col">Nom</th><th scope="col">Identifiant</th><th scope="col">Membres</th><th scope="col">État</th><th scope="col"><span class="invisible">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="ligne : ${organisations}" th:with="o=${ligne.key}">
+                    <td th:text="${o.nom}">Club</td>
+                    <td><code th:text="${o.slug}">club</code></td>
+                    <td th:text="${ligne.value}">3</td>
+                    <td>
+                        <span th:if="${o.active}" class="etiquette etiquette-ok">Active</span>
+                        <span th:unless="${o.active}" class="etiquette">Désactivée</span>
+                    </td>
+                    <td class="actions">
+                        <form th:action="@{/organisations/{id}/activation(id=${o.id})}" method="post"
+                              th:attr="data-confirmer=${o.active} ? 'Désactiver ' + ${o.nom} + ' ? Ses membres ne la verront plus.' : null">
+                            <button type="submit" class="bouton" th:classappend="${o.active} ? 'bouton-danger'"
+                                    th:text="${o.active} ? 'Désactiver' : 'Réactiver'">Désactiver</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

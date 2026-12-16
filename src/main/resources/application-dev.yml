@@ -1,0 +1,14 @@
+# Profil du poste de developpement : base H2 dans le dossier data/.
+# Les migrations Flyway tournent aussi ici : le poste a exactement le meme
+# schema que la production.
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/erp;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password: ""
+
+erp:
+  admin:
+    email: ${ERP_ADMIN_EMAIL:admin@erp.local}
+    mot-de-passe: ${ERP_ADMIN_MOT_DE_PASSE:admin12345}
+  demo: true

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Nouvelle organisation')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu contenu-etroit">
+    <a th:href="@{/organisations}" class="retour">← Organisations</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1>Nouvelle organisation</h1>
+    <section class="carte">
+        <form th:action="@{/organisations/nouvelle}" th:object="${formulaire}" method="post" class="formulaire">
+            <div class="champ">
+                <label for="nom">Nom de l'organisation</label>
+                <input type="text" id="nom" th:field="*{nom}" placeholder="Aiki-Jutsu Ciney" required>
+                <span class="erreur-champ" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}"></span>
+            </div>
+            <h2>Son premier propriétaire</h2>
+            <p class="aide">
+                S'il n'a pas encore de compte, il est créé avec un mot de passe provisoire,
+                affiché une seule fois.
+            </p>
+            <div class="champ">
+                <label for="emailProprietaire">Adresse e-mail</label>
+                <input type="email" id="emailProprietaire" th:field="*{emailProprietaire}" required>
+                <span class="erreur-champ" th:if="${#fields.hasErrors('emailProprietaire')}" th:errors="*{emailProprietaire}"></span>
+            </div>
+            <div class="champ">
+                <label for="nomProprietaire">Nom</label>
+                <input type="text" id="nomProprietaire" th:field="*{nomProprietaire}" required>
+                <span class="erreur-champ" th:if="${#fields.hasErrors('nomProprietaire')}" th:errors="*{nomProprietaire}"></span>
+            </div>
+            <button type="submit" class="bouton bouton-principal">Créer l'organisation</button>
+        </form>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

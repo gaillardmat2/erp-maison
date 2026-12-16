@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Apps')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <a th:href="@{/}" class="retour">← Accueil</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1>Apps du lanceur</h1>
+    <p class="sous-titre">Les apps codées à part (comme Présences) que les membres ouvrent depuis l'accueil.</p>
+
+    <section class="carte">
+        <p th:if="${apps.isEmpty()}" class="vide">Aucune app pour l'instant.</p>
+        <ul class="liste-apps" th:unless="${apps.isEmpty()}">
+            <li th:each="app : ${apps}">
+                <span class="pastille" th:style="'--couleur:' + ${app.couleur}" aria-hidden="true"></span>
+                <span class="liste-apps-texte">
+                    <strong th:text="${app.nom}">Présences</strong>
+                    <a th:href="${app.adresse}" th:text="${app.adresse}" target="_blank" rel="noopener">https://…</a>
+                </span>
+                <form th:action="@{/apps/{id}/retrait(id=${app.id})}" method="post"
+                      th:attr="data-confirmer='Retirer ' + ${app.nom} + ' du lanceur ?'">
+                    <button type="submit" class="bouton bouton-danger">Retirer</button>
+                </form>
+            </li>
+        </ul>
+    </section>
+
+    <section class="carte">
+        <h2>Ajouter une app</h2>
+        <form th:action="@{/apps}" th:object="${formulaire}" method="post" class="formulaire grille">
+            <div class="champ">
+                <label for="nom">Nom</label>
+                <input type="text" id="nom" th:field="*{nom}" required>
+                <span class="erreur-champ" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}"></span>
+            </div>
+            <div class="champ">
+                <label for="adresse">Adresse</label>
+                <input type="url" id="adresse" th:field="*{adresse}" placeholder="https://presences-78m8.onrender.com" required>
+                <span class="erreur-champ" th:if="${#fields.hasErrors('adresse')}" th:errors="*{adresse}"></span>
+            </div>
+            <div class="champ champ-large">
+                <label for="description">Description <span class="facultatif">(facultatif)</span></label>
+                <input type="text" id="description" th:field="*{description}">
+                <span class="erreur-champ" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+            </div>
+            <fieldset class="champ champ-large">
+                <legend>Couleur de la tuile</legend>
+                <div class="nuancier">
+                    <label th:each="c, etat : ${couleurs}" class="nuance" th:style="'--couleur:' + ${c}">
+                        <input type="radio" th:field="*{couleur}" th:value="${c}">
+                        <span class="invisible" th:text="'Couleur ' + ${etat.count}">Couleur 1</span>
+                    </label>
+                </div>
+            </fieldset>
+            <div class="champ champ-bouton">
+                <button type="submit" class="bouton bouton-principal">Ajouter au lanceur</button>
+            </div>
+        </form>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!--
+  La page d'erreur. Elle sert deux fois :
+  - GestionErreurs.java l'affiche quand on ne connait pas la page precedente,
+    avec erreurTitre et erreurMessage ;
+  - Spring Boot l'affiche pour une erreur survenue hors des pages (status : 404, 500...).
+  Le bouton « Revenir » ramene a la page precedente du navigateur (erp.js).
+-->
+<head th:replace="~{fragments/page :: tete('Erreur')}"></head>
+<body class="page-connexion">
+<main class="carte carte-connexion" th:with="titre=${erreurTitre != null ? erreurTitre : (status == 404 ? 'Page introuvable' : (status == 403 ? 'Accès refusé' : 'Oups, quelque chose a coincé'))}">
+    <div class="marque marque-grande">
+        <span class="marque-logo" aria-hidden="true">E</span>
+        <span class="marque-nom">ERP maison</span>
+    </div>
+    <h1 th:text="${titre}">Oups</h1>
+    <p th:if="${erreurMessage != null}" th:text="${erreurMessage}">Ce qui s'est passé.</p>
+    <p th:if="${erreurMessage == null}">
+        La page demandée n'a pas pu s'afficher. Revenez en arrière et réessayez.
+    </p>
+    <div class="boutons">
+        <button type="button" class="bouton bouton-principal" data-retour>Revenir à la page précédente</button>
+        <a th:href="@{/}" class="bouton">Accueil</a>
+    </div>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

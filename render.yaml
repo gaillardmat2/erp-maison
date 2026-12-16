@@ -1,0 +1,39 @@
+# Plan de deploiement Render, pour le service web de l'ERP.
+#
+# La base n'est PAS creee ici : l'ERP utilise une base PostgreSQL Supabase,
+# comme Presences. Les variables marquees « sync: false » se saisissent une
+# fois dans le tableau de bord Render (onglet Environment) et n'apparaissent
+# jamais dans le depot.
+
+services:
+  - type: web
+    name: erp-maison
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /connexion
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # La base Supabase : Project Settings > Database > Connection parameters.
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        value: postgres
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+
+      # Le premier super-administrateur, cree au tout premier demarrage.
+      # Le mot de passe est genere par Render : il se lit dans l'onglet
+      # Environment. A changer ensuite depuis « Mon compte ».
+      - key: ERP_ADMIN_EMAIL
+        sync: false
+      - key: ERP_ADMIN_MOT_DE_PASSE
+        generateValue: true

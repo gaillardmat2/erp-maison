@@ -1,0 +1,14 @@
+# Profil des tests : base H2 en memoire, recreee a chaque lancement. Les
+# migrations Flyway tournent comme en production : un test qui passe prouve
+# aussi que les classes Java et le schema SQL correspondent.
+spring:
+  datasource:
+    url: jdbc:h2:mem:erp-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+
+erp:
+  admin:
+    email: admin@test.local
+    mot-de-passe: admin-du-test
+  demo: false

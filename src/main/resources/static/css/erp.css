@@ -1,0 +1,281 @@
+/*
+  ERP maison - la feuille de style unique.
+
+  1. Les couleurs : des variables, ecrites une seule fois ci-dessous. Le jeu
+     CLAIR est celui de tout le monde ; le jeu SOMBRE prend le relais quand
+     l'appareil est en mode sombre. Ailleurs dans la feuille, on ne lit que
+     ces variables : jamais de couleur ecrite en dur dans une regle.
+  2. La mise en page : pensee pour un telephone d'abord, elle s'elargit sur
+     un grand ecran (tablette, telephone pliant ouvert, ordinateur).
+*/
+
+:root {
+    color-scheme: light dark;
+
+    --fond: #f4f5fb;
+    --surface: #ffffff;
+    --surface-douce: #f2f3fa;
+    --bordure: #e1e4ef;
+    --bordure-forte: #c9cedf;
+
+    --texte: #1b1d2a;
+    --texte-second: #474b60;
+    --texte-discret: #646a82;
+
+    --accent: #6c47ff;
+    --accent-survol: #5432e6;
+    --accent-encre: #ffffff;
+    --accent-doux: #efebff;
+
+    --succes: #15803d;
+    --succes-doux: #e8f7ee;
+    --danger: #d92d33;
+    --danger-encre: #ffffff;
+    --danger-doux: #fdeced;
+    --avertissement-doux: #fff4d6;
+    --avertissement-texte: #7a4a00;
+
+    --ombre: 0 10px 30px rgba(31, 27, 74, 0.14);
+    --voile: rgba(23, 20, 48, 0.55);
+    --rayon: 12px;
+    --police: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --fond: #12131c;
+        --surface: #1a1c28;
+        --surface-douce: #222536;
+        --bordure: #2d3146;
+        --bordure-forte: #3b4058;
+
+        --texte: #f3f4fa;
+        --texte-second: #bcc0d3;
+        --texte-discret: #9599b0;
+
+        --accent: #a08bff;
+        --accent-survol: #bcadff;
+        --accent-encre: #150b3d;
+        --accent-doux: #2a2352;
+
+        --succes: #4ade80;
+        --succes-doux: #13291c;
+        --danger: #ff6b6b;
+        --danger-encre: #2a0608;
+        --danger-doux: #331619;
+        --avertissement-doux: #2e2208;
+        --avertissement-texte: #fcd34d;
+
+        --ombre: 0 10px 30px rgba(0, 0, 0, 0.5);
+        --voile: rgba(5, 5, 12, 0.78);
+    }
+}
+
+/* ------------------------------------------------------------ la base */
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: var(--police);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+a { color: var(--accent); }
+a:hover { color: var(--accent-survol); }
+h1 { font-size: 28px; margin: 8px 0 4px; }
+h2 { font-size: 19px; margin: 0 0 12px; }
+code { font-family: ui-monospace, Consolas, monospace; }
+
+/* Lu par les lecteurs d'ecran, invisible a l'ecran. */
+.invisible {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ----------------------------------------------------------- l'en-tete */
+
+.entete {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--bordure);
+}
+.marque { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.marque-logo {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 9px;
+    background: var(--accent); color: var(--accent-encre); font-weight: 800;
+}
+.marque-grande { font-size: 20px; margin-bottom: 8px; }
+.marque-grande .marque-logo { width: 38px; height: 38px; font-size: 20px; }
+.organisation-seule { color: var(--texte-second); font-weight: 600; }
+.choix-organisation select { max-width: 60vw; }
+.entete-liens { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.entete-liens a { text-decoration: none; font-weight: 600; }
+.entete-liens a.actif { text-decoration: underline; }
+.entete-liens form { margin: 0; }
+
+/* ------------------------------------------------------------ le contenu */
+
+.contenu { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.contenu-etroit { max-width: 640px; }
+.sous-titre { color: var(--texte-discret); margin: 0 0 16px; }
+.retour { display: inline-block; margin-bottom: 6px; text-decoration: none; font-weight: 600; }
+.titre-avec-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.titre-section { margin: 24px 0 10px; color: var(--texte-second); font-size: 15px; text-transform: uppercase; letter-spacing: .06em; }
+.vide { color: var(--texte-discret); margin: 0; }
+.aide { color: var(--texte-discret); font-size: 14px; }
+.facultatif { color: var(--texte-discret); font-weight: 400; }
+.pied { margin-top: 32px; }
+
+.carte {
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    padding: 16px;
+    margin: 0 0 16px;
+}
+
+/* -------------------------------------------------------------- les tuiles */
+
+/* Le lanceur : autant de colonnes que l'ecran en permet. */
+.tuiles {
+    display: grid; gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.tuile {
+    display: flex; flex-direction: column; gap: 6px;
+    min-height: 120px; padding: 14px;
+    border-radius: 16px;
+    background: var(--couleur, var(--accent));
+    color: #ffffff; text-decoration: none;
+}
+/* La couleur de la tuile porte un texte blanc, dans les deux modes. */
+.tuile:hover { color: #ffffff; filter: brightness(1.08); }
+.tuile-initiale {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.22); font-weight: 800; font-size: 20px;
+}
+.tuile-nom { font-weight: 700; font-size: 16px; }
+.tuile-texte { font-size: 13px; color: rgba(255, 255, 255, 0.92); line-height: 1.35; }
+.tuile-vide {
+    background: var(--surface); color: var(--accent);
+    border: 2px dashed var(--bordure-forte);
+}
+.tuile-vide:hover { color: var(--accent-survol); filter: none; }
+.tuile-vide .tuile-initiale { background: var(--accent-doux); }
+.tuile-vide .tuile-texte { color: var(--texte-discret); }
+
+/* ------------------------------------------------------- les formulaires */
+
+.formulaire { display: flex; flex-direction: column; gap: 14px; }
+.formulaire.grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: end; }
+.champ { display: flex; flex-direction: column; gap: 4px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.champ-large { grid-column: 1 / -1; }
+.champ label, .champ legend { font-weight: 600; font-size: 14px; }
+input[type=text], input[type=email], input[type=password], input[type=url], select {
+    width: 100%; padding: 10px 12px; font: inherit;
+    color: var(--texte); background: var(--surface);
+    border: 1px solid var(--bordure-forte); border-radius: 10px;
+}
+input:focus, select:focus, button:focus-visible, a:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px;
+}
+.erreur-champ { color: var(--danger); font-size: 14px; }
+.en-ligne { display: inline-flex; gap: 6px; margin: 0; }
+.en-ligne select { width: auto; padding: 6px 10px; }
+
+/* Le nuancier : une pastille par couleur de la palette. */
+.nuancier { display: flex; flex-wrap: wrap; gap: 10px; }
+.nuance {
+    position: relative; width: 38px; height: 38px; border-radius: 50%;
+    background: var(--couleur); cursor: pointer;
+}
+.nuance input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+.nuance:has(input:checked) { outline: 3px solid var(--texte); outline-offset: 3px; }
+
+/* ------------------------------------------------------------ les boutons */
+
+.bouton {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 9px 16px; border-radius: 10px;
+    border: 1px solid var(--bordure-forte);
+    background: var(--surface); color: var(--texte);
+    font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.bouton:hover { background: var(--surface-douce); color: var(--texte); }
+.bouton-principal { background: var(--accent); border-color: var(--accent); color: var(--accent-encre); }
+.bouton-principal:hover { background: var(--accent-survol); border-color: var(--accent-survol); color: var(--accent-encre); }
+.bouton-danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+.bouton-danger:hover { background: var(--danger); color: var(--danger-encre); }
+.bouton-large { width: 100%; }
+.boutons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.lien { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
+
+/* ------------------------------------------------------------ les tableaux */
+
+.tableau-defilant { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+th { font-size: 13px; color: var(--texte-discret); text-transform: uppercase; letter-spacing: .04em; }
+td.actions { text-align: right; white-space: nowrap; }
+td.actions form { margin: 0; }
+td.date { white-space: nowrap; color: var(--texte-second); }
+.etiquette {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    background: var(--surface-douce); color: var(--texte-second); font-size: 13px; font-weight: 600;
+}
+.etiquette-ok { background: var(--succes-doux); color: var(--succes); }
+
+.liste-apps { list-style: none; margin: 0; padding: 0; }
+.liste-apps li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--bordure); }
+.liste-apps li:last-child { border-bottom: 0; }
+.liste-apps-texte { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.liste-apps-texte a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.pastille { width: 22px; height: 22px; border-radius: 7px; background: var(--couleur); flex: none; }
+.fiche { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.fiche dt { color: var(--texte-discret); }
+.fiche dd { margin: 0; font-weight: 600; }
+
+/* ------------------------------------------------------------ les messages */
+
+.messages { display: flex; flex-direction: column; gap: 10px; }
+.message { margin: 0 0 12px; padding: 12px 14px; border-radius: 10px; }
+.message-info { background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.message-erreur { background: var(--danger-doux); color: var(--danger); font-weight: 600; }
+.message-provisoire { background: var(--avertissement-doux); color: var(--avertissement-texte); }
+.message-provisoire p { margin: 4px 0 8px; }
+.mot-de-passe {
+    display: inline-block; padding: 6px 12px; border-radius: 8px;
+    background: var(--surface); color: var(--texte); font-size: 18px; letter-spacing: .08em;
+    user-select: all;
+}
+
+/* La fenetre d'erreur : au-dessus de la page, qui reste celle d'ou l'on vient. */
+.fenetre-erreur {
+    position: fixed; inset: 0; margin: auto;
+    width: min(460px, calc(100vw - 32px)); height: fit-content;
+    padding: 20px; border: 0; border-radius: 16px;
+    background: var(--surface); color: var(--texte);
+    box-shadow: var(--ombre); z-index: 10;
+}
+.fenetre-erreur::backdrop { background: var(--voile); }
+.fenetre-erreur h2 { color: var(--danger); }
+.fenetre-erreur form { margin: 16px 0 0; text-align: right; }
+
+/* ------------------------------------------------------- la page de connexion */
+
+.page-connexion { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+.carte-connexion { width: min(420px, 100%); padding: 24px; box-shadow: var(--ombre); }
+
+/* ---------------------------------------------------------- l'impression */
+
+@media print {
+    .entete, .retour, .bouton, form { display: none !important; }
+    body { background: #ffffff; color: #000000; }
+}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Accueil')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1 th:text="'Bonjour ' + ${compte.nom}">Bonjour</h1>
+
+    <!-- Aucune organisation : rien a lancer. -->
+    <section th:if="${moi == null}" class="carte">
+        <h2>Vous ne faites partie d'aucune organisation</h2>
+        <p th:unless="${compte.superAdmin}">
+            Demandez à l'administrateur de votre club ou de votre association de vous ajouter.
+        </p>
+        <p th:if="${compte.superAdmin}">
+            Créez une première organisation depuis la tuile « Organisations » ci-dessous.
+        </p>
+    </section>
+
+    <!-- Les apps de l'organisation : le coeur du lanceur. -->
+    <section th:if="${moi != null}" aria-labelledby="titre-apps">
+        <h2 id="titre-apps" class="titre-section">Vos apps</h2>
+        <div class="tuiles">
+            <a th:each="app : ${apps}" class="tuile" th:href="${app.adresse}" target="_blank" rel="noopener"
+               th:style="'--couleur:' + ${app.couleur}">
+                <span class="tuile-initiale" aria-hidden="true" th:text="${#strings.substring(app.nom, 0, 1)}">P</span>
+                <span class="tuile-nom" th:text="${app.nom}">Présences</span>
+                <span class="tuile-texte" th:if="${app.description != null}" th:text="${app.description}">Description</span>
+            </a>
+            <p th:if="${apps.isEmpty() and !moi.peutAdministrer()}" class="vide">
+                Aucune app pour l'instant.
+            </p>
+            <a th:if="${apps.isEmpty() and moi.peutAdministrer()}" class="tuile tuile-vide" th:href="@{/apps}">
+                <span class="tuile-initiale" aria-hidden="true">+</span>
+                <span class="tuile-nom">Ajouter une app</span>
+                <span class="tuile-texte">Présences ou une autre app de l'organisation</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- L'administration de l'organisation : proprietaires et administrateurs. -->
+    <section th:if="${moi != null and moi.peutAdministrer()}" aria-labelledby="titre-admin">
+        <h2 id="titre-admin" class="titre-section" th:text="'Gérer ' + ${moi.organisation.nom}">Gérer</h2>
+        <div class="tuiles">
+            <a class="tuile" th:href="@{/membres}" style="--couleur:#2563EB">
+                <span class="tuile-initiale" aria-hidden="true">M</span>
+                <span class="tuile-nom">Membres</span>
+                <span class="tuile-texte">Qui fait partie de l'organisation, et avec quel rôle</span>
+            </a>
+            <a class="tuile" th:href="@{/apps}" style="--couleur:#7C3AED">
+                <span class="tuile-initiale" aria-hidden="true">A</span>
+                <span class="tuile-nom">Apps</span>
+                <span class="tuile-texte">Les apps du lanceur</span>
+            </a>
+            <a class="tuile" th:href="@{/journal}" style="--couleur:#D97706">
+                <span class="tuile-initiale" aria-hidden="true">J</span>
+                <span class="tuile-nom">Journal</span>
+                <span class="tuile-texte">Qui a fait quoi, et quand</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- La plateforme : super-administrateur seulement. -->
+    <section th:if="${compte.superAdmin}" aria-labelledby="titre-plateforme">
+        <h2 id="titre-plateforme" class="titre-section">Plateforme</h2>
+        <div class="tuiles">
+            <a class="tuile" th:href="@{/organisations}" style="--couleur:#4F46E5">
+                <span class="tuile-initiale" aria-hidden="true">O</span>
+                <span class="tuile-nom">Organisations</span>
+                <span class="tuile-texte">Créer et activer les organisations</span>
+            </a>
+        </div>
+    </section>
+
+    <p class="aide pied">Besoin d'aide ? <a th:href="@{/docs/guide.html}" target="_blank" rel="noopener">Guide d'utilisation</a></p>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

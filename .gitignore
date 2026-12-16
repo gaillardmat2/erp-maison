@@ -1,0 +1,11 @@
+# Compilation
+target/
+# Base H2 du poste de developpement
+data/
+# Editeurs
+.idea/
+*.iml
+.vscode/
+# Systeme
+.DS_Store
+Thumbs.db

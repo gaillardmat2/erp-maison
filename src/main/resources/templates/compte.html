@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Mon compte')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu contenu-etroit">
+    <a th:href="@{/}" class="retour">← Accueil</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1>Mon compte</h1>
+    <section class="carte">
+        <dl class="fiche">
+            <dt>Nom</dt><dd th:text="${utilisateur.nom}">Lina</dd>
+            <dt>Adresse e-mail</dt><dd th:text="${utilisateur.email}">lina@club.be</dd>
+        </dl>
+    </section>
+
+    <section class="carte">
+        <h2>Changer mon mot de passe</h2>
+        <form th:action="@{/compte/mot-de-passe}" th:object="${formulaire}" method="post" class="formulaire">
+            <div class="champ">
+                <label for="actuel">Mot de passe actuel</label>
+                <input type="password" id="actuel" th:field="*{actuel}" autocomplete="current-password" required>
+            </div>
+            <div class="champ">
+                <label for="nouveau">Nouveau mot de passe</label>
+                <input type="password" id="nouveau" th:field="*{nouveau}" autocomplete="new-password" required
+                       th:attr="minlength=${longueurMinimale}">
+                <span class="aide" th:text="${longueurMinimale} + ' caractères au moins.'">10 caractères au moins.</span>
+            </div>
+            <div class="champ">
+                <label for="confirmation">Nouveau mot de passe, une seconde fois</label>
+                <input type="password" id="confirmation" th:field="*{confirmation}" autocomplete="new-password" required>
+            </div>
+            <button type="submit" class="bouton bouton-principal">Enregistrer</button>
+        </form>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Reglages communs a tous les profils.
+# Le profil actif choisit la base : « dev » (H2 sur le poste, par defaut) ou
+# « prod » (PostgreSQL). Les tests utilisent le profil « test ».
+spring:
+  application:
+    name: erp-maison
+  profiles:
+    active: dev
+  jpa:
+    # Le schema est ecrit par les migrations Flyway (db/migration), jamais par
+    # Hibernate. « validate » verifie au demarrage que les classes Java et les
+    # tables correspondent : une difference empeche de demarrer, au lieu de
+    # casser plus tard au milieu d'une page.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: true
+  flyway:
+    enabled: true
+  web:
+    locale: fr
+    locale-resolver: fixed
+  thymeleaf:
+    cache: false
+
+server:
+  port: 8080
+  error:
+    whitelabel:
+      enabled: false
+
+# Reglages propres a l'ERP.
+erp:
+  # Le premier super-administrateur, cree au premier demarrage s'il n'en
+  # existe aucun. Vides : personne n'est cree (et un avertissement est ecrit).
+  admin:
+    email: ${ERP_ADMIN_EMAIL:}
+    mot-de-passe: ${ERP_ADMIN_MOT_DE_PASSE:}
+    nom: ${ERP_ADMIN_NOM:Administrateur}
+  # true : cree une organisation de demonstration au premier demarrage.
+  demo: false

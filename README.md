@@ -1,0 +1,32 @@
+# ERP maison
+
+Plateforme d'apps et de sites pour plusieurs organisations (clubs, associations, petites
+entreprises), dans l'esprit d'Odoo. L'app [Présences](https://github.com/gaillardmat2/presence-app)
+s'y branche.
+
+**État : étape 1, le socle.** Organisations, comptes, membres et rôles, lanceur d'apps, journal.
+
+## Documentation
+
+- [Dossier technique](docs/dossier-technique.html) : comment l'ERP est construit, avec les schémas
+  des liens entre modules. À lire avant de toucher au code.
+- [Guide d'utilisation](docs/guide.html) : pour les personnes qui utilisent l'ERP.
+
+Les deux sont aussi servis par l'ERP sur `/docs/dossier-technique.html` et `/docs/guide.html`.
+
+## Lancer sur son poste
+
+Java 21 et Maven (ou IntelliJ) :
+
+```
+mvn spring-boot:run
+```
+
+Puis `http://localhost:8080`, compte `admin@erp.local` / `admin12345`. La base H2 est dans `data/` ;
+la supprimer pour repartir de zéro.
+
+## Technique
+
+Spring Boot 3.3.5, Java 21, Thymeleaf, Spring Security, JPA, Flyway. PostgreSQL (Supabase) en
+production, H2 sur le poste et pendant les tests. Déploiement Docker sur Render (`render.yaml`).
+Tests à chaque poussée par GitHub Actions.

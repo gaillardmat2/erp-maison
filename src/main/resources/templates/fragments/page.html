@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Les morceaux communs a toutes les pages. Chaque page les inclut ainsi :
+
+    <head th:replace="~{fragments/page :: tete('Membres')}"></head>
+    <header th:replace="~{fragments/page :: entete}"></header>
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <th:block th:replace="~{fragments/page :: scripts}"></th:block>
+
+  Les variables compte, moi et mesOrganisations viennent de ModeleCommun.java.
+-->
+
+<head th:fragment="tete(titre)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titre} + ' · ERP maison'">ERP maison</title>
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f4f5fb" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#12131c" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/erp.css">
+</head>
+
+<body>
+
+<!-- L'en-tete : la marque, l'organisation courante (avec le selecteur si la
+     personne en a plusieurs), « Mon compte » et la deconnexion. -->
+<header th:fragment="entete" class="entete">
+    <div class="marque">
+        <span class="marque-logo" aria-hidden="true">E</span>
+        <span class="marque-nom">ERP maison</span>
+    </div>
+
+    <form th:if="${mesOrganisations != null and mesOrganisations.size() > 1}"
+          class="choix-organisation" th:action="@{/organisation/choisir}" method="post">
+        <label for="choix-organisation" class="invisible">Organisation</label>
+        <select id="choix-organisation" name="id" data-envoi-auto>
+            <option th:each="m : ${mesOrganisations}" th:value="${m.organisation.id}"
+                    th:text="${m.organisation.nom}"
+                    th:selected="${moi != null and m.organisation.id == moi.organisation.id}">Club</option>
+        </select>
+        <noscript><button type="submit" class="bouton">Changer</button></noscript>
+    </form>
+    <span th:if="${moi != null and (mesOrganisations == null or mesOrganisations.size() <= 1)}"
+          class="organisation-seule" th:text="${moi.organisation.nom}">Club</span>
+
+    <nav th:if="${compte != null}" class="entete-liens" aria-label="Compte">
+        <a th:href="@{/compte}" th:classappend="${cheminCourant == '/compte'} ? 'actif'">Mon compte</a>
+        <form th:action="@{/deconnexion}" method="post">
+            <button type="submit" class="lien">Se déconnecter</button>
+        </form>
+    </nav>
+</header>
+
+<!-- Les messages : confirmation, mot de passe provisoire a communiquer, et la
+     fenetre d'erreur (voir GestionErreurs.java). La fenetre se ferme avec
+     « Compris » : la page en dessous est celle d'ou l'on venait. -->
+<div th:fragment="messages" class="messages">
+    <p th:if="${info != null}" class="message message-info" role="status" th:text="${info}">C'est fait.</p>
+
+    <div th:if="${provisoireMotDePasse != null}" class="message message-provisoire" role="status">
+        <strong>Mot de passe provisoire</strong>
+        <p>
+            Communiquez-le à <span th:text="${provisoireEmail}">lina@club.be</span> :
+            il ne s'affichera plus. La personne devra le changer à sa première connexion.
+        </p>
+        <code class="mot-de-passe" th:text="${provisoireMotDePasse}">abcd2345EFGH</code>
+    </div>
+
+    <dialog th:if="${erreurMessage != null}" class="fenetre-erreur" open
+            aria-labelledby="fenetre-erreur-titre">
+        <h2 id="fenetre-erreur-titre" th:text="${erreurTitre}">Action impossible</h2>
+        <p th:text="${erreurMessage}">Ce qui s'est passé.</p>
+        <form method="dialog">
+            <button type="submit" class="bouton bouton-principal" autofocus>Compris</button>
+        </form>
+    </dialog>
+</div>
+
+<th:block th:fragment="scripts">
+    <script src="/js/erp.js" defer></script>
+</th:block>
+
+</body>
+</html>

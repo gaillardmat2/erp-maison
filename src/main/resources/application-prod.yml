@@ -1,0 +1,15 @@
+# Profil de production : PostgreSQL (Supabase).
+#
+# Variables d'environnement attendues (tableau de bord Render, onglet
+# Environment) :
+#   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD  la base PostgreSQL
+#   ERP_ADMIN_EMAIL, ERP_ADMIN_MOT_DE_PASSE          le premier super-administrateur
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}?sslmode=require
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  thymeleaf:
+    cache: true

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Membres')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <a th:href="@{/}" class="retour">← Accueil</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1>Membres</h1>
+    <p class="sous-titre" th:text="${membres.size()} + ' membre(s) dans ' + ${moi.organisation.nom}">3 membres</p>
+
+    <section class="carte">
+        <div class="tableau-defilant">
+            <table>
+                <thead>
+                <tr><th scope="col">Nom</th><th scope="col">Adresse e-mail</th><th scope="col">Rôle</th><th scope="col"><span class="invisible">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="m : ${membres}">
+                    <td th:text="${m.utilisateur.nom}">Lina</td>
+                    <td th:text="${m.utilisateur.email}">lina@club.be</td>
+                    <td>
+                        <form th:action="@{/membres/{id}/role(id=${m.id})}" method="post" class="en-ligne">
+                            <label th:for="'role-' + ${m.id}" class="invisible">Rôle</label>
+                            <select th:id="'role-' + ${m.id}" name="role" data-envoi-auto>
+                                <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.libelle}"
+                                        th:selected="${r == m.role}">Membre</option>
+                            </select>
+                            <noscript><button type="submit" class="bouton">Changer</button></noscript>
+                        </form>
+                    </td>
+                    <td class="actions">
+                        <form th:unless="${m.id == moi.id}" th:action="@{/membres/{id}/retrait(id=${m.id})}" method="post"
+                              th:attr="data-confirmer='Retirer ' + ${m.utilisateur.nom} + ' de l\'organisation ?'">
+                            <button type="submit" class="bouton bouton-danger">Retirer</button>
+                        </form>
+                        <span th:if="${m.id == moi.id}" class="etiquette">Vous</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="carte">
+        <h2>Ajouter un membre</h2>
+        <p class="aide">
+            Si l'adresse n'a pas encore de compte, il est créé avec un mot de passe provisoire,
+            affiché une seule fois, à communiquer à la personne.
+        </p>
+        <form th:action="@{/membres}" th:object="${formulaire}" method="post" class="formulaire grille">
+            <div class="champ">
+                <label for="email">Adresse e-mail</label>
+                <input type="email" id="email" th:field="*{email}" required>
+                <span class="erreur-champ" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+            </div>
+            <div class="champ">
+                <label for="nom">Nom</label>
+                <input type="text" id="nom" th:field="*{nom}" required>
+                <span class="erreur-champ" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}"></span>
+            </div>
+            <div class="champ">
+                <label for="role">Rôle</label>
+                <select id="role" th:field="*{role}">
+                    <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.libelle}">Membre</option>
+                </select>
+            </div>
+            <div class="champ champ-bouton">
+                <button type="submit" class="bouton bouton-principal">Ajouter</button>
+            </div>
+        </form>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>
