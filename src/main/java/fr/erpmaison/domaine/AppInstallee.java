@@ -48,10 +48,25 @@ public class AppInstallee {
     @Column(name = "cree_le", nullable = false)
     private Instant creeLe = Instant.now();
 
+    /**
+     * Constructeur vide, reserve a JPA : quand il relit une ligne de la base,
+     * JPA cree d'abord un objet vide puis remplit ses champs. Le code de l'ERP
+     * utilise l'autre constructeur.
+     */
     protected AppInstallee() {
         // Pour JPA.
     }
 
+    /**
+     * Prepare une nouvelle app pour le lanceur (elle n'est enregistree en base
+     * qu'au moment ou le depot la sauvegarde).
+     *
+     * @param organisation l'organisation qui ajoute l'app a son lanceur
+     * @param nom          le nom affiche sur la tuile
+     * @param description  une courte phrase sous le nom ; peut etre vide
+     * @param adresse      l'adresse web ou s'ouvre l'app
+     * @param couleur      la couleur de la tuile, une des couleurs de {@link Couleurs}
+     */
     public AppInstallee(Organisation organisation, String nom, String description,
                         String adresse, String couleur) {
         this.organisation = organisation;
@@ -63,30 +78,37 @@ public class AppInstallee {
 
     // ----------------------------------------------------------- accesseurs
 
+    /** @return l'identifiant en base, attribue automatiquement a l'enregistrement */
     public Long getId() {
         return id;
     }
 
+    /** @return l'organisation a qui appartient cette app */
     public Organisation getOrganisation() {
         return organisation;
     }
 
+    /** @return le nom affiche sur la tuile */
     public String getNom() {
         return nom;
     }
 
+    /** @return la courte phrase sous le nom, ou null s'il n'y en a pas */
     public String getDescription() {
         return description;
     }
 
+    /** @return l'adresse web ou s'ouvre l'app */
     public String getAdresse() {
         return adresse;
     }
 
+    /** @return la couleur de la tuile, au format « #2563EB » */
     public String getCouleur() {
         return couleur;
     }
 
+    /** @return le moment ou l'app a ete ajoutee */
     public Instant getCreeLe() {
         return creeLe;
     }

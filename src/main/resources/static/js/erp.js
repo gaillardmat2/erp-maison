@@ -7,6 +7,8 @@
   2. data-confirmer : un formulaire qui demande confirmation avant de
      s'envoyer (« Retirer Lina de l'organisation ? »).
   3. data-retour : un bouton qui ramene a la page precedente (page d'erreur).
+  4. data-copier : un champ dont le texte se selectionne d'un clic (lien
+     d'invitation a transmettre).
 */
 (function () {
     'use strict';
@@ -34,6 +36,12 @@
             } else {
                 window.location.href = '/';
             }
+        });
+    });
+
+    document.querySelectorAll('[data-copier]').forEach(function (champ) {
+        champ.addEventListener('focus', function () {
+            champ.select();
         });
     });
 

@@ -19,7 +19,7 @@
     <section class="carte">
         <p th:if="${organisations.isEmpty()}" class="vide">Aucune organisation pour l'instant.</p>
         <div class="tableau-defilant" th:unless="${organisations.isEmpty()}">
-            <table>
+            <table class="tableau-adaptatif">
                 <thead>
                 <tr><th scope="col">Nom</th><th scope="col">Identifiant</th><th scope="col">Membres</th><th scope="col">État</th><th scope="col"><span class="invisible">Actions</span></th></tr>
                 </thead>

@@ -55,10 +55,14 @@ public class MembreController {
         MembreService.Ajout ajout = membres.ajouter(moi, formulaire.getEmail(), formulaire.getNom(),
                 formulaire.getRole());
         flash.addFlashAttribute("info", ajout.membre().getUtilisateur().getNom() + " a été ajouté.");
-        if (ajout.motDePasseProvisoire() != null) {
-            flash.addFlashAttribute("provisoireEmail", ajout.membre().getUtilisateur().getEmail());
-            flash.addFlashAttribute("provisoireMotDePasse", ajout.motDePasseProvisoire());
-        }
+        Flash.invitation(flash, ajout.invitation());
+        return "redirect:/membres";
+    }
+
+    @PostMapping("/{id}/invitation")
+    public String renvoyerInvitation(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                                     RedirectAttributes flash) {
+        Flash.invitation(flash, membres.renvoyerInvitation(droits.administrateur(compte), id));
         return "redirect:/membres";
     }
 

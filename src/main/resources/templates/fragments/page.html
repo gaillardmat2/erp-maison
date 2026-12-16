@@ -53,19 +53,28 @@
     </nav>
 </header>
 
-<!-- Les messages : confirmation, mot de passe provisoire a communiquer, et la
+<!-- Les messages : confirmation, invitation envoyee (ou lien a transmettre), et la
      fenetre d'erreur (voir GestionErreurs.java). La fenetre se ferme avec
      « Compris » : la page en dessous est celle d'ou l'on venait. -->
 <div th:fragment="messages" class="messages">
     <p th:if="${info != null}" class="message message-info" role="status" th:text="${info}">C'est fait.</p>
 
-    <div th:if="${provisoireMotDePasse != null}" class="message message-provisoire" role="status">
-        <strong>Mot de passe provisoire</strong>
+    <p th:if="${invitationEmail != null and invitationEnvoyee}" class="message message-info" role="status">
+        Invitation envoyée à <span th:text="${invitationEmail}">lina@club.be</span>.
+        Le lien est valable 7 jours.
+    </p>
+
+    <!-- L'envoi d'e-mails n'est pas configure : l'administrateur transmet le
+         lien lui-meme (WhatsApp, SMS...). Voir CourrielService.java. -->
+    <div th:if="${invitationLien != null}" class="message message-provisoire" role="status">
+        <strong>Lien d'invitation à transmettre</strong>
         <p>
-            Communiquez-le à <span th:text="${provisoireEmail}">lina@club.be</span> :
-            il ne s'affichera plus. La personne devra le changer à sa première connexion.
+            L'envoi d'e-mails n'est pas configuré. Envoyez vous-même ce lien à
+            <span th:text="${invitationEmail}">lina@club.be</span> : il permet de choisir son mot de
+            passe et reste valable 7 jours.
         </p>
-        <code class="mot-de-passe" th:text="${provisoireMotDePasse}">abcd2345EFGH</code>
+        <label for="lien-invitation" class="invisible">Lien d'invitation</label>
+        <input type="text" id="lien-invitation" class="lien-a-copier" readonly th:value="${invitationLien}" data-copier>
     </div>
 
     <dialog th:if="${erreurMessage != null}" class="fenetre-erreur" open

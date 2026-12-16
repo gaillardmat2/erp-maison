@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Choisir son mot de passe, depuis un lien recu par e-mail.
+  Sert deux fois (LienParEmailController) :
+  - invitation = true  : activer son compte ;
+  - invitation = false : apres « Mot de passe oublie ? ».
+-->
+<head th:replace="~{fragments/page :: tete('Choisir mon mot de passe')}"></head>
+<body class="page-connexion">
+<main class="carte carte-connexion">
+    <div class="marque marque-grande">
+        <span class="marque-logo" aria-hidden="true">E</span>
+        <span class="marque-nom">ERP maison</span>
+    </div>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1 th:text="${invitation} ? 'Bienvenue !' : 'Nouveau mot de passe'">Bienvenue !</h1>
+    <p th:if="${invitation}">
+        Bonjour <strong th:text="${utilisateur.nom}">Lina</strong>, choisissez votre mot de passe pour
+        activer votre compte. Votre identifiant sera <strong th:text="${utilisateur.email}">lina@club.be</strong>.
+    </p>
+    <p th:unless="${invitation}">
+        Choisissez un nouveau mot de passe pour <strong th:text="${utilisateur.email}">lina@club.be</strong>.
+    </p>
+
+    <form th:action="@{${action}}" th:object="${formulaire}" method="post" class="formulaire">
+        <div class="champ">
+            <label for="motDePasse">Mot de passe</label>
+            <input type="password" id="motDePasse" th:field="*{motDePasse}" autocomplete="new-password" required
+                   th:attr="minlength=${longueurMinimale}" autofocus>
+            <span class="aide" th:text="${longueurMinimale} + ' caractères au moins.'">10 caractères au moins.</span>
+        </div>
+        <div class="champ">
+            <label for="confirmation">Le même, une seconde fois</label>
+            <input type="password" id="confirmation" th:field="*{confirmation}" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="bouton bouton-principal bouton-large"
+                th:text="${invitation} ? 'Activer mon compte' : 'Enregistrer'">Activer mon compte</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

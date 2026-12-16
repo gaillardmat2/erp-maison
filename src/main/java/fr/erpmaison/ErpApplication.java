@@ -20,6 +20,14 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class ErpApplication {
 
+    /**
+     * Demarre l'application : Spring Boot lance le serveur web, se connecte a
+     * la base de donnees et cree tous les composants (services, depots,
+     * controleurs) avant de servir les pages.
+     *
+     * @param args les options passees en ligne de commande (par exemple
+     *             {@code --server.port=9090}) ; le plus souvent, aucune
+     */
     public static void main(String[] args) {
         SpringApplication.run(ErpApplication.class, args);
     }

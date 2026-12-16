@@ -21,23 +21,30 @@ public class OrganisationService {
     private final OrganisationDepot organisations;
     private final MembreDepot membres;
     private final CompteService comptes;
+    private final InvitationService invitations;
     private final JournalService journal;
 
-    public OrganisationService(OrganisationDepot organisations, MembreDepot membres,
-                               CompteService comptes, JournalService journal) {
+    public OrganisationService(OrganisationDepot organisations, MembreDepot membres, CompteService comptes,
+                               InvitationService invitations, JournalService journal) {
         this.organisations = organisations;
         this.membres = membres;
         this.comptes = comptes;
+        this.invitations = invitations;
         this.journal = journal;
     }
 
-    /** Une organisation creee, et le mot de passe provisoire de son proprietaire s'il est nouveau. */
-    public record Creation(Organisation organisation, String emailProprietaire, String motDePasseProvisoire) {
+    /**
+     * Une organisation creee. invitation n'est remplie que si le proprietaire
+     * n'avait pas encore de compte : il a alors ete invite.
+     */
+    public record Creation(Organisation organisation, String emailProprietaire,
+                           InvitationService.Invitation invitation) {
     }
 
     /**
      * Cree une organisation et son premier proprietaire. Si l'adresse a deja
-     * un compte, ce compte devient proprietaire ; sinon il est cree.
+     * un compte, ce compte devient proprietaire ; sinon il est cree et invite
+     * par e-mail.
      */
     @Transactional
     public Creation creer(String nom, String emailProprietaire, String nomProprietaire, String auteur) {
@@ -48,8 +55,10 @@ public class OrganisationService {
         journal.noter(null, auteur, "Organisation créée", organisation.getNom());
         journal.noter(organisation, auteur, "Organisation créée",
                 "Propriétaire : " + proprietaire.utilisateur().getEmail());
-        return new Creation(organisation, proprietaire.utilisateur().getEmail(),
-                proprietaire.motDePasseProvisoire());
+        InvitationService.Invitation invitation = proprietaire.nouveau()
+                ? invitations.inviter(proprietaire.utilisateur(), organisation, auteur)
+                : null;
+        return new Creation(organisation, proprietaire.utilisateur().getEmail(), invitation);
     }
 
     public List<Organisation> toutes() {

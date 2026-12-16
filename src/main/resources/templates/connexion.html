@@ -15,6 +15,12 @@
     <p th:if="${param.sortie != null}" class="message message-info" role="status">
         Vous êtes déconnecté. À bientôt !
     </p>
+    <p th:if="${param.active != null}" class="message message-info" role="status">
+        Votre compte est activé. Connectez-vous avec votre nouveau mot de passe.
+    </p>
+    <p th:if="${param.reinitialise != null}" class="message message-info" role="status">
+        Mot de passe changé. Connectez-vous avec le nouveau.
+    </p>
 
     <form th:action="@{/connexion}" method="post" class="formulaire">
         <div class="champ">
@@ -27,7 +33,8 @@
         </div>
         <button type="submit" class="bouton bouton-principal bouton-large">Se connecter</button>
     </form>
-    <p class="aide">Pas encore de compte ? Demandez à l'administrateur de votre organisation de vous ajouter.</p>
+    <p class="lien-secondaire"><a th:href="@{/mot-de-passe-oublie}">Mot de passe oublié ?</a></p>
+    <p class="aide">Pas encore de compte ? Demandez à l'administrateur de votre organisation de vous inviter : vous recevrez un e-mail.</p>
 </main>
 <th:block th:replace="~{fragments/page :: scripts}"></th:block>
 </body>

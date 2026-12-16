@@ -11,6 +11,10 @@ import java.util.List;
  */
 public final class Couleurs {
 
+    /**
+     * Constructeur prive : cette classe ne sert qu'a ranger des constantes,
+     * on ne cree jamais d'objet {@code Couleurs}.
+     */
     private Couleurs() {
     }
 
@@ -29,7 +33,16 @@ public final class Couleurs {
     public static final List<String> TOUTES = List.of(
             BLEU, VIOLET, ORANGE, VERT, SARCELLE, CYAN, ROSE, AMBRE, INDIGO, BRIQUE);
 
-    /** La couleur demandee si elle fait partie de la palette, sinon le bleu. */
+    /**
+     * La couleur demandee si elle fait partie de la palette, sinon le bleu.
+     * Protege contre une valeur trafiquee dans le formulaire : on n'enregistre
+     * jamais une couleur qui ne vient pas de la palette.
+     *
+     * @param couleur la couleur envoyee par le formulaire (« #2563eb ») ; peut
+     *                etre null, avoir des espaces autour ou etre en minuscules
+     * @return la couleur de la palette correspondante, ecrite comme dans
+     *         {@link #TOUTES}, ou {@link #BLEU} si elle n'en fait pas partie
+     */
     public static String valide(String couleur) {
         if (couleur == null) {
             return BLEU;

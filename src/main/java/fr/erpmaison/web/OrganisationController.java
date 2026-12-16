@@ -60,10 +60,7 @@ public class OrganisationController {
         OrganisationService.Creation creation = organisations.creer(formulaire.getNom(),
                 formulaire.getEmailProprietaire(), formulaire.getNomProprietaire(), compte.getEmail());
         flash.addFlashAttribute("info", "Organisation « " + creation.organisation().getNom() + " » créée.");
-        if (creation.motDePasseProvisoire() != null) {
-            flash.addFlashAttribute("provisoireEmail", creation.emailProprietaire());
-            flash.addFlashAttribute("provisoireMotDePasse", creation.motDePasseProvisoire());
-        }
+        Flash.invitation(flash, creation.invitation());
         return "redirect:/organisations";
     }
 

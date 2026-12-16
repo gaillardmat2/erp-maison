@@ -4,7 +4,11 @@ Plateforme d'apps et de sites pour plusieurs organisations (clubs, associations,
 entreprises), dans l'esprit d'Odoo. L'app [Présences](https://github.com/gaillardmat2/presence-app)
 s'y branche.
 
-**État : étape 1, le socle.** Organisations, comptes, membres et rôles, lanceur d'apps, journal.
+**État : étape 2.** Organisations, comptes, membres et rôles, lanceur d'apps, journal (étape 1) ;
+invitations par e-mail et mot de passe oublié (étape 2).
+
+Chaque fonction du code est commentée (ce qu'elle fait, ses paramètres, ce qu'elle renvoie), pour qu'un
+développeur débutant puisse s'y retrouver.
 
 ## Documentation
 
@@ -23,10 +27,12 @@ mvn spring-boot:run
 ```
 
 Puis `http://localhost:8080`, compte `admin@erp.local` / `admin12345`. La base H2 est dans `data/` ;
-la supprimer pour repartir de zéro.
+la supprimer pour repartir de zéro. Sur le poste, aucun e-mail ne part : le lien d'invitation s'affiche à
+l'administrateur.
 
 ## Technique
 
 Spring Boot 3.3.5, Java 21, Thymeleaf, Spring Security, JPA, Flyway. PostgreSQL (Supabase) en
-production, H2 sur le poste et pendant les tests. Déploiement Docker sur Render (`render.yaml`).
+production (schéma `erp`, base partagée avec Présences), H2 sur le poste et pendant les tests. E-mails
+par l'API de Brevo. Déploiement Docker sur Render (`render.yaml`).
 Tests à chaque poussée par GitHub Actions.

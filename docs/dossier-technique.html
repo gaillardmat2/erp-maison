@@ -41,7 +41,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 1 (socle) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étape 2 (invitations et mot de passe oublié) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -49,6 +49,7 @@
     <li><a href="#modules">Les modules et leurs liens</a></li>
     <li><a href="#requete">Le trajet d'une page</a></li>
     <li><a href="#socle">Les fonctions du socle et leurs liens</a></li>
+    <li><a href="#liens-email">Invitations et mot de passe oublié</a></li>
     <li><a href="#code">Où trouver quoi dans le code</a></li>
     <li><a href="#donnees">Les données</a></li>
     <li><a href="#isolation">L'isolation entre organisations</a></li>
@@ -72,7 +73,7 @@
   <strong>plusieurs organisations à la fois</strong> (clubs, associations, petites entreprises) :
 </p>
 <ul>
-  <li>une seule connexion pour tout (à partir de l'étape 2) ;</li>
+  <li>une seule connexion pour tout (à partir de l'étape 3) ;</li>
   <li>un <strong>lanceur d'apps</strong> par organisation ;</li>
   <li>des apps <strong>codées à part</strong> (comme Présences) branchées dessus ;</li>
   <li>plus tard, des apps et des sites <strong>créés sans coder</strong>, depuis l'écran (le Studio et l'éditeur de sites).</li>
@@ -98,7 +99,7 @@
   <desc id="f1d">Le socle (organisations, comptes, membres et droits, lanceur, journal) au centre. Le studio, les sites et les apps codées comme Présences s'appuient dessus.</desc>
   <!-- Socle -->
   <rect x="190" y="150" width="520" height="190" rx="18" fill="#e8f7ee" stroke="#15803d"/>
-  <text x="210" y="178" class="t" fill="#14532d">Le socle — étape 1</text>
+  <text x="210" y="178" class="t" fill="#14532d">Le socle — étapes 1 et 2</text>
   <text x="210" y="197" class="s">utilisé par tous les autres modules</text>
   <g>
     <rect x="210" y="212" width="150" height="54" rx="10" fill="#fff" stroke="#15803d"/>
@@ -119,10 +120,10 @@
   </g>
   <!-- Futurs, en haut -->
   <rect x="190" y="30" width="240" height="70" rx="14" fill="#fff" stroke="#c2410c" stroke-dasharray="6 5"/>
-  <text x="310" y="58" text-anchor="middle" class="t" fill="#7c2d12">Studio — étape 4</text>
+  <text x="310" y="58" text-anchor="middle" class="t" fill="#7c2d12">Studio — étape 5</text>
   <text x="310" y="80" text-anchor="middle" class="s">créer des apps sans coder</text>
   <rect x="470" y="30" width="240" height="70" rx="14" fill="#fff" stroke="#c2410c" stroke-dasharray="6 5"/>
-  <text x="590" y="58" text-anchor="middle" class="t" fill="#7c2d12">Sites — étape 5</text>
+  <text x="590" y="58" text-anchor="middle" class="t" fill="#7c2d12">Sites — étape 6</text>
   <text x="590" y="80" text-anchor="middle" class="s">éditeur de pages à blocs</text>
   <line x1="310" y1="100" x2="310" y2="146" stroke="#c2410c" stroke-width="1.5" marker-end="url(#fl)"/>
   <line x1="590" y1="100" x2="590" y2="146" stroke="#c2410c" stroke-width="1.5" marker-end="url(#fl)"/>
@@ -133,7 +134,7 @@
   <text x="310" y="433" text-anchor="middle" class="s">app codée — tuile du lanceur</text>
   <rect x="470" y="385" width="240" height="66" rx="14" fill="#fff" stroke="#4f46e5" stroke-dasharray="6 5"/>
   <text x="590" y="412" text-anchor="middle" class="t" fill="#312e81">Autres apps et sites codés</text>
-  <text x="590" y="433" text-anchor="middle" class="s">étapes 2, 3 et 6</text>
+  <text x="590" y="433" text-anchor="middle" class="s">étapes 3, 4 et 7</text>
   <line x1="310" y1="383" x2="310" y2="344" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#fv)"/>
   <line x1="590" y1="383" x2="590" y2="344" stroke="#4f46e5" stroke-width="1.5" marker-end="url(#fv)"/>
   <!-- Légende -->
@@ -145,7 +146,7 @@
     <marker id="fv" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/></marker>
   </defs>
 </svg>
-<figcaption>Figure 1 — Chaque module s'appuie sur le socle. Le Studio remplira les sites (un formulaire de site enregistrera ses réponses dans une app du Studio). Aujourd'hui, Présences est une tuile du lanceur ; à l'étape 2 elle utilisera la connexion de l'ERP.</figcaption>
+<figcaption>Figure 1 — Chaque module s'appuie sur le socle. Le Studio remplira les sites (un formulaire de site enregistrera ses réponses dans une app du Studio). Aujourd'hui, Présences est une tuile du lanceur ; à l'étape 3 elle utilisera la connexion de l'ERP.</figcaption>
 </figure>
 
 <h3>Ce que chaque module demande aux autres</h3>
@@ -153,8 +154,9 @@
   <thead><tr><th>Module</th><th>Il utilise</th><th>Pour</th></tr></thead>
   <tbody>
     <tr><td>Lanceur d'apps</td><td>Membres et droits, Apps installées</td><td>savoir de quelle organisation afficher les tuiles, et lesquelles</td></tr>
-    <tr><td>Membres et droits</td><td>Comptes, Organisations, Journal</td><td>créer un compte si l'adresse est nouvelle ; noter l'ajout au journal</td></tr>
-    <tr><td>Organisations</td><td>Comptes, Membres, Journal</td><td>créer le premier propriétaire ; noter la création</td></tr>
+    <tr><td>Membres et droits</td><td>Comptes, Invitations, Organisations, Journal</td><td>créer un compte si l'adresse est nouvelle et l'inviter par e-mail ; noter l'ajout au journal</td></tr>
+    <tr><td>Invitations, mot de passe oublié</td><td>Comptes, Courriel, Journal</td><td>envoyer un lien par e-mail ; enregistrer le mot de passe choisi avec les règles de Comptes</td></tr>
+    <tr><td>Organisations</td><td>Comptes, Invitations, Membres, Journal</td><td>créer et inviter le premier propriétaire ; noter la création</td></tr>
     <tr><td>Journal</td><td>Organisations</td><td>ranger chaque ligne dans son organisation</td></tr>
     <tr><td>Studio, Sites (à venir)</td><td>tout le socle</td><td>droits, organisation courante, journal</td></tr>
   </tbody>
@@ -248,7 +250,7 @@
 <figure>
 <svg viewBox="0 0 900 430" role="img" aria-labelledby="f3t f3d">
   <title id="f3t">L'enchaînement des fonctions du socle</title>
-  <desc id="f3d">Le super-administrateur crée une organisation et son propriétaire. Le propriétaire se connecte, change son mot de passe, ajoute des membres et des apps. Les membres voient les apps dans le lanceur. Chaque action est notée au journal.</desc>
+  <desc id="f3d">Le super-administrateur crée une organisation et son propriétaire, invité par e-mail. Le propriétaire choisit son mot de passe, se connecte, ajoute des membres et des apps. Les membres voient les apps dans le lanceur. Chaque action est notée au journal.</desc>
   <defs><marker id="fn" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker>
         <marker id="fj" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker></defs>
   <rect x="20" y="30" width="190" height="74" rx="12" fill="#eef0ff" stroke="#4f46e5"/>
@@ -257,18 +259,18 @@
   <text x="115" y="94" text-anchor="middle" class="s">et son propriétaire</text>
 
   <rect x="250" y="30" width="190" height="74" rx="12" fill="#efebff" stroke="#6c47ff"/>
-  <text x="345" y="58" text-anchor="middle" class="t">2. Compte créé</text>
-  <text x="345" y="78" text-anchor="middle" class="s">mot de passe provisoire,</text>
-  <text x="345" y="94" text-anchor="middle" class="s">affiché une seule fois</text>
+  <text x="345" y="58" text-anchor="middle" class="t">2. Invitation</text>
+  <text x="345" y="78" text-anchor="middle" class="s">compte créé, e-mail avec</text>
+  <text x="345" y="94" text-anchor="middle" class="s">un lien valable 7 jours</text>
 
   <rect x="480" y="30" width="190" height="74" rx="12" fill="#efebff" stroke="#6c47ff"/>
-  <text x="575" y="58" text-anchor="middle" class="t">3. 1re connexion</text>
-  <text x="575" y="78" text-anchor="middle" class="s">l'accueil renvoie vers</text>
-  <text x="575" y="94" text-anchor="middle" class="s">« Mon compte »</text>
+  <text x="575" y="58" text-anchor="middle" class="t">3. Lien ouvert</text>
+  <text x="575" y="78" text-anchor="middle" class="s">la personne choisit</text>
+  <text x="575" y="94" text-anchor="middle" class="s">son mot de passe</text>
 
   <rect x="710" y="30" width="170" height="74" rx="12" fill="#efebff" stroke="#6c47ff"/>
-  <text x="795" y="58" text-anchor="middle" class="t">4. Nouveau</text>
-  <text x="795" y="78" text-anchor="middle" class="s">mot de passe choisi</text>
+  <text x="795" y="58" text-anchor="middle" class="t">4. Connexion</text>
+  <text x="795" y="78" text-anchor="middle" class="s">compte activé</text>
   <text x="795" y="94" text-anchor="middle" class="s">→ accès au lanceur</text>
 
   <rect x="120" y="170" width="220" height="74" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
@@ -304,15 +306,17 @@
   <path d="M120 207 L60 207 L60 404 L770 404 L770 388" fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#fj)"/>
   <text x="68" y="300" class="l" fill="#b45309">noté au journal</text>
 </svg>
-<figcaption>Figure 3 — Un membre ajouté (5a) qui n'a pas encore de compte repasse par les étapes 2 à 4. Les traits orange en pointillés vont vers le journal.</figcaption>
+<figcaption>Figure 3 — Un membre ajouté (5a) qui n'a pas encore de compte repasse par les étapes 2 à 4 : il reçoit à son tour une invitation. Les traits orange en pointillés vont vers le journal.</figcaption>
 </figure>
 <div class="tableau"><table>
   <thead><tr><th>Fonction</th><th>Page</th><th>Classes</th><th>Qui</th></tr></thead>
   <tbody>
     <tr><td>Se connecter, se déconnecter</td><td><code>/connexion</code></td><td>ConfigSecurite, ChargeurComptes, ConnexionController</td><td>tout le monde</td></tr>
     <tr><td>Changer son mot de passe</td><td><code>/compte</code></td><td>CompteController, CompteService</td><td>tout le monde</td></tr>
+    <tr><td>Accepter une invitation</td><td><code>/invitation/…</code></td><td>LienParEmailController, InvitationService</td><td>la personne invitée (sans connexion)</td></tr>
+    <tr><td>Mot de passe oublié</td><td><code>/mot-de-passe-oublie</code>, <code>/reinitialisation/…</code></td><td>LienParEmailController, ReinitialisationService</td><td>tout le monde (sans connexion)</td></tr>
     <tr><td>Lanceur, changer d'organisation</td><td><code>/</code></td><td>AccueilController, Droits, AppService</td><td>membres</td></tr>
-    <tr><td>Membres et rôles</td><td><code>/membres</code></td><td>MembreController, MembreService</td><td>propriétaires et administrateurs</td></tr>
+    <tr><td>Membres, rôles, renvoi d'invitation</td><td><code>/membres</code></td><td>MembreController, MembreService</td><td>propriétaires et administrateurs</td></tr>
     <tr><td>Apps du lanceur</td><td><code>/apps</code></td><td>AppController, AppService</td><td>propriétaires et administrateurs</td></tr>
     <tr><td>Journal</td><td><code>/journal</code></td><td>JournalController, JournalService</td><td>propriétaires et administrateurs</td></tr>
     <tr><td>Organisations</td><td><code>/organisations</code></td><td>OrganisationController, OrganisationService</td><td>super-administrateur</td></tr>
@@ -321,18 +325,103 @@
 </section>
 
 <!-- ================================================================== -->
+<section id="liens-email">
+<h2>5. Invitations et mot de passe oublié</h2>
+<p>
+  Personne ne transmet de mot de passe : chacun choisit le sien, grâce à un <strong>lien reçu par e-mail</strong>.
+  Deux sortes de liens, un seul mécanisme (<code>JetonService</code>).
+</p>
+<figure>
+<svg viewBox="0 0 900 330" role="img" aria-labelledby="f4t f4d">
+  <title id="f4t">Le parcours d'un lien envoyé par e-mail</title>
+  <desc id="f4d">En haut, l'invitation : l'administrateur ajoute un membre, un e-mail part avec un lien de 7 jours, la personne choisit son mot de passe puis se connecte. En bas, le mot de passe oublié : la personne demande un lien, reçoit un e-mail valable une heure, choisit un nouveau mot de passe puis se connecte.</desc>
+  <defs><marker id="fe" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker></defs>
+  <text x="20" y="30" class="t" fill="#1e40af">Invitation (7 jours)</text>
+  <rect x="20"  y="45" width="190" height="70" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="115" y="73" text-anchor="middle" class="t">Admin : Ajouter</text>
+  <text x="115" y="93" text-anchor="middle" class="s">MembreService.ajouter</text>
+  <rect x="245" y="45" width="190" height="70" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="340" y="73" text-anchor="middle" class="t">E-mail parti</text>
+  <text x="340" y="93" text-anchor="middle" class="s">ou lien affiché à l'admin</text>
+  <rect x="470" y="45" width="190" height="70" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="565" y="73" text-anchor="middle" class="t">/invitation/…</text>
+  <text x="565" y="93" text-anchor="middle" class="s">choisir son mot de passe</text>
+  <rect x="695" y="45" width="185" height="70" rx="12" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="787" y="73" text-anchor="middle" class="t">Compte activé</text>
+  <text x="787" y="93" text-anchor="middle" class="s">→ connexion</text>
+  <line x1="210" y1="80" x2="241" y2="80" stroke="#474b60" stroke-width="1.5" marker-end="url(#fe)"/>
+  <line x1="435" y1="80" x2="466" y2="80" stroke="#474b60" stroke-width="1.5" marker-end="url(#fe)"/>
+  <line x1="660" y1="80" x2="691" y2="80" stroke="#474b60" stroke-width="1.5" marker-end="url(#fe)"/>
+
+  <text x="20" y="175" class="t" fill="#6d28d9">Mot de passe oublié (1 heure)</text>
+  <rect x="20"  y="190" width="190" height="70" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="115" y="218" text-anchor="middle" class="t">Mot de passe oublié ?</text>
+  <text x="115" y="238" text-anchor="middle" class="s">l'adresse e-mail</text>
+  <rect x="245" y="190" width="190" height="70" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="340" y="218" text-anchor="middle" class="t">E-mail parti</text>
+  <text x="340" y="238" text-anchor="middle" class="s">si le compte existe</text>
+  <rect x="470" y="190" width="190" height="70" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="565" y="218" text-anchor="middle" class="t">/reinitialisation/…</text>
+  <text x="565" y="238" text-anchor="middle" class="s">nouveau mot de passe</text>
+  <rect x="695" y="190" width="185" height="70" rx="12" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="787" y="218" text-anchor="middle" class="t">Mot de passe changé</text>
+  <text x="787" y="238" text-anchor="middle" class="s">→ connexion</text>
+  <line x1="210" y1="225" x2="241" y2="225" stroke="#474b60" stroke-width="1.5" marker-end="url(#fe)"/>
+  <line x1="435" y1="225" x2="466" y2="225" stroke="#474b60" stroke-width="1.5" marker-end="url(#fe)"/>
+  <line x1="660" y1="225" x2="691" y2="225" stroke="#474b60" stroke-width="1.5" marker-end="url(#fe)"/>
+  <text x="450" y="300" text-anchor="middle" class="l">Un lien ne sert qu'une fois. Un nouvel envoi rend le précédent inutilisable.</text>
+</svg>
+<figcaption>Figure 4 — Les deux parcours partagent les mêmes classes : <code>JetonService</code> (le lien), <code>CourrielService</code> (l'e-mail), <code>CompteService.definirMotDePasse</code> (les règles du mot de passe) et la page <code>choisir-mot-de-passe.html</code>.</figcaption>
+</figure>
+
+<h3>Comment un lien est fabriqué et vérifié</h3>
+<ol>
+  <li><code>JetonService.emettre</code> tire au hasard un <strong>jeton</strong> de 43 caractères et le place dans le lien.</li>
+  <li>En base, on ne garde que son <strong>empreinte</strong> (SHA-256), comme pour un mot de passe : quelqu'un qui lirait la base ne pourrait pas s'en servir.</li>
+  <li>Quand le lien est ouvert, <code>JetonService.valide</code> recalcule l'empreinte du jeton reçu et la cherche. Un lien inconnu, déjà servi ou périmé donne la page « Lien plus valable » (erreur <code>LienInvalide</code>, code 410).</li>
+  <li>Le mot de passe choisi passe par <code>CompteService.definirMotDePasse</code> (10 caractères au moins, deux saisies identiques), puis le lien est marqué utilisé.</li>
+</ol>
+
+<h3>Les précautions</h3>
+<div class="tableau"><table>
+  <thead><tr><th>Précaution</th><th>Pourquoi</th></tr></thead>
+  <tbody>
+    <tr><td>« Mot de passe oublié » répond toujours la même chose</td><td>ne pas révéler quelles adresses ont un compte</td></tr>
+    <tr><td>Une demande toutes les deux minutes au plus par compte</td><td>empêcher d'inonder quelqu'un d'e-mails</td></tr>
+    <tr><td>Un seul lien valable à la fois par type</td><td>un e-mail ancien ou intercepté ne sert plus</td></tr>
+    <tr><td>Lien de réinitialisation valable 1 heure, invitation 7 jours</td><td>limiter le temps pendant lequel un lien volé servirait</td></tr>
+    <tr><td>Sans envoi d'e-mails, le lien de réinitialisation n'est écrit que dans les journaux du serveur</td><td>n'importe qui peut remplir ce formulaire : le lien ne doit jamais s'afficher à l'écran</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Quand l'envoi d'e-mails n'est pas configuré</h3>
+<p>
+  Sur le poste de développement, pendant les tests, ou tant que Brevo n'est pas branché, <code>CourrielService</code>
+  n'envoie rien : il écrit le message dans les journaux et répond « pas parti ». L'ERP affiche alors à
+  l'administrateur le <strong>lien d'invitation à transmettre lui-même</strong> (WhatsApp, SMS…). L'ERP
+  reste donc utilisable sans e-mail. Pour le mot de passe oublié, en revanche, il faut l'e-mail (ou un
+  administrateur qui renvoie une invitation).
+</p>
+<p>
+  Les e-mails partent par l'<strong>API web de Brevo</strong> et non par SMTP : Render bloque SMTP sur ses
+  services gratuits. C'est la même voie que Présences, écrite avec le client HTTP de Java : aucune
+  bibliothèque en plus.
+</p>
+</section>
+
+<!-- ================================================================== -->
 <section id="code">
-<h2>5. Où trouver quoi dans le code</h2>
+<h2>6. Où trouver quoi dans le code</h2>
 <p>Tout le code Java est dans <code>src/main/java/fr/erpmaison/</code>, rangé par rôle :</p>
 <div class="tableau"><table>
   <thead><tr><th>Dossier</th><th>Rôle</th><th>Exemples</th></tr></thead>
   <tbody>
-    <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, Couleurs</td></tr>
+    <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
-    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, Demarrage</td></tr>
+    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, Demarrage</td></tr>
     <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, Droits, OrganisationCourante</td></tr>
-    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, ModeleCommun, Dates</td></tr>
-    <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, GestionErreurs</td></tr>
+    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, ModeleCommun, Flash, Dates</td></tr>
+    <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
   </tbody>
 </table></div>
 <p>Et à côté :</p>
@@ -348,21 +437,29 @@
   Pas de Lombok : chaque classe écrit ses accesseurs (<code>getNom()</code>, <code>setNom()</code>) en clair,
   sous un commentaire « accesseurs ». C'est plus long, mais rien n'est caché.
 </div>
+<div class="encadre">
+  <strong>Chaque fonction est commentée</strong> (Javadoc) : ce qu'elle fait, chaque paramètre d'entrée
+  (<code>@param</code>), ce qu'elle renvoie (<code>@return</code>) et les erreurs qu'elle peut lever
+  (<code>@throws</code>). Toute nouvelle fonction doit suivre la même règle : c'est ce qui permet à un
+  débutant de lire le code sans aide.
+</div>
 </section>
 
 <!-- ================================================================== -->
 <section id="donnees">
-<h2>6. Les données</h2>
+<h2>7. Les données</h2>
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
-PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). Cinq tables :</p>
+PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
+<code>V2__liens_par_email.sql</code>. Six tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
     <tr><td><code>organisation</code></td><td>nom, identifiant lisible (<code>slug</code>), active</td><td>—</td></tr>
-    <tr><td><code>utilisateur</code></td><td>e-mail, nom, mot de passe chiffré, super-admin, mot de passe provisoire</td><td>—</td></tr>
+    <tr><td><code>utilisateur</code></td><td>e-mail, nom, mot de passe chiffré, super-admin, <code>mot_de_passe_provisoire</code> (vrai tant que l'invitation n'est pas acceptée)</td><td>—</td></tr>
     <tr><td><code>membre</code></td><td>rôle (PROPRIETAIRE, ADMIN, MEMBRE)</td><td>une organisation + un utilisateur (unique ensemble)</td></tr>
     <tr><td><code>app_installee</code></td><td>nom, description, adresse, couleur</td><td>une organisation</td></tr>
     <tr><td><code>evenement_journal</code></td><td>auteur, action, détail, quand</td><td>une organisation (vide pour la plateforme)</td></tr>
+    <tr><td><code>jeton_compte</code></td><td>type (INVITATION, REINITIALISATION), empreinte du jeton, date d'expiration, date d'usage</td><td>un utilisateur</td></tr>
   </tbody>
 </table></div>
 <div class="encadre attention">
@@ -379,7 +476,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). C
 
 <!-- ================================================================== -->
 <section id="isolation">
-<h2>7. L'isolation entre organisations</h2>
+<h2>8. L'isolation entre organisations</h2>
 <p>Trois règles, appliquées partout :</p>
 <ol>
   <li><strong>Toute donnée d'une organisation porte <code>organisation_id</code>.</strong></li>
@@ -404,7 +501,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). C
 
 <!-- ================================================================== -->
 <section id="droits">
-<h2>8. Les rôles et les droits</h2>
+<h2>9. Les rôles et les droits</h2>
 <div class="tableau"><table>
   <thead><tr><th>Peut…</th><th>Membre</th><th>Administrateur</th><th>Propriétaire</th><th>Super-admin</th></tr></thead>
   <tbody>
@@ -421,15 +518,16 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). C
   (<code>OrganisationCourante</code>, gardée dans la session).
 </p>
 <p>
-  <strong>Mots de passe</strong> : chiffrés avec BCrypt. Un compte créé par un administrateur reçoit un
-  mot de passe provisoire de 12 caractères, affiché une seule fois ; l'accueil oblige à le changer
-  (10 caractères au moins).
+  <strong>Mots de passe</strong> : chiffrés avec BCrypt, 10 caractères au moins. Personne ne choisit le
+  mot de passe d'un autre : un compte créé par un administrateur reçoit une <strong>invitation par
+  e-mail</strong> (voir <a href="#liens-email">Invitations et mot de passe oublié</a>). Tant qu'elle n'est
+  pas acceptée, la page Membres affiche « Invitation en attente » et un bouton « Renvoyer l'invitation ».
 </p>
 </section>
 
 <!-- ================================================================== -->
 <section id="erreurs">
-<h2>9. Quand quelque chose ne va pas</h2>
+<h2>10. Quand quelque chose ne va pas</h2>
 <p>Trois sortes d'erreurs, toutes dans le dossier <code>erreur</code> :</p>
 <div class="tableau"><table>
   <thead><tr><th>Classe</th><th>Quand</th><th>Code</th></tr></thead>
@@ -437,6 +535,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). C
     <tr><td><code>ErreurMetier</code></td><td>une règle refuse l'action (« fait déjà partie de… »)</td><td>400</td></tr>
     <tr><td><code>AccesRefuse</code></td><td>la personne n'a pas le droit</td><td>403</td></tr>
     <tr><td><code>Introuvable</code></td><td>l'élément n'existe pas dans son organisation</td><td>404</td></tr>
+    <tr><td><code>LienInvalide</code></td><td>un lien reçu par e-mail a expiré ou a déjà servi</td><td>410</td></tr>
   </tbody>
 </table></div>
 <p>
@@ -454,7 +553,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). C
 
 <!-- ================================================================== -->
 <section id="affichage">
-<h2>10. Couleurs et affichage</h2>
+<h2>11. Couleurs et affichage</h2>
 <ul>
   <li><strong>Clair par défaut, sombre automatiquement</strong> si l'appareil est en mode sombre. Toutes les couleurs sont des variables en tête de <code>erp.css</code> ; ailleurs, la feuille ne lit que ces variables.</li>
   <li><strong>Les tuiles</strong> prennent leurs couleurs dans <code>Couleurs.java</code>, la même palette que Présences, assez franche pour un texte blanc dans les deux modes.</li>
@@ -466,7 +565,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). C
 
 <!-- ================================================================== -->
 <section id="poste">
-<h2>11. Lancer l'ERP sur son poste</h2>
+<h2>12. Lancer l'ERP sur son poste</h2>
 <p>Il faut Java 21 et Maven (ou IntelliJ, qui contient Maven).</p>
 <pre><code>cd C:\Users\matthys.gaillard\Music\erp-maison
 mvn spring-boot:run</code></pre>
@@ -476,11 +575,16 @@ mvn spring-boot:run</code></pre>
   <code>data/</code> et crée un « Club de démonstration » avec la tuile Présences. Pour repartir de zéro :
   supprimer le dossier <code>data/</code>.
 </p>
+<p>
+  Sur le poste, aucun e-mail ne part : le lien d'une invitation s'affiche à l'administrateur dans la page
+  Membres, et celui de « Mot de passe oublié » est écrit dans la console (ligne « Mot de passe oublié :
+  e-mail non envoyé »).
+</p>
 </section>
 
 <!-- ================================================================== -->
 <section id="deploiement">
-<h2>12. Mettre en ligne</h2>
+<h2>13. Mettre en ligne</h2>
 <h3>La base : Supabase</h3>
 <ol>
   <li>Créer un projet Supabase (région Europe).</li>
@@ -499,8 +603,17 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>SPRING_PROFILES_ACTIVE</code></td><td><code>prod</code> (déjà dans render.yaml)</td></tr>
     <tr><td><code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>la base Supabase</td></tr>
     <tr><td><code>ERP_ADMIN_EMAIL</code>, <code>ERP_ADMIN_MOT_DE_PASSE</code></td><td>le premier super-administrateur (utilisés seulement s'il n'en existe aucun)</td></tr>
+    <tr><td><code>ERP_ADRESSE_PUBLIQUE</code></td><td>l'adresse du service affichée par Render (<code>https://erp-maison….onrender.com</code>) : elle construit les liens des e-mails</td></tr>
+    <tr><td><code>BREVO_API_KEY</code>, <code>ERP_COURRIEL_EXPEDITEUR</code></td><td>l'envoi d'e-mails (facultatif) : la clé d'API Brevo et une adresse d'expéditeur validée dans Brevo</td></tr>
   </tbody>
 </table></div>
+<h3>Les e-mails : Brevo</h3>
+<ol>
+  <li>Dans Brevo : <strong>Senders</strong> → ajouter et valider l'adresse d'expédition (celle de Présences convient).</li>
+  <li><strong>SMTP &amp; API</strong> → <strong>API Keys</strong> → créer une clé.</li>
+  <li>Dans Render, onglet Environment : <code>BREVO_API_KEY</code> (la clé), <code>ERP_COURRIEL_EXPEDITEUR</code> (l'adresse validée) et <code>ERP_ADRESSE_PUBLIQUE</code>.</li>
+</ol>
+<p>Sans ces variables, l'ERP fonctionne : le lien d'invitation s'affiche à l'administrateur, qui le transmet lui-même.</p>
 <div class="encadre">
   <strong>Une base partagée avec Présences.</strong> En production, l'ERP range toutes ses tables dans
   son propre <strong>schéma PostgreSQL, <code>erp</code></strong> ; Présences garde les siennes dans
@@ -521,7 +634,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="tests">
-<h2>13. Tests et vérifications</h2>
+<h2>14. Tests et vérifications</h2>
 <p>
   GitHub Actions (<code>.github/workflows/build.yml</code>) compile et teste l'ERP à chaque poussée. Les tests
   démarrent l'ERP sur une base H2 avec les <strong>vraies migrations</strong> : une page cassée, une règle
@@ -531,7 +644,8 @@ mvn spring-boot:run</code></pre>
   <thead><tr><th>Test</th><th>Vérifie</th></tr></thead>
   <tbody>
     <tr><td><code>SlugsTest</code></td><td>« Aiki-Jutsu Ciney » devient <code>aiki-jutsu-ciney</code></td></tr>
-    <tr><td><code>IsolationEtDroitsTest</code></td><td>connexion, accueil limité à son organisation, numéro trafiqué sans effet, simple membre hors de l'administration, plateforme réservée au super-admin, dernier propriétaire protégé, chaque page s'affiche, une erreur ramène à la page précédente</td></tr>
+    <tr><td><code>IsolationEtDroitsTest</code></td><td>connexion après une invitation, accueil limité à son organisation, numéro trafiqué sans effet, simple membre hors de l'administration, plateforme réservée au super-admin, dernier propriétaire protégé, chaque page s'affiche, une erreur ramène à la page précédente</td></tr>
+    <tr><td><code>LiensParEmailTest</code></td><td>un lien ne sert qu'une fois, un lien périmé ne sert plus, un nouveau lien annule l'ancien, « mot de passe oublié » répond pareil avec ou sans compte, la réinitialisation change le mot de passe, un mot de passe trop court est refusé sans gâcher le lien</td></tr>
   </tbody>
 </table></div>
 <p>
@@ -543,24 +657,34 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="feuille">
-<h2>14. Feuille de route</h2>
+<h2>15. Feuille de route</h2>
 <div class="tableau"><table>
   <thead><tr><th>Étape</th><th>Contenu</th><th>État</th></tr></thead>
   <tbody>
     <tr><td>1. Socle</td><td>organisations, comptes, membres et rôles, lanceur, journal</td><td>livrée</td></tr>
-    <tr><td>2. Connexion unique</td><td>l'ERP devient le seul endroit où l'on se connecte ; Présences l'utilise</td><td>à venir</td></tr>
-    <tr><td>3. Annuaire et API</td><td>les personnes partagées entre l'ERP et Présences</td><td>à venir</td></tr>
-    <tr><td>4. Studio</td><td>créer une app à l'écran : champs, liste, formulaire, droits</td><td>à venir</td></tr>
-    <tr><td>5. Sites</td><td>éditeur de pages à blocs, publication, formulaires reliés au Studio</td><td>à venir</td></tr>
-    <tr><td>6. Sites codés</td><td>brancher un site développé à part sur la connexion et l'API</td><td>à venir</td></tr>
-    <tr><td>7. Plus tard</td><td>automatisations, tableau de bord, abonnements, domaines personnalisés</td><td>à venir</td></tr>
+    <tr><td>2. Invitations</td><td>invitation par e-mail, mot de passe oublié</td><td>livrée</td></tr>
+    <tr><td>3. Connexion unique</td><td>l'ERP devient le seul endroit où l'on se connecte ; Présences l'utilise</td><td>à venir</td></tr>
+    <tr><td>4. Annuaire et API</td><td>les personnes partagées entre l'ERP et Présences</td><td>à venir</td></tr>
+    <tr><td>5. Studio</td><td>créer une app à l'écran : champs, liste, formulaire, droits</td><td>à venir</td></tr>
+    <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires reliés au Studio</td><td>à venir</td></tr>
+    <tr><td>7. Sites codés</td><td>brancher un site développé à part sur la connexion et l'API</td><td>à venir</td></tr>
+    <tr><td>8. Plus tard</td><td>automatisations, tableau de bord, abonnements, domaines personnalisés</td><td>à venir</td></tr>
   </tbody>
 </table></div>
 </section>
 
 <!-- ================================================================== -->
 <section id="historique">
-<h2>15. Historique des étapes</h2>
+<h2>16. Historique des étapes</h2>
+<h3>Étape 2 — invitations et mot de passe oublié (décembre 2026)</h3>
+<ul>
+  <li>Plus de mot de passe provisoire à transmettre : une invitation par e-mail (lien de 7 jours) pour choisir son mot de passe ; bouton « Renvoyer l'invitation ».</li>
+  <li>« Mot de passe oublié ? » sur la page de connexion (lien d'une heure), sans révéler qui a un compte.</li>
+  <li>Liens enregistrés sous forme d'empreinte, à usage unique ; migration <code>V2__liens_par_email.sql</code>.</li>
+  <li>Envoi par l'API de Brevo ; sans configuration, le lien d'invitation s'affiche à l'administrateur.</li>
+  <li>Règles du mot de passe écrites une seule fois (<code>CompteService.definirMotDePasse</code>).</li>
+  <li>Chaque fonction du code est commentée : ce qu'elle fait, ses paramètres, ce qu'elle renvoie.</li>
+</ul>
 <h3>Étape 1 — le socle (décembre 2026)</h3>
 <ul>
   <li>Projet Spring Boot 3.3.5 / Java 21, sans Lombok ; PostgreSQL en production, H2 sur le poste et en test ; schéma par Flyway, vérifié au démarrage.</li>

@@ -37,3 +37,18 @@ services:
         sync: false
       - key: ERP_ADMIN_MOT_DE_PASSE
         generateValue: true
+
+      # L'adresse publique du service, telle que Render l'affiche en haut de
+      # la page du service : elle construit les liens des e-mails.
+      - key: ERP_ADRESSE_PUBLIQUE
+        sync: false
+
+      # L'envoi d'e-mails (invitations, mot de passe oublie) par l'API de
+      # Brevo — Render bloque SMTP sur les services gratuits. Sans ces deux
+      # variables, l'ERP fonctionne : le lien d'invitation s'affiche a
+      # l'administrateur, qui le transmet lui-meme.
+      - key: BREVO_API_KEY
+        sync: false
+      # Une adresse validee comme expediteur dans Brevo (Senders).
+      - key: ERP_COURRIEL_EXPEDITEUR
+        sync: false

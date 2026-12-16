@@ -89,9 +89,16 @@ class IsolationEtDroitsTest {
     }
 
     @Test
-    void laConnexionFonctionneAvecLeMotDePasseProvisoire() throws Exception {
+    void uneInvitationAccepteePermetDeSeConnecter() throws Exception {
+        // Pendant les tests, l'envoi d'e-mails n'est pas configure : le lien est rendu a l'administrateur.
+        String lien = clubA.invitation().lienATransmettre();
+        String jeton = lien.substring(lien.lastIndexOf('/') + 1);
+        mvc.perform(post("/invitation/" + jeton).with(csrf())
+                        .param("motDePasse", "un-mot-de-passe-solide").param("confirmation", "un-mot-de-passe-solide"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/connexion*"));
         mvc.perform(formLogin("/connexion").userParameter("email").passwordParam("motDePasse")
-                        .user("alice@test.local").password(clubA.motDePasseProvisoire()))
+                        .user("alice@test.local").password("un-mot-de-passe-solide"))
                 .andExpect(authenticated().withUsername("alice@test.local"));
     }
 

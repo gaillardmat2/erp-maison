@@ -12,13 +12,16 @@
 
     <section class="carte">
         <div class="tableau-defilant">
-            <table>
+            <table class="tableau-adaptatif">
                 <thead>
                 <tr><th scope="col">Nom</th><th scope="col">Adresse e-mail</th><th scope="col">Rôle</th><th scope="col"><span class="invisible">Actions</span></th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="m : ${membres}">
-                    <td th:text="${m.utilisateur.nom}">Lina</td>
+                    <td>
+                        <span th:text="${m.utilisateur.nom}">Lina</span><br>
+                        <span th:if="${m.utilisateur.motDePasseProvisoire}" class="etiquette etiquette-attente">Invitation en attente</span>
+                    </td>
                     <td th:text="${m.utilisateur.email}">lina@club.be</td>
                     <td>
                         <form th:action="@{/membres/{id}/role(id=${m.id})}" method="post" class="en-ligne">
@@ -31,6 +34,10 @@
                         </form>
                     </td>
                     <td class="actions">
+                        <form th:if="${m.utilisateur.motDePasseProvisoire}" th:action="@{/membres/{id}/invitation(id=${m.id})}"
+                              method="post" class="en-ligne">
+                            <button type="submit" class="bouton">Renvoyer l'invitation</button>
+                        </form>
                         <form th:unless="${m.id == moi.id}" th:action="@{/membres/{id}/retrait(id=${m.id})}" method="post"
                               th:attr="data-confirmer='Retirer ' + ${m.utilisateur.nom} + ' de l\'organisation ?'">
                             <button type="submit" class="bouton bouton-danger">Retirer</button>
@@ -46,8 +53,8 @@
     <section class="carte">
         <h2>Ajouter un membre</h2>
         <p class="aide">
-            Si l'adresse n'a pas encore de compte, il est créé avec un mot de passe provisoire,
-            affiché une seule fois, à communiquer à la personne.
+            Si l'adresse n'a pas encore de compte, la personne reçoit une invitation par e-mail
+            pour choisir son mot de passe (lien valable 7 jours).
         </p>
         <form th:action="@{/membres}" th:object="${formulaire}" method="post" class="formulaire grille">
             <div class="champ">

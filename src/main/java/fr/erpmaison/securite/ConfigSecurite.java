@@ -12,7 +12,8 @@ import org.springframework.security.web.SecurityFilterChain;
  *
  * <ul>
  *   <li>Sans connexion : la page de connexion, la feuille de style, les scripts,
- *       la documentation et la page d'erreur.</li>
+ *       la documentation, la page d'erreur, et les pages ouvertes par un lien
+ *       recu par e-mail (invitation, mot de passe oublie).</li>
  *   <li>/organisations : reserve au super-administrateur.</li>
  *   <li>Tout le reste : il faut etre connecte. Les droits dans une
  *       organisation sont ensuite verifies par {@link Droits}.</li>
@@ -27,6 +28,9 @@ public class ConfigSecurite {
                 .authorizeHttpRequests(acces -> acces
                         .requestMatchers("/connexion", "/css/**", "/js/**", "/docs/**",
                                 "/favicon.svg", "/error").permitAll()
+                        // Les liens recus par e-mail s'ouvrent sans etre connecte.
+                        .requestMatchers("/invitation/**", "/mot-de-passe-oublie",
+                                "/reinitialisation/**").permitAll()
                         .requestMatchers("/organisations/**").hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(connexion -> connexion

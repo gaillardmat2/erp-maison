@@ -231,6 +231,19 @@ td.date { white-space: nowrap; color: var(--texte-second); }
     background: var(--surface-douce); color: var(--texte-second); font-size: 13px; font-weight: 600;
 }
 .etiquette-ok { background: var(--succes-doux); color: var(--succes); }
+.etiquette-attente { background: var(--avertissement-doux); color: var(--avertissement-texte); }
+.etiquette { white-space: nowrap; }
+td .etiquette-attente { margin-top: 4px; }
+
+/* Sur un telephone (ecran etroit), un tableau « adaptatif » montre chaque
+   ligne comme une petite carte : les cellules s'empilent au lieu de se serrer.
+   Sur un ecran plus large (Fold ouvert, ordinateur), c'est un tableau normal. */
+@media (max-width: 640px) {
+    .tableau-adaptatif thead { display: none; }
+    .tableau-adaptatif tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--bordure); }
+    .tableau-adaptatif td { display: block; border: 0; padding: 3px 0; }
+    .tableau-adaptatif td.actions { display: flex; flex-wrap: wrap; gap: 8px; text-align: left; padding-top: 8px; }
+}
 
 .liste-apps { list-style: none; margin: 0; padding: 0; }
 .liste-apps li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--bordure); }
@@ -250,11 +263,8 @@ td.date { white-space: nowrap; color: var(--texte-second); }
 .message-erreur { background: var(--danger-doux); color: var(--danger); font-weight: 600; }
 .message-provisoire { background: var(--avertissement-doux); color: var(--avertissement-texte); }
 .message-provisoire p { margin: 4px 0 8px; }
-.mot-de-passe {
-    display: inline-block; padding: 6px 12px; border-radius: 8px;
-    background: var(--surface); color: var(--texte); font-size: 18px; letter-spacing: .08em;
-    user-select: all;
-}
+.lien-a-copier { margin-top: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+.lien-secondaire { text-align: center; margin: 14px 0 0; }
 
 /* La fenetre d'erreur : au-dessus de la page, qui reste celle d'ou l'on vient. */
 .fenetre-erreur {

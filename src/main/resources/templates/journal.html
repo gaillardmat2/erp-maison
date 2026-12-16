@@ -13,7 +13,7 @@
     <section class="carte">
         <p th:if="${evenements.isEmpty()}" class="vide">Rien pour l'instant.</p>
         <div class="tableau-defilant" th:unless="${evenements.isEmpty()}">
-            <table>
+            <table class="tableau-adaptatif">
                 <thead>
                 <tr><th scope="col">Quand</th><th scope="col">Qui</th><th scope="col">Quoi</th><th scope="col">Détail</th></tr>
                 </thead>

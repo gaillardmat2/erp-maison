@@ -30,11 +30,14 @@ public class MembreService {
 
     private final MembreDepot membres;
     private final CompteService comptes;
+    private final InvitationService invitations;
     private final JournalService journal;
 
-    public MembreService(MembreDepot membres, CompteService comptes, JournalService journal) {
+    public MembreService(MembreDepot membres, CompteService comptes, InvitationService invitations,
+                         JournalService journal) {
         this.membres = membres;
         this.comptes = comptes;
+        this.invitations = invitations;
         this.journal = journal;
     }
 
@@ -42,8 +45,11 @@ public class MembreService {
         return membres.membresDe(organisation);
     }
 
-    /** Le resultat d'un ajout : le mot de passe provisoire n'est rempli que pour un compte neuf. */
-    public record Ajout(Membre membre, String motDePasseProvisoire) {
+    /**
+     * Le resultat d'un ajout. invitation n'est remplie que si la personne
+     * n'avait pas encore de compte : elle a alors ete invitee.
+     */
+    public record Ajout(Membre membre, InvitationService.Invitation invitation) {
     }
 
     @Transactional
@@ -56,9 +62,29 @@ public class MembreService {
                     + organisation.getNom() + ".");
         }
         Membre membre = membres.save(new Membre(organisation, compte.utilisateur(), role));
-        journal.noter(organisation, auteur.getUtilisateur().getEmail(), "Membre ajouté",
+        String auteurEmail = auteur.getUtilisateur().getEmail();
+        journal.noter(organisation, auteurEmail, "Membre ajouté",
                 compte.utilisateur().getEmail() + ", rôle " + role.getLibelle());
-        return new Ajout(membre, compte.motDePasseProvisoire());
+        InvitationService.Invitation invitation = compte.nouveau()
+                ? invitations.inviter(compte.utilisateur(), organisation, auteurEmail)
+                : null;
+        return new Ajout(membre, invitation);
+    }
+
+    /**
+     * Renvoie l'invitation d'un membre qui n'a pas encore choisi son mot de
+     * passe (e-mail perdu, lien expire). L'ancien lien cesse de marcher.
+     */
+    @Transactional
+    public InvitationService.Invitation renvoyerInvitation(Membre auteur, Long membreId) {
+        Membre cible = trouver(auteur, membreId);
+        if (!cible.getUtilisateur().isMotDePasseProvisoire()) {
+            throw new ErreurMetier(cible.getUtilisateur().getNom()
+                    + " a déjà activé son compte. En cas d'oubli, il ou elle peut utiliser "
+                    + "« Mot de passe oublié ? » sur la page de connexion.");
+        }
+        return invitations.inviter(cible.getUtilisateur(), cible.getOrganisation(),
+                auteur.getUtilisateur().getEmail());
     }
 
     @Transactional

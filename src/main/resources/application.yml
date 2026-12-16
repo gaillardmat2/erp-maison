@@ -38,3 +38,13 @@ erp:
     nom: ${ERP_ADMIN_NOM:Administrateur}
   # true : cree une organisation de demonstration au premier demarrage.
   demo: false
+  # L'adresse publique de l'ERP : elle construit les liens des e-mails
+  # (invitation, mot de passe oublie). Une valeur fausse rend ces liens inutilisables.
+  adresse-publique: ${ERP_ADRESSE_PUBLIQUE:http://localhost:8080}
+  # L'envoi d'e-mails par l'API de Brevo. Sans cle, rien ne part : les e-mails
+  # sont ecrits dans les journaux, et le lien d'invitation s'affiche a
+  # l'administrateur pour qu'il le transmette lui-meme.
+  courriel:
+    brevo-cle: ${BREVO_API_KEY:}
+    expediteur: ${ERP_COURRIEL_EXPEDITEUR:}
+    nom-expediteur: ${ERP_COURRIEL_NOM:ERP maison}
