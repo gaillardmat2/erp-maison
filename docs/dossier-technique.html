@@ -353,7 +353,8 @@
 <!-- ================================================================== -->
 <section id="donnees">
 <h2>6. Les données</h2>
-<p>Le schéma est écrit dans <code>V1__socle.sql</code>. Cinq tables :</p>
+<p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
+PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). Cinq tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
@@ -500,6 +501,21 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>ERP_ADMIN_EMAIL</code>, <code>ERP_ADMIN_MOT_DE_PASSE</code></td><td>le premier super-administrateur (utilisés seulement s'il n'en existe aucun)</td></tr>
   </tbody>
 </table></div>
+<div class="encadre">
+  <strong>Une base partagée avec Présences.</strong> En production, l'ERP range toutes ses tables dans
+  son propre <strong>schéma PostgreSQL, <code>erp</code></strong> ; Présences garde les siennes dans
+  <code>public</code>. La même base Supabase sert donc aux deux applications sans qu'aucune ne voie ni ne
+  touche les tables de l'autre. Les réglages sont dans <code>application-prod.yml</code> :
+  <code>currentSchema=erp</code> dans l'adresse de la base, <code>spring.flyway.schemas</code> et
+  <code>default-schema</code> (Flyway crée le schéma au premier démarrage et y garde son historique),
+  <code>hibernate.default_schema</code> (la vérification des tables se fait dans <code>erp</code>).
+</div>
+<div class="encadre attention">
+  <strong>Erreur « Found non-empty schema(s) … but no schema history table »</strong> : Flyway a trouvé
+  des tables qui ne sont pas les siennes dans le schéma qu'il gère. Ne jamais activer
+  <code>baselineOnMigrate</code> pour la faire taire : Flyway croirait les tables de l'ERP déjà créées et ne
+  les créerait pas. Vérifier plutôt que les quatre réglages du schéma <code>erp</code> sont présents.
+</div>
 <p>Ensuite, chaque poussée sur <code>main</code> déclenche un nouveau déploiement (<code>autoDeploy</code>).</p>
 </section>
 
@@ -553,6 +569,7 @@ mvn spring-boot:run</code></pre>
   <li>Erreurs expliquées dans une fenêtre, retour à la page précédente.</li>
   <li>Thème clair et coloré, sombre selon l'appareil ; affichage adapté au téléphone pliant.</li>
   <li>Déploiement : Dockerfile, render.yaml, tests GitHub Actions.</li>
+  <li>Correctif : les tables de l'ERP vont dans le schéma <code>erp</code>, pour partager la base Supabase de Présences sans s'y mêler.</li>
 </ul>
 </section>
 

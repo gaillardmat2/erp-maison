@@ -4,9 +4,26 @@
 # Environment) :
 #   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD  la base PostgreSQL
 #   ERP_ADMIN_EMAIL, ERP_ADMIN_MOT_DE_PASSE          le premier super-administrateur
+#
+# Les tables de l'ERP vivent dans leur propre schema PostgreSQL, « erp ».
+# La base peut ainsi etre partagee avec Presences, dont les tables restent
+# dans le schema « public » : aucune des deux applications ne voit ni ne
+# touche les tables de l'autre. Les quatre reglages ci-dessous vont ensemble :
+#   - currentSchema=erp      : les requetes de l'ERP visent le schema erp ;
+#   - flyway.schemas         : Flyway cree le schema erp au premier demarrage
+#                              et y range ses tables et son historique ;
+#   - flyway.default-schema  : idem, de facon explicite ;
+#   - hibernate.default_schema : Hibernate verifie les tables dans erp.
 spring:
+  flyway:
+    schemas: erp
+    default-schema: erp
+  jpa:
+    properties:
+      hibernate:
+        default_schema: erp
   datasource:
-    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}?sslmode=require
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}?sslmode=require&currentSchema=erp
     username: ${DB_USER}
     password: ${DB_PASSWORD}
     hikari:
