@@ -558,7 +558,7 @@ Seule la lecture de l'API, protégée par le secret partagé, fournit des donné
 <div class="tableau"><table>
   <thead><tr><th>Classe</th><th>Où</th><th>Rôle</th></tr></thead>
   <tbody>
-    <tr><td><code>ConfigApiApps</code></td><td>ERP, <code>securite</code></td><td>les adresses <code>/api/…</code> : réservées aux apps connues, identifiées par leur identifiant et leur secret (HTTP Basic), sans session ni page de connexion</td></tr>
+    <tr><td><code>ConfigApiApps</code></td><td>ERP, <code>securite</code></td><td>les adresses <code>/api/…</code> : réservées aux apps connues, identifiées par leur identifiant et leur secret (HTTP Basic), sans session ni page de connexion. Le compte d'une personne y est refusé (401), pour que <code>/api</code> ne serve pas à tester des mots de passe</td></tr>
     <tr><td><code>AnnuaireApiController</code></td><td>ERP, <code>web/api</code></td><td><code>GET /api/annuaire/organisations/{slug}/membres</code> : la liste des membres en JSON (404 si l'organisation est inconnue ou désactivée)</td></tr>
     <tr><td><code>PrevenirApps</code></td><td>ERP, <code>service</code></td><td>après l'enregistrement d'un ajout, envoie le signal à Présences dans un fil à part (l'administrateur n'attend pas)</td></tr>
     <tr><td><code>ErpApiController</code></td><td>Présences, <code>web</code></td><td>reçoit le signal, vérifie le secret, lance la relecture</td></tr>
@@ -573,6 +573,7 @@ Seule la lecture de l'API, protégée par le secret partagé, fournit des donné
   <li><strong>Création :</strong> une adresse inconnue de Présences donne un nouveau moniteur, simple moniteur, sans groupe. Son mot de passe Présences est tiré au hasard : il se connecte avec « Se connecter avec l'ERP », ou se choisit un mot de passe par « Mot de passe oublié ? » de Présences.</li>
   <li><strong>Rattachement :</strong> une adresse déjà connue (moniteur d'un autre club) est simplement ajoutée au club.</li>
   <li><strong>Jamais automatique :</strong> retirer quelqu'un (l'historique des présences est précieux), changer un rôle ou un groupe, nommer un gérant. Un membre désactivé dans l'ERP est ignoré.</li>
+  <li><strong>Une seule fois par club :</strong> Présences note chaque personne importée (table <code>erp_import</code>). Si un gérant la retire ensuite du club, ou supprime son compte, la synchronisation ne la remet pas.</li>
   <li><strong>Aucune variable de plus :</strong> l'annuaire utilise les mêmes réglages que la connexion unique (<code>ERP_PRESENCES_ADRESSE</code>, <code>ERP_PRESENCES_SECRET</code> dans l'ERP ; <code>ERP_ADRESSE</code>, <code>ERP_CLIENT_SECRET</code> dans Présences).</li>
 </ul>
 </section>

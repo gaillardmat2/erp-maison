@@ -3,6 +3,7 @@ package fr.erpmaison.securite;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -46,13 +47,15 @@ public class ConfigApiApps {
     @Order(2)
     public SecurityFilterChain chaineApi(HttpSecurity http, ClientsConnus clients, PasswordEncoder chiffreur)
             throws Exception {
-        // Pas declare comme @Bean : il ne doit servir qu'aux adresses /api/...,
-        // jamais a la connexion des personnes.
+        // Pas declare comme @Bean : il ne doit servir qu'aux adresses /api/...
+        // Et un gestionnaire SANS parent : sinon, un e-mail et un mot de passe
+        // de personne seraient aussi essayes ici, et /api servirait a tester des
+        // mots de passe. Seules les apps peuvent s'y authentifier.
         DaoAuthenticationProvider verificateur = new DaoAuthenticationProvider();
         verificateur.setUserDetailsService(apps(clients));
         verificateur.setPasswordEncoder(chiffreur);
         http.securityMatcher("/api/**")
-                .authenticationProvider(verificateur)
+                .authenticationManager(new ProviderManager(verificateur))
                 .authorizeHttpRequests(regles -> regles.anyRequest().hasRole(ROLE_APP))
                 .httpBasic(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

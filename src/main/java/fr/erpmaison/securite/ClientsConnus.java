@@ -54,13 +54,17 @@ public class ClientsConnus implements RegisteredClientRepository {
                          @Value("${erp.presences.secret:}") String secret,
                          PasswordEncoder chiffreur) {
         if (!adressePresences.isBlank() && !secret.isBlank()) {
-            String adresse = adressePresences.endsWith("/")
-                    ? adressePresences.substring(0, adressePresences.length() - 1)
-                    : adressePresences;
+            // Espaces autour retires : un retour a la ligne colle avec l'adresse
+            // fausserait l'adresse de retour de la connexion unique.
+            String propre = adressePresences.trim();
+            String adresse = propre.endsWith("/") ? propre.substring(0, propre.length() - 1) : propre;
             save(RegisteredClient.withId(PRESENCES)
                     .clientId(PRESENCES)
                     .clientName("Présences")
-                    .clientSecret(chiffreur.encode(secret))
+                    // Espaces autour retires, comme partout ailleurs (un secret
+                    // colle avec un retour a la ligne en trop marcherait ici et
+                    // pas pour l'annuaire).
+                    .clientSecret(chiffreur.encode(secret.trim()))
                     .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                     .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                     // L'adresse ou Spring Security, dans Presences, attend la reponse.

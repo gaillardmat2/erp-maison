@@ -47,6 +47,10 @@ public class PrevenirApps {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
 
     /**
+     * Constructeur appele par Spring. Garde l'adresse de Presences (sans « / »
+     * final) et le secret, tous deux debarrasses des espaces au debut et a la
+     * fin. Si l'un des deux est vide, aucun message ne partira.
+     *
      * @param adressePresences l'adresse publique de Presences (variable ERP_PRESENCES_ADRESSE), vide si non reglee
      * @param secret           le secret partage avec Presences (variable ERP_PRESENCES_SECRET), vide si non regle
      */

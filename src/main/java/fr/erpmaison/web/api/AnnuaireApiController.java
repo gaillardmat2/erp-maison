@@ -42,6 +42,9 @@ public class AnnuaireApiController {
     private final MembreService membres;
 
     /**
+     * Constructeur appele par Spring, qui fournit lui-meme les deux outils
+     * ci-dessous. Ne fait que les garder pour {@link #membres(String)}.
+     *
      * @param organisations pour retrouver l'organisation par son slug
      * @param membres       pour lire ses membres
      */

@@ -34,7 +34,8 @@ class AnnuaireApiTest {
 
     /**
      * Presences, avec son secret, lit les membres ; le JSON contient l'adresse e-mail.
-     * Sans identifiants, ou avec un mauvais secret : 401. Organisation inconnue : 404.
+     * Sans identifiants, avec un mauvais secret ou avec le compte d'une
+     * personne : 401. Organisation inconnue : 404.
      *
      * @throws Exception si MockMvc ne peut pas envoyer une requete
      */
@@ -54,6 +55,10 @@ class AnnuaireApiTest {
         mvc.perform(get(adresse))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get(adresse).with(httpBasic("presences", "pas-le-bon")))
+                .andExpect(status().isUnauthorized());
+        // Une personne (le super-administrateur des tests) ne passe pas par l'API :
+        // 401, et non 403, sinon /api dirait si son mot de passe est bon.
+        mvc.perform(get(adresse).with(httpBasic("admin@test.local", "admin-du-test")))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/annuaire/organisations/n-existe-pas/membres")
                         .with(httpBasic("presences", "secret-de-test")))
