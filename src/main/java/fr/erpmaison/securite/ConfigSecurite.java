@@ -22,14 +22,25 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class ConfigSecurite {
 
+    /**
+     * Decrit les regles d'acces ci-dessus, la page de connexion et la
+     * deconnexion. Spring appelle cette methode une seule fois, au demarrage.
+     * L'ordre des {@code requestMatchers} compte : la premiere regle qui
+     * correspond a l'adresse s'applique.
+     *
+     * @param http l'objet fourni par Spring pour decrire les regles
+     * @return la chaine de filtres de securite que Spring applique a chaque requete
+     * @throws Exception si la configuration est incoherente (erreur au demarrage)
+     */
     @Bean
     public SecurityFilterChain chaine(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(acces -> acces
                         .requestMatchers("/connexion", "/css/**", "/js/**", "/docs/**",
                                 "/favicon.svg", "/error").permitAll()
-                        // Les liens recus par e-mail s'ouvrent sans etre connecte.
-                        .requestMatchers("/invitation/**", "/mot-de-passe-oublie",
+                        // Les liens recus par e-mail s'ouvrent sans etre connecte ; la fin de
+                        // session (FinDeSessionController) aussi : elle traite les deux cas.
+                        .requestMatchers("/invitation/**", "/mot-de-passe-oublie", "/fin-de-session",
                                 "/reinitialisation/**").permitAll()
                         .requestMatchers("/organisations/**").hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated())
@@ -37,7 +48,11 @@ public class ConfigSecurite {
                         .loginPage("/connexion")
                         .usernameParameter("email")
                         .passwordParameter("motDePasse")
-                        .defaultSuccessUrl("/", true)
+                        // Sans « true » : apres la connexion, on revient a la page
+                        // demandee. Indispensable pour la connexion unique : une app
+                        // qui envoie vers l'ERP (Presences) doit recevoir sa reponse
+                        // une fois la personne connectee, pas l'accueil de l'ERP.
+                        .defaultSuccessUrl("/")
                         .failureUrl("/connexion?echec")
                         .permitAll())
                 .logout(sortie -> sortie
@@ -47,7 +62,12 @@ public class ConfigSecurite {
         return http.build();
     }
 
-    /** Les mots de passe sont chiffres avec BCrypt, l'algorithme conseille par Spring. */
+    /**
+     * L'outil qui chiffre les mots de passe (et verifie ceux tapes a la
+     * connexion) avec BCrypt, l'algorithme conseille par Spring.
+     *
+     * @return le chiffreur, partage par toute l'application
+     */
     @Bean
     public PasswordEncoder chiffreur() {
         return new BCryptPasswordEncoder();

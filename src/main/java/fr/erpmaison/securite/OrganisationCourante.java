@@ -19,12 +19,20 @@ import java.io.Serializable;
 @SessionScope
 public class OrganisationCourante implements Serializable {
 
+    /** L'identifiant de l'organisation choisie ; null tant que rien n'est choisi. */
     private Long id;
 
+    /** @return l'identifiant de l'organisation choisie, ou null si aucune ne l'est encore */
     public Long getId() {
         return id;
     }
 
+    /**
+     * Retient l'organisation choisie pour le reste de la session. Ne verifie
+     * rien : c'est le role de {@link Droits}.
+     *
+     * @param id l'identifiant de l'organisation choisie
+     */
     public void setId(Long id) {
         this.id = id;
     }

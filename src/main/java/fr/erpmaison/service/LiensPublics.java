@@ -12,13 +12,27 @@ import org.springframework.stereotype.Component;
 @Component
 public class LiensPublics {
 
+    /** L'adresse publique de l'ERP, sans « / » final. */
     private final String adresse;
 
+    /**
+     * Constructeur appele par Spring, qui lit l'adresse dans la configuration
+     * (erp.adresse-publique). Un « / » final eventuel est retire, pour ne pas
+     * fabriquer des liens avec deux barres (« ...com//invitation »).
+     *
+     * @param adresse l'adresse publique, par exemple « https://erp-maison.onrender.com »
+     */
     public LiensPublics(@Value("${erp.adresse-publique}") String adresse) {
         this.adresse = adresse.endsWith("/") ? adresse.substring(0, adresse.length() - 1) : adresse;
     }
 
-    /** vers("/invitation/abc") donne « https://.../invitation/abc ». */
+    /**
+     * Fabrique un lien complet a partir d'un chemin de l'ERP.
+     * Exemple : vers("/invitation/abc") donne « https://.../invitation/abc ».
+     *
+     * @param chemin le chemin dans l'ERP, qui commence par « / »
+     * @return le lien complet, utilisable dans un e-mail
+     */
     public String vers(String chemin) {
         return adresse + chemin;
     }

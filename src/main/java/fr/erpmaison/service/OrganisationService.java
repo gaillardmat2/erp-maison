@@ -24,6 +24,15 @@ public class OrganisationService {
     private final InvitationService invitations;
     private final JournalService journal;
 
+    /**
+     * Constructeur appele par Spring, qui fournit lui-meme ses outils.
+     *
+     * @param organisations le depot des organisations
+     * @param membres       le depot des membres
+     * @param comptes       pour retrouver ou creer le compte du proprietaire
+     * @param invitations   pour inviter un proprietaire qui n'a pas encore de compte
+     * @param journal       pour noter chaque changement
+     */
     public OrganisationService(OrganisationDepot organisations, MembreDepot membres, CompteService comptes,
                                InvitationService invitations, JournalService journal) {
         this.organisations = organisations;
@@ -34,8 +43,12 @@ public class OrganisationService {
     }
 
     /**
-     * Une organisation creee. invitation n'est remplie que si le proprietaire
-     * n'avait pas encore de compte : il a alors ete invite.
+     * Le resultat d'une creation d'organisation.
+     *
+     * @param organisation      l'organisation creee
+     * @param emailProprietaire l'adresse de son premier proprietaire
+     * @param invitation        l'invitation envoyee ; remplie seulement si le
+     *                          proprietaire n'avait pas encore de compte, null sinon
      */
     public record Creation(Organisation organisation, String emailProprietaire,
                            InvitationService.Invitation invitation) {
@@ -44,7 +57,14 @@ public class OrganisationService {
     /**
      * Cree une organisation et son premier proprietaire. Si l'adresse a deja
      * un compte, ce compte devient proprietaire ; sinon il est cree et invite
-     * par e-mail.
+     * par e-mail. L'evenement est note deux fois au journal : dans celui de
+     * la plateforme et dans celui de la nouvelle organisation.
+     *
+     * @param nom               le nom de l'organisation
+     * @param emailProprietaire l'adresse e-mail du premier proprietaire
+     * @param nomProprietaire   son nom (utilise seulement si son compte est cree)
+     * @param auteur            qui cree l'organisation (son adresse e-mail), pour le journal
+     * @return l'organisation creee, l'adresse du proprietaire et l'invitation eventuelle
      */
     @Transactional
     public Creation creer(String nom, String emailProprietaire, String nomProprietaire, String auteur) {
@@ -61,15 +81,35 @@ public class OrganisationService {
         return new Creation(organisation, proprietaire.utilisateur().getEmail(), invitation);
     }
 
+    /**
+     * Toutes les organisations de la plateforme, actives ou non.
+     *
+     * @return les organisations, par ordre alphabetique de nom
+     */
     public List<Organisation> toutes() {
         return organisations.findAllByOrderByNomAsc();
     }
 
+    /**
+     * Compte les membres d'une organisation (pour la liste du super-administrateur).
+     *
+     * @param organisation l'organisation
+     * @return son nombre de membres
+     */
     public long nombreDeMembres(Organisation organisation) {
         return membres.countByOrganisation(organisation);
     }
 
-    /** Active ou desactive. Desactivee, elle disparait pour ses membres, sans rien effacer. */
+    /**
+     * Active une organisation desactivee, ou desactive une organisation
+     * active, et le note dans le journal. Desactivee, elle disparait pour ses
+     * membres, sans rien effacer.
+     *
+     * @param id     l'identifiant de l'organisation
+     * @param auteur qui fait le changement (son adresse e-mail), pour le journal
+     * @return l'organisation, avec son nouvel etat
+     * @throws Introuvable si aucune organisation n'a cet identifiant
+     */
     @Transactional
     public Organisation basculer(Long id, String auteur) {
         Organisation organisation = organisations.findById(id)
@@ -80,7 +120,13 @@ public class OrganisationService {
         return organisation;
     }
 
-    /** « club-de-judo », ou « club-de-judo-2 » si le premier est deja pris. */
+    /**
+     * Trouve un slug libre pour ce nom : « club-de-judo », ou « club-de-judo-2 »
+     * (puis -3, -4...) si le premier est deja pris.
+     *
+     * @param nom le nom de l'organisation
+     * @return un slug qu'aucune organisation n'utilise encore
+     */
     private String slugLibre(String nom) {
         String base = Slugs.depuis(nom);
         String slug = base;

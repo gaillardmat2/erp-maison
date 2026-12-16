@@ -24,7 +24,12 @@
                     </td>
                     <td th:text="${m.utilisateur.email}">lina@club.be</td>
                     <td>
-                        <form th:action="@{/membres/{id}/role(id=${m.id})}" method="post" class="en-ligne">
+                        <!-- Un proprietaire, vu par un simple administrateur : on affiche
+                             son role sans le rendre modifiable (seul un proprietaire le peut). -->
+                        <span th:if="${m.role.name() == 'PROPRIETAIRE' and moi.role.name() != 'PROPRIETAIRE'}"
+                              th:text="${m.role.libelle}">Propriétaire</span>
+                        <form th:unless="${m.role.name() == 'PROPRIETAIRE' and moi.role.name() != 'PROPRIETAIRE'}"
+                              th:action="@{/membres/{id}/role(id=${m.id})}" method="post" class="en-ligne">
                             <label th:for="'role-' + ${m.id}" class="invisible">Rôle</label>
                             <select th:id="'role-' + ${m.id}" name="role" data-envoi-auto>
                                 <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.libelle}"

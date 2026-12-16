@@ -41,7 +41,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 2 (invitations et mot de passe oublié) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étape 3 (connexion unique avec Présences) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -50,6 +50,7 @@
     <li><a href="#requete">Le trajet d'une page</a></li>
     <li><a href="#socle">Les fonctions du socle et leurs liens</a></li>
     <li><a href="#liens-email">Invitations et mot de passe oublié</a></li>
+    <li><a href="#connexion-unique">Connexion unique avec Présences</a></li>
     <li><a href="#code">Où trouver quoi dans le code</a></li>
     <li><a href="#donnees">Les données</a></li>
     <li><a href="#isolation">L'isolation entre organisations</a></li>
@@ -410,8 +411,102 @@
 </section>
 
 <!-- ================================================================== -->
+<section id="connexion-unique">
+<h2>6. Connexion unique avec Présences</h2>
+<p>
+  Une seule adresse e-mail et un seul mot de passe : ceux de l'ERP. Présences affiche un bouton
+  <strong>« Se connecter avec l'ERP »</strong> ; l'ERP vérifie qui est la personne et le dit à Présences
+  par un <strong>badge signé</strong> (le « jeton d'identité »). C'est le standard
+  <strong>OpenID Connect</strong>, celui de « Se connecter avec Google ». L'ERP joue le rôle de Google :
+  on dit qu'il est le <em>fournisseur d'identité</em>.
+</p>
+<figure>
+<svg viewBox="0 0 900 470" role="img" aria-labelledby="f5t f5d">
+  <title id="f5t">Le parcours de la connexion unique</title>
+  <desc id="f5d">Trois colonnes : le navigateur, Présences et l'ERP. 1, la personne clique sur le bouton dans Présences. 2, Présences l'envoie sur l'ERP. 3, si elle n'est pas connectée, elle passe par la page de connexion de l'ERP. 4, l'ERP la renvoie vers Présences avec un code. 5, Présences échange directement le code et son secret contre le badge. 6, Présences lit l'adresse e-mail, retrouve le moniteur et ouvre sa session.</desc>
+  <defs><marker id="f5f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker></defs>
+  <rect x="60"  y="15" width="180" height="44" rx="12" fill="#fff4e0" stroke="#d97706"/>
+  <text x="150" y="43" text-anchor="middle" class="t">Navigateur</text>
+  <rect x="360" y="15" width="180" height="44" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="450" y="43" text-anchor="middle" class="t">Présences</text>
+  <rect x="660" y="15" width="180" height="44" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="750" y="43" text-anchor="middle" class="t">ERP</text>
+  <line x1="150" y1="59" x2="150" y2="424" stroke="#c9cddc" stroke-dasharray="5 5"/>
+  <line x1="450" y1="59" x2="450" y2="424" stroke="#c9cddc" stroke-dasharray="5 5"/>
+  <line x1="750" y1="59" x2="750" y2="424" stroke="#c9cddc" stroke-dasharray="5 5"/>
+
+  <text x="300" y="92" text-anchor="middle" class="s">1. clic « Se connecter avec l'ERP »</text>
+  <line x1="150" y1="102" x2="446" y2="102" stroke="#474b60" stroke-width="1.5" marker-end="url(#f5f)"/>
+
+  <text x="600" y="142" text-anchor="middle" class="s">2. envoi vers l'ERP (/oauth2/authorize)</text>
+  <line x1="450" y1="152" x2="746" y2="152" stroke="#474b60" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#f5f)"/>
+
+  <rect x="600" y="172" width="290" height="58" rx="10" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="745" y="196" text-anchor="middle" class="s">3. pas encore connecté ? page /connexion</text>
+  <text x="745" y="216" text-anchor="middle" class="s">de l'ERP, puis retour automatique</text>
+
+  <text x="600" y="262" text-anchor="middle" class="s">4. retour vers Présences avec un code</text>
+  <line x1="750" y1="272" x2="454" y2="272" stroke="#474b60" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#f5f)"/>
+
+  <text x="600" y="312" text-anchor="middle" class="s">5. code + secret → badge (/oauth2/token)</text>
+  <line x1="450" y1="322" x2="746" y2="322" stroke="#15803d" stroke-width="2" marker-end="url(#f5f)"/>
+  <line x1="750" y1="336" x2="454" y2="336" stroke="#15803d" stroke-width="2" marker-end="url(#f5f)"/>
+
+  <rect x="300" y="356" width="300" height="58" rx="10" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="450" y="380" text-anchor="middle" class="s">6. e-mail du badge → moniteur Présences</text>
+  <text x="450" y="400" text-anchor="middle" class="s">→ session ouverte, page d'accueil</text>
+
+  <text x="450" y="446" text-anchor="middle" class="l">Pointillés : passe par le navigateur. Trait vert : Présences parle directement à l'ERP, le navigateur ne voit rien.</text>
+</svg>
+<figcaption>Figure 5 — Les étapes 2 à 5 sont faites par Spring Security, des deux côtés. Le code écrit pour
+le projet se limite aux réglages (<code>ConfigConnexionUnique</code>, <code>ClientsConnus</code> dans l'ERP ;
+<code>ConnexionErpConfig</code> dans Présences) et à l'étape 6 (<code>ConnexionErpReussie</code> dans Présences).</figcaption>
+</figure>
+
+<h3>Qui fait quoi</h3>
+<div class="tableau"><table>
+  <thead><tr><th>Classe</th><th>Où</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>ConfigConnexionUnique</code></td><td>ERP, <code>securite</code></td><td>active Spring Authorization Server : les adresses <code>/oauth2/…</code> et <code>/.well-known/openid-configuration</code>, la clé qui signe les badges, et ce qu'on écrit dans le badge (e-mail, nom)</td></tr>
+    <tr><td><code>ClientsConnus</code></td><td>ERP, <code>securite</code></td><td>la liste des apps autorisées (Présences), avec leur secret et la seule adresse de retour permise</td></tr>
+    <tr><td><code>JetonService.noterEnvoiParEmail</code>, <code>consommer</code></td><td>ERP, <code>service</code></td><td>notent qu'un lien est parti par e-mail, puis, quand il est suivi, que l'adresse est prouvée</td></tr>
+    <tr><td><code>FinDeSessionController</code></td><td>ERP, <code>web</code></td><td>la page « fin de session » ouverte après une déconnexion de Présences</td></tr>
+    <tr><td><code>ConfigSecurite</code></td><td>ERP, <code>securite</code></td><td>après la connexion, revient à la page demandée (indispensable pour l'étape 3 de la figure)</td></tr>
+    <tr><td><code>ErpConfigure</code>, <code>ConnexionErpConfig</code></td><td>Présences, <code>config</code></td><td>décrivent l'ERP à Spring Security, seulement si <code>ERP_ADRESSE</code> et <code>ERP_CLIENT_SECRET</code> sont renseignées</td></tr>
+    <tr><td><code>ConnexionErpReussie</code></td><td>Présences, <code>security</code></td><td>vérifie que l'adresse est prouvée, retrouve le moniteur par son adresse e-mail et ouvre sa session, exactement comme le formulaire</td></tr>
+    <tr><td><code>FinDeSessionErp</code></td><td>Présences, <code>security</code></td><td>après « Déconnexion », passe par la page « fin de session » de l'ERP si la session venait de l'ERP</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Les règles</h3>
+<ul>
+  <li><strong>Le lien entre les deux comptes, c'est l'adresse e-mail.</strong> Un moniteur doit avoir la même adresse dans l'ERP et dans Présences. Sinon, Présences affiche « aucun compte moniteur actif n'a cette adresse ».</li>
+  <li><strong>Seule une adresse prouvée est transmise.</strong> Le badge porte <code>email_verified</code> : vrai seulement si la personne a suivi un lien <em>réellement parti par e-mail</em> (invitation ou mot de passe oublié), ou pour le super-administrateur. Présences refuse une adresse non prouvée. Sans cette règle, un administrateur pourrait ajouter un compte avec l'adresse d'un moniteur, ouvrir lui-même le lien d'invitation affiché à l'écran (quand l'e-mail ne part pas), puis entrer dans Présences à la place du moniteur. Une personne refusée pour cette raison fait une fois « Mot de passe oublié ? » dans l'ERP.</li>
+  <li><strong>Les droits restent dans Présences.</strong> L'ERP dit seulement « c'est bien lina@club.be ». Les rôles, clubs et groupes viennent de Présences, comme avec le mot de passe.</li>
+  <li><strong>Les deux portes restent ouvertes.</strong> Le formulaire de Présences fonctionne toujours : rien ne casse si l'ERP est en panne ou si un moniteur n'a pas encore de compte ERP.</li>
+  <li><strong>Sécurité.</strong> L'ERP ne renvoie que vers l'adresse de retour enregistrée de Présences ; le code ne sert qu'une fois et ne s'échange qu'avec le secret ; le badge est signé et Présences vérifie la signature et l'émetteur.</li>
+  <li><strong>Se déconnecter, sur un ordinateur partagé.</strong> Se déconnecter de Présences ne ferme pas la session de l'ERP. Quand la session Présences venait de l'ERP, la déconnexion passe donc par la page <code>/fin-de-session</code> de l'ERP, qui propose « Se déconnecter aussi de l'ERP » ou « Rester connecté ». Cette page ne renvoie que vers une app connue (<code>ClientsConnus.pageDeConnexion</code>).</li>
+  <li><strong>La clé de signature change à chaque redémarrage de l'ERP.</strong> Une connexion commencée juste avant un redémarrage échoue (« La connexion avec l'ERP n'a pas abouti ») : il suffit de recommencer.</li>
+</ul>
+
+<h3>Mettre en route</h3>
+<ol>
+  <li>Choisir un <strong>secret partagé</strong> : une longue suite de caractères au hasard (au moins 32).</li>
+  <li>Render, service <strong>erp-maison</strong> → Environment : <code>ERP_PRESENCES_SECRET</code> = le secret. <code>ERP_PRESENCES_ADRESSE</code> est déjà dans <code>render.yaml</code> (<code>https://presences-78m8.onrender.com</code>). Vérifier aussi <code>ERP_ADRESSE_PUBLIQUE</code>.</li>
+  <li>Render, service <strong>Présences</strong> → Environment : <code>ERP_ADRESSE</code> = la même valeur que <code>ERP_ADRESSE_PUBLIQUE</code> de l'ERP (sans « / » à la fin) et <code>ERP_CLIENT_SECRET</code> = le même secret.</li>
+  <li>Dans l'ERP, page Apps : l'adresse de la tuile Présences peut devenir <code>https://presences-78m8.onrender.com/oauth2/authorization/erp</code>. Un clic sur la tuile connecte alors directement à Présences.</li>
+</ol>
+<div class="encadre attention">
+  <strong>« La connexion avec l'ERP n'a pas abouti »</strong> à chaque essai : comparer les deux adresses
+  (<code>ERP_ADRESSE</code> de Présences et <code>ERP_ADRESSE_PUBLIQUE</code> de l'ERP doivent être identiques,
+  en <code>https://</code>) et les deux secrets. Une page « invalid_request » sur l'ERP signifie que
+  <code>ERP_PRESENCES_ADRESSE</code> ne correspond pas à l'adresse réelle de Présences.
+</div>
+</section>
+
+<!-- ================================================================== -->
 <section id="code">
-<h2>6. Où trouver quoi dans le code</h2>
+<h2>7. Où trouver quoi dans le code</h2>
 <p>Tout le code Java est dans <code>src/main/java/fr/erpmaison/</code>, rangé par rôle :</p>
 <div class="tableau"><table>
   <thead><tr><th>Dossier</th><th>Rôle</th><th>Exemples</th></tr></thead>
@@ -419,7 +514,7 @@
     <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
     <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, Demarrage</td></tr>
-    <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, Droits, OrganisationCourante</td></tr>
+    <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ClientsConnus, Droits, OrganisationCourante</td></tr>
     <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, ModeleCommun, Flash, Dates</td></tr>
     <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
   </tbody>
@@ -447,19 +542,19 @@
 
 <!-- ================================================================== -->
 <section id="donnees">
-<h2>7. Les données</h2>
+<h2>8. Les données</h2>
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
 PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
-<code>V2__liens_par_email.sql</code>. Six tables :</p>
+<code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>. Six tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
     <tr><td><code>organisation</code></td><td>nom, identifiant lisible (<code>slug</code>), active</td><td>—</td></tr>
-    <tr><td><code>utilisateur</code></td><td>e-mail, nom, mot de passe chiffré, super-admin, <code>mot_de_passe_provisoire</code> (vrai tant que l'invitation n'est pas acceptée)</td><td>—</td></tr>
+    <tr><td><code>utilisateur</code></td><td>e-mail, nom, mot de passe chiffré, super-admin, <code>mot_de_passe_provisoire</code> (vrai tant que l'invitation n'est pas acceptée), <code>email_verifie</code> (vrai quand la personne a suivi un lien reçu par e-mail)</td><td>—</td></tr>
     <tr><td><code>membre</code></td><td>rôle (PROPRIETAIRE, ADMIN, MEMBRE)</td><td>une organisation + un utilisateur (unique ensemble)</td></tr>
     <tr><td><code>app_installee</code></td><td>nom, description, adresse, couleur</td><td>une organisation</td></tr>
     <tr><td><code>evenement_journal</code></td><td>auteur, action, détail, quand</td><td>une organisation (vide pour la plateforme)</td></tr>
-    <tr><td><code>jeton_compte</code></td><td>type (INVITATION, REINITIALISATION), empreinte du jeton, date d'expiration, date d'usage</td><td>un utilisateur</td></tr>
+    <tr><td><code>jeton_compte</code></td><td>type (INVITATION, REINITIALISATION), empreinte du jeton, date d'expiration, date d'usage, <code>par_email</code> (vrai si le lien est réellement parti par e-mail)</td><td>un utilisateur</td></tr>
   </tbody>
 </table></div>
 <div class="encadre attention">
@@ -476,7 +571,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="isolation">
-<h2>8. L'isolation entre organisations</h2>
+<h2>9. L'isolation entre organisations</h2>
 <p>Trois règles, appliquées partout :</p>
 <ol>
   <li><strong>Toute donnée d'une organisation porte <code>organisation_id</code>.</strong></li>
@@ -501,7 +596,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="droits">
-<h2>9. Les rôles et les droits</h2>
+<h2>10. Les rôles et les droits</h2>
 <div class="tableau"><table>
   <thead><tr><th>Peut…</th><th>Membre</th><th>Administrateur</th><th>Propriétaire</th><th>Super-admin</th></tr></thead>
   <tbody>
@@ -527,7 +622,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="erreurs">
-<h2>10. Quand quelque chose ne va pas</h2>
+<h2>11. Quand quelque chose ne va pas</h2>
 <p>Trois sortes d'erreurs, toutes dans le dossier <code>erreur</code> :</p>
 <div class="tableau"><table>
   <thead><tr><th>Classe</th><th>Quand</th><th>Code</th></tr></thead>
@@ -553,7 +648,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="affichage">
-<h2>11. Couleurs et affichage</h2>
+<h2>12. Couleurs et affichage</h2>
 <ul>
   <li><strong>Clair par défaut, sombre automatiquement</strong> si l'appareil est en mode sombre. Toutes les couleurs sont des variables en tête de <code>erp.css</code> ; ailleurs, la feuille ne lit que ces variables.</li>
   <li><strong>Les tuiles</strong> prennent leurs couleurs dans <code>Couleurs.java</code>, la même palette que Présences, assez franche pour un texte blanc dans les deux modes.</li>
@@ -565,7 +660,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="poste">
-<h2>12. Lancer l'ERP sur son poste</h2>
+<h2>13. Lancer l'ERP sur son poste</h2>
 <p>Il faut Java 21 et Maven (ou IntelliJ, qui contient Maven).</p>
 <pre><code>cd C:\Users\matthys.gaillard\Music\erp-maison
 mvn spring-boot:run</code></pre>
@@ -584,7 +679,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="deploiement">
-<h2>13. Mettre en ligne</h2>
+<h2>14. Mettre en ligne</h2>
 <h3>La base : Supabase</h3>
 <ol>
   <li>Créer un projet Supabase (région Europe).</li>
@@ -604,6 +699,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>la base Supabase</td></tr>
     <tr><td><code>ERP_ADMIN_EMAIL</code>, <code>ERP_ADMIN_MOT_DE_PASSE</code></td><td>le premier super-administrateur (utilisés seulement s'il n'en existe aucun)</td></tr>
     <tr><td><code>ERP_ADRESSE_PUBLIQUE</code></td><td>l'adresse du service affichée par Render (<code>https://erp-maison….onrender.com</code>) : elle construit les liens des e-mails</td></tr>
+    <tr><td><code>ERP_PRESENCES_ADRESSE</code>, <code>ERP_PRESENCES_SECRET</code></td><td>la connexion unique avec Présences (section 6) : l'adresse de Présences (déjà dans render.yaml) et le secret partagé</td></tr>
     <tr><td><code>BREVO_API_KEY</code>, <code>ERP_COURRIEL_EXPEDITEUR</code></td><td>l'envoi d'e-mails (facultatif) : la clé d'API Brevo et une adresse d'expéditeur validée dans Brevo</td></tr>
   </tbody>
 </table></div>
@@ -634,7 +730,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="tests">
-<h2>14. Tests et vérifications</h2>
+<h2>15. Tests et vérifications</h2>
 <p>
   GitHub Actions (<code>.github/workflows/build.yml</code>) compile et teste l'ERP à chaque poussée. Les tests
   démarrent l'ERP sur une base H2 avec les <strong>vraies migrations</strong> : une page cassée, une règle
@@ -645,7 +741,8 @@ mvn spring-boot:run</code></pre>
   <tbody>
     <tr><td><code>SlugsTest</code></td><td>« Aiki-Jutsu Ciney » devient <code>aiki-jutsu-ciney</code></td></tr>
     <tr><td><code>IsolationEtDroitsTest</code></td><td>connexion après une invitation, accueil limité à son organisation, numéro trafiqué sans effet, simple membre hors de l'administration, plateforme réservée au super-admin, dernier propriétaire protégé, chaque page s'affiche, une erreur ramène à la page précédente</td></tr>
-    <tr><td><code>LiensParEmailTest</code></td><td>un lien ne sert qu'une fois, un lien périmé ne sert plus, un nouveau lien annule l'ancien, « mot de passe oublié » répond pareil avec ou sans compte, la réinitialisation change le mot de passe, un mot de passe trop court est refusé sans gâcher le lien</td></tr>
+    <tr><td><code>LiensParEmailTest</code></td><td>un lien ne sert qu'une fois, un lien périmé ne sert plus, un nouveau lien annule l'ancien, « mot de passe oublié » répond pareil avec ou sans compte, la réinitialisation change le mot de passe, un mot de passe trop court est refusé sans gâcher le lien, un compte jamais activé est réinvité par un autre club, seul un lien parti par e-mail prouve l'adresse</td></tr>
+    <tr><td><code>ConnexionUniqueTest</code></td><td>la configuration OpenID Connect est publiée, une personne non connectée passe par la page de connexion, le code s'échange contre un badge avec l'adresse e-mail, une adresse non prouvée est signalée dans le badge, une adresse de retour inconnue et un mauvais secret sont refusés, la fin de session ne renvoie que vers Présences</td></tr>
   </tbody>
 </table></div>
 <p>
@@ -657,13 +754,13 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="feuille">
-<h2>15. Feuille de route</h2>
+<h2>16. Feuille de route</h2>
 <div class="tableau"><table>
   <thead><tr><th>Étape</th><th>Contenu</th><th>État</th></tr></thead>
   <tbody>
     <tr><td>1. Socle</td><td>organisations, comptes, membres et rôles, lanceur, journal</td><td>livrée</td></tr>
     <tr><td>2. Invitations</td><td>invitation par e-mail, mot de passe oublié</td><td>livrée</td></tr>
-    <tr><td>3. Connexion unique</td><td>l'ERP devient le seul endroit où l'on se connecte ; Présences l'utilise</td><td>à venir</td></tr>
+    <tr><td>3. Connexion unique</td><td>« Se connecter avec l'ERP » dans Présences (OpenID Connect)</td><td>livrée</td></tr>
     <tr><td>4. Annuaire et API</td><td>les personnes partagées entre l'ERP et Présences</td><td>à venir</td></tr>
     <tr><td>5. Studio</td><td>créer une app à l'écran : champs, liste, formulaire, droits</td><td>à venir</td></tr>
     <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires reliés au Studio</td><td>à venir</td></tr>
@@ -675,7 +772,17 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="historique">
-<h2>16. Historique des étapes</h2>
+<h2>17. Historique des étapes</h2>
+<h3>Étape 3 — connexion unique avec Présences (décembre 2026)</h3>
+<ul>
+  <li>L'ERP devient fournisseur d'identité OpenID Connect (Spring Authorization Server) ; Présences est la première app autorisée.</li>
+  <li>Présences : bouton « Se connecter avec l'ERP », à côté du formulaire habituel ; le moniteur est retrouvé par son adresse e-mail.</li>
+  <li>Après la connexion, l'ERP revient à la page demandée (et non plus toujours à l'accueil).</li>
+  <li>Adresse prouvée : seul un lien réellement parti par e-mail la prouve (migration <code>V3__adresse_verifiee.sql</code>) ; Présences refuse une adresse non prouvée.</li>
+  <li>Page « fin de session » : après une déconnexion de Présences, proposer de fermer aussi la session ERP (ordinateur partagé).</li>
+  <li>Correctifs issus de la relecture : un compte jamais activé reçoit une nouvelle invitation quand un autre club l'ajoute ; le rôle « Propriétaire » n'est plus proposé à un simple administrateur ; la fenêtre d'erreur s'affiche aussi sur les pages de connexion ; minuscules indépendantes de la langue du serveur (<code>Locale.ROOT</code>) ; branche morte retirée de l'accueil.</li>
+  <li>Commentaires (Javadoc) ajoutés à tout le reste du code, tests compris.</li>
+</ul>
 <h3>Étape 2 — invitations et mot de passe oublié (décembre 2026)</h3>
 <ul>
   <li>Plus de mot de passe provisoire à transmettre : une invitation par e-mail (lien de 7 jours) pour choisir son mot de passe ; bouton « Renvoyer l'invitation ».</li>

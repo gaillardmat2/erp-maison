@@ -25,10 +25,17 @@ public class CompteConnecte implements UserDetails {
     private final Long id;
     private final String email;
     private final String nom;
+    /** Le mot de passe chiffre, dont Spring a besoin pour verifier la connexion. */
     private final String motDePasse;
     private final boolean superAdmin;
     private final boolean actif;
 
+    /**
+     * Prend la « photo » d'un compte au moment de la connexion : on recopie
+     * ce dont Spring Security et les pages ont besoin.
+     *
+     * @param utilisateur le compte lu en base
+     */
     public CompteConnecte(Utilisateur utilisateur) {
         this.id = utilisateur.getId();
         this.email = utilisateur.getEmail();
@@ -38,22 +45,33 @@ public class CompteConnecte implements UserDetails {
         this.actif = utilisateur.isActif();
     }
 
+    /** @return l'identifiant du compte en base, pour le relire a jour */
     public Long getId() {
         return id;
     }
 
+    /** @return l'adresse e-mail du compte, telle qu'a la connexion */
     public String getEmail() {
         return email;
     }
 
+    /** @return le nom de la personne, tel qu'a la connexion */
     public String getNom() {
         return nom;
     }
 
+    /** @return true si le compte etait super-administrateur a la connexion */
     public boolean isSuperAdmin() {
         return superAdmin;
     }
 
+    /**
+     * Les droits generaux que Spring Security connait : tout le monde a
+     * ROLE_UTILISATEUR, le super-administrateur a en plus ROLE_SUPER_ADMIN
+     * (c'est lui qu'exige {@code hasRole("SUPER_ADMIN")} dans ConfigSecurite).
+     *
+     * @return la liste des droits du compte
+     */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         List<GrantedAuthority> droits = new ArrayList<>();
@@ -64,16 +82,19 @@ public class CompteConnecte implements UserDetails {
         return droits;
     }
 
+    /** @return le mot de passe chiffre, que Spring compare a celui tape */
     @Override
     public String getPassword() {
         return motDePasse;
     }
 
+    /** @return l'identifiant de connexion pour Spring, ici l'adresse e-mail */
     @Override
     public String getUsername() {
         return email;
     }
 
+    /** @return true si le compte est actif ; false bloque la connexion */
     @Override
     public boolean isEnabled() {
         return actif;

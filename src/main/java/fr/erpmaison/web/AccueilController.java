@@ -1,7 +1,6 @@
 package fr.erpmaison.web;
 
 import fr.erpmaison.domaine.Membre;
-import fr.erpmaison.domaine.Utilisateur;
 import fr.erpmaison.securite.CompteConnecte;
 import fr.erpmaison.securite.Droits;
 import fr.erpmaison.service.AppService;
@@ -11,7 +10,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
@@ -25,25 +23,46 @@ public class AccueilController {
     private final Droits droits;
     private final AppService apps;
 
+    /**
+     * Constructeur appele par Spring, qui fournit lui-meme ses outils.
+     *
+     * @param droits pour retrouver la personne connectee et son organisation
+     * @param apps   pour lire les apps du lanceur
+     */
     public AccueilController(Droits droits, AppService apps) {
         this.droits = droits;
         this.apps = apps;
     }
 
+    /**
+     * Affiche l'accueil : les tuiles des apps de l'organisation courante.
+     *
+     * @param compte la personne connectee
+     * @param model  le modele de la page, que l'on remplit
+     * @return le gabarit accueil.html
+     * @throws AccesRefuse si le compte n'existe plus
+     */
     @GetMapping("/")
-    public String accueil(@AuthenticationPrincipal CompteConnecte compte, Model model,
-                          RedirectAttributes flash) {
-        Utilisateur utilisateur = droits.utilisateur(compte);
-        if (utilisateur.isMotDePasseProvisoire()) {
-            flash.addFlashAttribute("info",
-                    "Bienvenue ! Choisissez d'abord votre propre mot de passe.");
-            return "redirect:/compte";
-        }
+    public String accueil(@AuthenticationPrincipal CompteConnecte compte, Model model) {
+        // Verifie que le compte existe encore (sinon : AccesRefuse).
+        // Un compte au mot de passe provisoire n'arrive jamais ici : son mot de
+        // passe est tire au hasard, il ne peut donc pas se connecter avant
+        // d'avoir suivi le lien de son invitation.
+        droits.utilisateur(compte);
         Membre moi = droits.membreCourantOuRien(compte);
         model.addAttribute("apps", moi == null ? List.of() : apps.appsDe(moi.getOrganisation()));
         return "accueil";
     }
 
+    /**
+     * Recoit le selecteur d'organisation du haut de page : change
+     * l'organisation courante puis revient a l'accueil.
+     *
+     * @param compte la personne connectee
+     * @param id     l'identifiant de l'organisation choisie
+     * @return une redirection vers l'accueil
+     * @throws AccesRefuse si la personne n'est pas membre de cette organisation
+     */
     @PostMapping("/organisation/choisir")
     public String choisir(@AuthenticationPrincipal CompteConnecte compte, @RequestParam Long id) {
         droits.choisir(compte, id);

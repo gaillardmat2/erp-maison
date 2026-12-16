@@ -44,6 +44,15 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!--
+          Etape 3 : la connexion unique. L'ERP devient « fournisseur d'identite »
+          (OpenID Connect, le standard de « Se connecter avec Google ») pour
+          les apps branchees dessus, comme Presences. Projet officiel de Spring.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-authorization-server</artifactId>
+        </dependency>
         <!-- La base de donnees (JPA) et la verification des formulaires -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

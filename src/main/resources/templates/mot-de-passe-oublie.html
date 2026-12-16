@@ -9,6 +9,9 @@
     </div>
     <h1>Mot de passe oublié</h1>
 
+    <!-- La fenetre d'erreur (GestionErreurs) et les messages apres une redirection. -->
+    <div th:replace="~{fragments/page :: messages}"></div>
+
     <!-- Meme message que l'adresse ait un compte ou non (ReinitialisationService). -->
     <div th:if="${param.envoye != null}" class="message message-info" role="status">
         Si un compte existe pour cette adresse, un e-mail vient de partir avec un lien valable 1 heure.

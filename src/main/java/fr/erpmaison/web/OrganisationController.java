@@ -30,10 +30,22 @@ public class OrganisationController {
 
     private final OrganisationService organisations;
 
+    /**
+     * Constructeur appele par Spring, qui fournit lui-meme le service.
+     *
+     * @param organisations le service des organisations
+     */
     public OrganisationController(OrganisationService organisations) {
         this.organisations = organisations;
     }
 
+    /**
+     * Affiche toutes les organisations, avec leur nombre de membres.
+     * La {@code LinkedHashMap} garde l'ordre alphabetique de la liste.
+     *
+     * @param model le modele de la page, que l'on remplit
+     * @return le nom du gabarit a afficher (organisations/liste.html)
+     */
     @GetMapping
     public String liste(Model model) {
         Map<Organisation, Long> avecMembres = new LinkedHashMap<>();
@@ -44,12 +56,29 @@ public class OrganisationController {
         return "organisations/liste";
     }
 
+    /**
+     * Affiche le formulaire « Nouvelle organisation », vide.
+     *
+     * @param model le modele de la page, que l'on remplit
+     * @return le nom du gabarit a afficher (organisations/nouvelle.html)
+     */
     @GetMapping("/nouvelle")
     public String formulaire(Model model) {
         model.addAttribute("formulaire", new NouvelleOrganisation());
         return "organisations/nouvelle";
     }
 
+    /**
+     * Recoit le formulaire « Nouvelle organisation ». Si un champ est mal
+     * rempli, la page est reaffichee avec les messages ; sinon l'organisation
+     * est creee et on revient a la liste, avec le message d'invitation.
+     *
+     * @param compte     le super-administrateur connecte
+     * @param formulaire les champs remplis
+     * @param erreurs    les erreurs trouvees par la validation du formulaire
+     * @param flash      pour les messages affiches apres la redirection
+     * @return la page du formulaire (erreurs) ou une redirection vers la liste
+     */
     @PostMapping("/nouvelle")
     public String creer(@AuthenticationPrincipal CompteConnecte compte,
                         @Valid @ModelAttribute("formulaire") NouvelleOrganisation formulaire,
@@ -64,6 +93,15 @@ public class OrganisationController {
         return "redirect:/organisations";
     }
 
+    /**
+     * Recoit le bouton « Desactiver » / « Reactiver » d'une organisation.
+     *
+     * @param compte le super-administrateur connecte
+     * @param id     l'identifiant de l'organisation, lu dans l'adresse
+     * @param flash  pour le message affiche apres la redirection
+     * @return une redirection vers la liste
+     * @throws Introuvable si aucune organisation n'a cet identifiant
+     */
     @PostMapping("/{id}/activation")
     public String basculer(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
                            RedirectAttributes flash) {

@@ -26,13 +26,29 @@ public class Droits {
     private final MembreDepot membres;
     private final OrganisationCourante courante;
 
+    /**
+     * Constructeur appele par Spring, qui fournit lui-meme les depots et
+     * l'organisation courante de la session.
+     *
+     * @param utilisateurs le depot des comptes
+     * @param membres      le depot des membres
+     * @param courante     l'organisation choisie dans la session de la personne
+     */
     public Droits(UtilisateurDepot utilisateurs, MembreDepot membres, OrganisationCourante courante) {
         this.utilisateurs = utilisateurs;
         this.membres = membres;
         this.courante = courante;
     }
 
-    /** Le compte connecte, relu en base (son etat a jour). */
+    /**
+     * Relit en base le compte connecte, pour avoir son etat a jour (le
+     * {@link CompteConnecte} n'est qu'une photo prise a la connexion).
+     *
+     * @param compte la personne connectee, fournie par Spring ; peut etre null
+     * @return le compte tel qu'il est en base maintenant
+     * @throws AccesRefuse si personne n'est connecte, ou si le compte a ete
+     *         supprime depuis la connexion
+     */
     public Utilisateur utilisateur(CompteConnecte compte) {
         if (compte == null) {
             throw new AccesRefuse("Connectez-vous pour continuer.");
@@ -41,17 +57,30 @@ public class Droits {
                 .orElseThrow(() -> new AccesRefuse("Ce compte n'existe plus."));
     }
 
-    /** Les organisations actives du compte, par ordre alphabetique. */
+    /**
+     * Les organisations actives dont la personne connectee fait partie.
+     *
+     * @param compte la personne connectee
+     * @return une ligne {@link Membre} par organisation, par ordre alphabetique ;
+     *         vide si elle n'en a aucune
+     * @throws AccesRefuse si personne n'est connecte ou si le compte n'existe plus
+     */
     public List<Membre> organisationsDe(CompteConnecte compte) {
         return membres.organisationsDe(utilisateur(compte));
     }
 
     /**
-     * La ligne {@link Membre} de la personne dans son organisation courante,
-     * ou {@code null} si elle n'est membre d'aucune organisation.
+     * Cherche la ligne {@link Membre} de la personne dans son organisation
+     * courante, sans refuser l'acces si elle n'en a pas.
      *
-     * <p>Si l'organisation choisie n'est plus valable (retiree, desactivee),
-     * on prend la premiere de la liste.</p>
+     * <p>Si l'organisation choisie n'est plus valable (retiree, desactivee)
+     * ou n'a jamais ete choisie, on prend la premiere de la liste et on la
+     * retient comme organisation courante.</p>
+     *
+     * @param compte la personne connectee
+     * @return sa ligne {@link Membre} dans l'organisation courante, ou
+     *         {@code null} si elle n'est membre d'aucune organisation
+     * @throws AccesRefuse si personne n'est connecte ou si le compte n'existe plus
      */
     public Membre membreCourantOuRien(CompteConnecte compte) {
         List<Membre> liste = organisationsDe(compte);
@@ -68,7 +97,14 @@ public class Droits {
         return premier;
     }
 
-    /** Comme {@link #membreCourantOuRien}, mais refuse l'acces sans organisation. */
+    /**
+     * Comme {@link #membreCourantOuRien}, mais refuse l'acces a qui n'a
+     * aucune organisation. A appeler en tete de chaque page d'organisation.
+     *
+     * @param compte la personne connectee
+     * @return sa ligne {@link Membre} dans l'organisation courante (jamais null)
+     * @throws AccesRefuse si elle ne fait partie d'aucune organisation
+     */
     public Membre membre(CompteConnecte compte) {
         Membre moi = membreCourantOuRien(compte);
         if (moi == null) {
@@ -77,7 +113,15 @@ public class Droits {
         return moi;
     }
 
-    /** Refuse l'acces a qui n'est pas proprietaire ou administrateur. */
+    /**
+     * Comme {@link #membre}, mais refuse en plus l'acces a qui n'est ni
+     * proprietaire ni administrateur. A appeler en tete des pages de gestion.
+     *
+     * @param compte la personne connectee
+     * @return sa ligne {@link Membre} dans l'organisation courante
+     * @throws AccesRefuse si elle n'a aucune organisation, ou n'est pas
+     *         administratrice de l'organisation courante
+     */
     public Membre administrateur(CompteConnecte compte) {
         Membre moi = membre(compte);
         if (!moi.peutAdministrer()) {
@@ -87,7 +131,15 @@ public class Droits {
         return moi;
     }
 
-    /** Passe sur une autre organisation, a condition d'en etre membre. */
+    /**
+     * Change l'organisation courante (le selecteur en haut de page), a
+     * condition que la personne en soit membre.
+     *
+     * @param compte         la personne connectee
+     * @param organisationId l'identifiant de l'organisation choisie
+     * @throws AccesRefuse si elle n'est pas membre de cette organisation (ou
+     *         si celle-ci est desactivee)
+     */
     public void choisir(CompteConnecte compte, Long organisationId) {
         for (Membre m : organisationsDe(compte)) {
             if (m.getOrganisation().getId().equals(organisationId)) {

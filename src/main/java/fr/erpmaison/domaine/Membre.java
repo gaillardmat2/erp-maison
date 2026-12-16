@@ -50,43 +50,73 @@ public class Membre {
     @Column(name = "cree_le", nullable = false)
     private Instant creeLe = Instant.now();
 
+    /**
+     * Constructeur vide, reserve a JPA : quand il relit une ligne de la base,
+     * JPA cree d'abord un objet vide puis remplit ses champs. Le code de l'ERP
+     * utilise l'autre constructeur.
+     */
     protected Membre() {
         // Pour JPA.
     }
 
+    /**
+     * Prepare l'adhesion d'un compte a une organisation (elle n'est
+     * enregistree en base qu'au moment ou le depot la sauvegarde).
+     *
+     * @param organisation l'organisation que le compte rejoint
+     * @param utilisateur  le compte qui la rejoint
+     * @param role         son role dans cette organisation
+     */
     public Membre(Organisation organisation, Utilisateur utilisateur, RoleOrganisation role) {
         this.organisation = organisation;
         this.utilisateur = utilisateur;
         this.role = role;
     }
 
-    /** Raccourci : ce membre peut-il administrer son organisation ? */
+    /**
+     * Raccourci : dit si ce membre peut administrer son organisation (gerer
+     * les membres, les apps, lire le journal). Voir
+     * {@link RoleOrganisation#peutAdministrer()}.
+     *
+     * @return true s'il est proprietaire ou administrateur
+     */
     public boolean peutAdministrer() {
         return role.peutAdministrer();
     }
 
     // ----------------------------------------------------------- accesseurs
 
+    /** @return l'identifiant en base, attribue automatiquement a l'enregistrement */
     public Long getId() {
         return id;
     }
 
+    /** @return l'organisation dont il fait partie */
     public Organisation getOrganisation() {
         return organisation;
     }
 
+    /** @return le compte (la personne) qui fait partie de l'organisation */
     public Utilisateur getUtilisateur() {
         return utilisateur;
     }
 
+    /** @return son role dans l'organisation */
     public RoleOrganisation getRole() {
         return role;
     }
 
+    /**
+     * Change le role du membre. Les verifications (droits, dernier
+     * proprietaire) sont faites avant, dans le service.
+     *
+     * @param role le nouveau role
+     */
     public void setRole(RoleOrganisation role) {
         this.role = role;
     }
 
+    /** @return le moment ou le compte a rejoint l'organisation */
     public Instant getCreeLe() {
         return creeLe;
     }

@@ -9,6 +9,9 @@
     </div>
     <h1>Connexion</h1>
 
+    <!-- La fenetre d'erreur (GestionErreurs) et les messages apres une redirection. -->
+    <div th:replace="~{fragments/page :: messages}"></div>
+
     <p th:if="${param.echec != null}" class="message message-erreur" role="alert">
         Adresse e-mail ou mot de passe incorrect.
     </p>

@@ -23,26 +23,47 @@ public class NouveauMembre {
 
     // ----------------------------------------------------------- accesseurs
 
+    /** @return l'adresse e-mail de la personne a ajouter */
     public String getEmail() {
         return email;
     }
 
+    /**
+     * Remplit l'adresse e-mail de la personne a ajouter. Appele par Spring avec la valeur
+     * tapee dans le formulaire.
+     *
+     * @param email l'adresse e-mail de la personne a ajouter
+     */
     public void setEmail(String email) {
         this.email = email;
     }
 
+    /** @return le nom de la personne a ajouter */
     public String getNom() {
         return nom;
     }
 
+    /**
+     * Remplit le nom de la personne a ajouter. Appele par Spring avec la valeur
+     * tapee dans le formulaire.
+     *
+     * @param nom le nom de la personne a ajouter
+     */
     public void setNom(String nom) {
         this.nom = nom;
     }
 
+    /** @return le role qu'elle aura (MEMBRE par defaut) */
     public RoleOrganisation getRole() {
         return role;
     }
 
+    /**
+     * Remplit le role qu'elle aura (MEMBRE par defaut). Appele par Spring avec la valeur
+     * tapee dans le formulaire.
+     *
+     * @param role le role qu'elle aura (MEMBRE par defaut)
+     */
     public void setRole(RoleOrganisation role) {
         this.role = role;
     }

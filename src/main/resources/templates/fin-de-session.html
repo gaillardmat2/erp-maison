@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!--
+  Fin de session (FinDeSessionController) : la personne vient de se deconnecter
+  d'une app (Presences) mais sa session ERP est encore ouverte. On lui propose
+  de la fermer aussi, ce qui compte sur un ordinateur partage.
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Fin de session')}"></head>
+<body class="page-connexion">
+<main class="carte carte-connexion">
+    <div class="marque marque-grande">
+        <span class="marque-logo" aria-hidden="true">E</span>
+        <span class="marque-nom">ERP maison</span>
+    </div>
+    <h1>Vous êtes déconnecté de <span th:text="${nomApp}">Présences</span></h1>
+
+    <p>
+        Vous êtes encore connecté à l'ERP en tant que
+        <strong th:text="${compte.email}">lina@club.be</strong>.
+        Sur un ordinateur partagé, fermez aussi cette session : sinon, la personne suivante pourrait
+        entrer sous votre nom avec « Se connecter avec l'ERP ».
+    </p>
+    <form th:action="@{/deconnexion}" method="post" class="formulaire">
+        <button type="submit" class="bouton bouton-principal bouton-large">Se déconnecter aussi de l'ERP</button>
+    </form>
+    <p class="lien-secondaire"><a th:href="${retour}">Rester connecté à l'ERP</a></p>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

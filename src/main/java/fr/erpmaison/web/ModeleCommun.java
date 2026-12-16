@@ -32,10 +32,25 @@ public class ModeleCommun {
 
     private final Droits droits;
 
+    /**
+     * Constructeur appele par Spring, qui fournit lui-meme ses outils.
+     *
+     * @param droits pour retrouver le membre courant et ses organisations
+     */
     public ModeleCommun(Droits droits) {
         this.droits = droits;
     }
 
+    /**
+     * Appelee par Spring avant chaque page d'un controleur : ajoute au modele
+     * les valeurs listees plus haut. Une erreur ici n'empeche jamais la page
+     * de s'afficher.
+     *
+     * @param compte  la personne connectee, fournie par Spring ; null si
+     *                personne n'est connecte
+     * @param requete la requete en cours (pour connaitre son adresse)
+     * @param model   le modele de la page, que l'on remplit
+     */
     @ModelAttribute
     public void remplir(@AuthenticationPrincipal CompteConnecte compte, HttpServletRequest requete, Model model) {
         model.addAttribute("cheminCourant", requete.getRequestURI());

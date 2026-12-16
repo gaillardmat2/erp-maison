@@ -18,6 +18,12 @@ import org.springframework.web.servlet.ModelAndView;
 @Controller
 public class ConnexionController {
 
+    /**
+     * Affiche la page de connexion, ou renvoie a l'accueil qui est deja connecte.
+     *
+     * @param compte la personne connectee, ou null
+     * @return le gabarit connexion.html, ou une redirection vers l'accueil
+     */
     @GetMapping("/connexion")
     public String connexion(@AuthenticationPrincipal CompteConnecte compte) {
         if (compte != null) {
@@ -26,6 +32,13 @@ public class ConnexionController {
         return "connexion";
     }
 
+    /**
+     * La page que Spring Security affiche quand il refuse une adresse (voir
+     * {@code accessDeniedPage} dans ConfigSecurite). Elle reutilise la page
+     * d'erreur, avec le code HTTP 403.
+     *
+     * @return la page error.html, avec son titre et son message
+     */
     @RequestMapping("/acces-refuse")
     public ModelAndView accesRefuse() {
         ModelAndView page = new ModelAndView("error");

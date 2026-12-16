@@ -38,10 +38,22 @@ public class Organisation {
     @Column(name = "cree_le", nullable = false)
     private Instant creeLe = Instant.now();
 
+    /**
+     * Constructeur vide, reserve a JPA : quand il relit une ligne de la base,
+     * JPA cree d'abord un objet vide puis remplit ses champs. Le code de l'ERP
+     * utilise l'autre constructeur.
+     */
     protected Organisation() {
         // Pour JPA.
     }
 
+    /**
+     * Prepare une nouvelle organisation, active, datee de maintenant (elle
+     * n'est enregistree en base qu'au moment ou le depot la sauvegarde).
+     *
+     * @param nom  le nom affiche (« Aiki-Jutsu Ciney »)
+     * @param slug l'identifiant lisible dans les adresses (« aiki-jutsu-ciney »)
+     */
     public Organisation(String nom, String slug) {
         this.nom = nom;
         this.slug = slug;
@@ -49,30 +61,46 @@ public class Organisation {
 
     // ----------------------------------------------------------- accesseurs
 
+    /** @return l'identifiant en base, attribue automatiquement a l'enregistrement */
     public Long getId() {
         return id;
     }
 
+    /** @return le nom de l'organisation */
     public String getNom() {
         return nom;
     }
 
+    /**
+     * Change le nom de l'organisation (le slug, lui, ne change pas).
+     *
+     * @param nom le nouveau nom
+     */
     public void setNom(String nom) {
         this.nom = nom;
     }
 
+    /** @return l'identifiant lisible dans les adresses (« aiki-jutsu-ciney ») */
     public String getSlug() {
         return slug;
     }
 
+    /** @return true si l'organisation est active, false si elle a ete desactivee */
     public boolean isActive() {
         return active;
     }
 
+    /**
+     * Active ou desactive l'organisation. Desactivee, elle n'apparait plus a
+     * ses membres.
+     *
+     * @param active true pour l'activer, false pour la desactiver
+     */
     public void setActive(boolean active) {
         this.active = active;
     }
 
+    /** @return le moment ou l'organisation a ete creee */
     public Instant getCreeLe() {
         return creeLe;
     }

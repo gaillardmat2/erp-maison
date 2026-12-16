@@ -9,6 +9,11 @@ import org.springframework.http.HttpStatus;
  */
 public class Introuvable extends ErreurMetier {
 
+    /**
+     * Cree l'erreur « Introuvable » (code HTTP 404).
+     *
+     * @param message l'explication affichee a la personne, en francais clair
+     */
     public Introuvable(String message) {
         super("Introuvable", message, HttpStatus.NOT_FOUND);
     }

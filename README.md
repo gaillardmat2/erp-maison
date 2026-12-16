@@ -4,8 +4,9 @@ Plateforme d'apps et de sites pour plusieurs organisations (clubs, associations,
 entreprises), dans l'esprit d'Odoo. L'app [Présences](https://github.com/gaillardmat2/presence-app)
 s'y branche.
 
-**État : étape 2.** Organisations, comptes, membres et rôles, lanceur d'apps, journal (étape 1) ;
-invitations par e-mail et mot de passe oublié (étape 2).
+**État : étape 3.** Organisations, comptes, membres et rôles, lanceur d'apps, journal (étape 1) ;
+invitations par e-mail et mot de passe oublié (étape 2) ; connexion unique : « Se connecter avec
+l'ERP » dans Présences, en OpenID Connect (étape 3).
 
 Chaque fonction du code est commentée (ce qu'elle fait, ses paramètres, ce qu'elle renvoie), pour qu'un
 développeur débutant puisse s'y retrouver.
@@ -32,7 +33,7 @@ l'administrateur.
 
 ## Technique
 
-Spring Boot 3.3.5, Java 21, Thymeleaf, Spring Security, JPA, Flyway. PostgreSQL (Supabase) en
+Spring Boot 3.3.5, Java 21, Thymeleaf, Spring Security, Spring Authorization Server, JPA, Flyway. PostgreSQL (Supabase) en
 production (schéma `erp`, base partagée avec Présences), H2 sur le poste et pendant les tests. E-mails
 par l'API de Brevo. Déploiement Docker sur Render (`render.yaml`).
 Tests à chaque poussée par GitHub Actions.

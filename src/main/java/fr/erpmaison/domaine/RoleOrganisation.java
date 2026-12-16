@@ -16,18 +16,30 @@ public enum RoleOrganisation {
     ADMIN("Administrateur"),
     MEMBRE("Membre");
 
+    /** Le nom du role tel qu'on l'affiche a l'ecran (avec accents). */
     private final String libelle;
 
+    /**
+     * Constructeur appele par Java pour chaque valeur de l'enum, avec le
+     * libelle ecrit entre parentheses.
+     *
+     * @param libelle le nom du role affiche a l'ecran
+     */
     RoleOrganisation(String libelle) {
         this.libelle = libelle;
     }
 
-    /** Ce qu'on affiche a l'ecran. */
+    /** @return le nom du role tel qu'on l'affiche a l'ecran (« Administrateur ») */
     public String getLibelle() {
         return libelle;
     }
 
-    /** Peut-il gerer les membres, les apps et lire le journal ? */
+    /**
+     * Dit si ce role permet d'administrer l'organisation : gerer les membres,
+     * gerer les apps et lire le journal.
+     *
+     * @return true pour PROPRIETAIRE et ADMIN, false pour MEMBRE
+     */
     public boolean peutAdministrer() {
         return this == PROPRIETAIRE || this == ADMIN;
     }

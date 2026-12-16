@@ -52,3 +52,12 @@ services:
       # Une adresse validee comme expediteur dans Brevo (Senders).
       - key: ERP_COURRIEL_EXPEDITEUR
         sync: false
+
+      # La connexion unique avec Presences (etape 3).
+      # L'adresse publique de Presences : https://presences-78m8.onrender.com
+      - key: ERP_PRESENCES_ADRESSE
+        value: https://presences-78m8.onrender.com
+      # Un secret partage : la meme valeur que ERP_CLIENT_SECRET dans le
+      # service Presences. A saisir dans les deux tableaux de bord.
+      - key: ERP_PRESENCES_SECRET
+        sync: false

@@ -30,14 +30,27 @@ import java.util.Map;
 public class CourrielService {
 
     private static final Logger LOG = LoggerFactory.getLogger(CourrielService.class);
+    /** L'adresse de l'API de Brevo qui envoie un e-mail. */
     private static final String ADRESSE_BREVO = "https://api.brevo.com/v3/smtp/email";
 
+    /** Transforme le message en texte JSON, le format attendu par Brevo. */
     private final ObjectMapper json;
+    /** La cle d'API Brevo (secrete) ; vide si l'envoi n'est pas configure. */
     private final String cle;
     private final String expediteur;
     private final String nomExpediteur;
+    /** Le client web qui appelle Brevo ; abandonne apres 10 s sans connexion. */
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
+    /**
+     * Constructeur appele par Spring, qui lit les reglages erp.courriel.* de
+     * la configuration (vides par defaut).
+     *
+     * @param json          l'outil JSON fourni par Spring
+     * @param cle           la cle d'API Brevo
+     * @param expediteur    l'adresse e-mail qui apparait comme expediteur
+     * @param nomExpediteur le nom qui apparait comme expediteur
+     */
     public CourrielService(ObjectMapper json,
                            @Value("${erp.courriel.brevo-cle:}") String cle,
                            @Value("${erp.courriel.expediteur:}") String expediteur,
@@ -48,15 +61,25 @@ public class CourrielService {
         this.nomExpediteur = nomExpediteur;
     }
 
-    /** L'envoi d'e-mails est-il configure (cle Brevo et expediteur renseignes) ? */
+    /**
+     * Dit si l'envoi d'e-mails est configure.
+     *
+     * @return true si la cle Brevo et l'adresse d'expediteur sont renseignees
+     */
     public boolean estActif() {
         return !cle.isBlank() && !expediteur.isBlank();
     }
 
     /**
-     * Envoie un e-mail en texte simple. Renvoie true s'il est parti, false sinon
-     * (envoi non configure, ou Brevo l'a refuse). Ne leve jamais d'erreur : un
-     * e-mail qui ne part pas ne doit pas faire echouer l'action en cours.
+     * Envoie un e-mail en texte simple. Ne leve jamais d'erreur : un e-mail
+     * qui ne part pas ne doit pas faire echouer l'action en cours. Chaque cas
+     * (envoye, refuse, echec) est ecrit dans les journaux du serveur.
+     *
+     * @param destinataire l'adresse e-mail du destinataire
+     * @param sujet        l'objet de l'e-mail
+     * @param texte        le contenu, en texte simple
+     * @return true si Brevo a accepte l'e-mail ; false si l'envoi n'est pas
+     *         configure, si Brevo l'a refuse ou si l'appel a echoue
      */
     public boolean envoyer(String destinataire, String sujet, String texte) {
         if (!estActif()) {

@@ -24,6 +24,9 @@ spring:
 
 server:
   port: 8080
+  # Render place l'ERP derriere un relais HTTPS : ce reglage lui fait
+  # construire ses adresses en https://, indispensable pour la connexion unique.
+  forward-headers-strategy: framework
   error:
     whitelabel:
       enabled: false
@@ -41,6 +44,12 @@ erp:
   # L'adresse publique de l'ERP : elle construit les liens des e-mails
   # (invitation, mot de passe oublie). Une valeur fausse rend ces liens inutilisables.
   adresse-publique: ${ERP_ADRESSE_PUBLIQUE:http://localhost:8080}
+  # La connexion unique avec Presences (etape 3). Les deux doivent etre
+  # renseignes, sinon Presences n'est pas autorisee. Le secret est le meme
+  # que la variable ERP_CLIENT_SECRET de Presences.
+  presences:
+    adresse: ${ERP_PRESENCES_ADRESSE:}
+    secret: ${ERP_PRESENCES_SECRET:}
   # L'envoi d'e-mails par l'API de Brevo. Sans cle, rien ne part : les e-mails
   # sont ecrits dans les journaux, et le lien d'invitation s'affiche a
   # l'administrateur pour qu'il le transmette lui-meme.

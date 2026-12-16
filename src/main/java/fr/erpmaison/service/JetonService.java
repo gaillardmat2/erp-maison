@@ -30,15 +30,30 @@ import java.util.HexFormat;
 @Service
 public class JetonService {
 
+    /** Generateur de hasard « cryptographique » : impossible a deviner. */
     private static final SecureRandom HASARD = new SecureRandom();
 
     private final JetonCompteDepot jetons;
 
+    /**
+     * Constructeur appele par Spring, qui fournit lui-meme le depot.
+     *
+     * @param jetons le depot des liens enregistres
+     */
     public JetonService(JetonCompteDepot jetons) {
         this.jetons = jetons;
     }
 
-    /** Cree un lien pour cette personne et renvoie le jeton, a placer dans l'e-mail. */
+    /**
+     * Cree un nouveau lien pour cette personne. Les liens precedents du meme
+     * type, pas encore utilises, sont supprimes. Seule l'empreinte du jeton
+     * est enregistree en base.
+     *
+     * @param utilisateur le compte a qui le lien est destine
+     * @param type        invitation ou reinitialisation (fixe la duree de validite)
+     * @return le jeton en clair (43 caracteres), a placer dans le lien de l'e-mail ;
+     *         il n'est garde nulle part ailleurs
+     */
     @Transactional
     public String emettre(Utilisateur utilisateur, TypeJeton type) {
         jetons.deleteByUtilisateurAndTypeAndUtiliseLeIsNull(utilisateur, type);
@@ -49,7 +64,16 @@ public class JetonService {
         return jeton;
     }
 
-    /** Le lien correspondant a ce jeton, s'il marche encore ; sinon une erreur LienInvalide. */
+    /**
+     * Retrouve le lien qui correspond a ce jeton et verifie qu'il marche encore.
+     *
+     * @param jeton le jeton lu dans l'adresse ; peut etre null
+     * @param type  le type de lien attendu (un jeton d'invitation ne sert pas
+     *              a reinitialiser un mot de passe, et inversement)
+     * @return le lien enregistre en base
+     * @throws LienInvalide si le lien n'existe pas, est d'un autre type, a
+     *         expire ou a deja servi
+     */
     @Transactional(readOnly = true)
     public JetonCompte valide(String jeton, TypeJeton type) {
         JetonCompte trouve = jetons.findByEmpreinteAndType(empreinte(jeton), type)
@@ -60,14 +84,55 @@ public class JetonService {
         return trouve;
     }
 
-    /** Le lien a servi : il ne marchera plus. */
+    /**
+     * Note qu'un lien vient de partir par e-mail. Plus tard, la personne qui
+     * le suivra aura prouve qu'elle recoit les e-mails de son adresse.
+     *
+     * @param jeton le jeton du lien, tel que renvoye par {@link #emettre}
+     * @param type  la sorte de lien (invitation ou reinitialisation)
+     */
+    @Transactional
+    public void noterEnvoiParEmail(String jeton, TypeJeton type) {
+        jetons.findByEmpreinteAndType(empreinte(jeton), type)
+                .ifPresent(lien -> {
+                    lien.setParEmail(true);
+                    jetons.save(lien);
+                });
+    }
+
+    /**
+     * Utilise un lien : le marque comme servi et, s'il etait parti par
+     * e-mail, note que l'adresse de son titulaire est verifiee.
+     *
+     * @param lien le lien valide qui vient d'etre suivi
+     */
+    @Transactional
+    public void consommer(JetonCompte lien) {
+        if (lien.isParEmail()) {
+            lien.getUtilisateur().setEmailVerifie(true);
+        }
+        marquerUtilise(lien);
+    }
+
+    /**
+     * Note que le lien a servi : il ne marchera plus.
+     *
+     * @param jeton le lien qui vient d'etre utilise
+     */
     @Transactional
     public void marquerUtilise(JetonCompte jeton) {
         jeton.setUtiliseLe(Instant.now());
         jetons.save(jeton);
     }
 
-    /** Le dernier lien de ce type a-t-il ete envoye il y a moins de deux minutes ? */
+    /**
+     * Dit si le dernier lien de ce type a ete envoye il y a moins de deux
+     * minutes. Sert a ne pas envoyer une rafale d'e-mails a la meme personne.
+     *
+     * @param utilisateur le compte concerne
+     * @param type        le type de lien
+     * @return true si un lien de ce type a ete cree il y a moins de 120 secondes
+     */
     @Transactional(readOnly = true)
     public boolean envoyeIlYaPeu(Utilisateur utilisateur, TypeJeton type) {
         return jetons.findFirstByUtilisateurAndTypeOrderByCreeLeDesc(utilisateur, type)
@@ -75,6 +140,15 @@ public class JetonService {
                 .orElse(false);
     }
 
+    /**
+     * Calcule l'empreinte SHA-256 d'un jeton : une suite de 64 caracteres
+     * hexadecimaux, toujours la meme pour le meme jeton, mais dont on ne
+     * peut pas retrouver le jeton. Pas « private » pour que les tests
+     * puissent l'appeler.
+     *
+     * @param jeton le jeton en clair ; null est traite comme une chaine vide
+     * @return l'empreinte, en hexadecimal (64 caracteres)
+     */
     static String empreinte(String jeton) {
         try {
             byte[] hache = MessageDigest.getInstance("SHA-256")
@@ -85,6 +159,13 @@ public class JetonService {
         }
     }
 
+    /**
+     * Le message affiche quand un lien ne marche plus ; il dit quoi faire,
+     * selon le type de lien.
+     *
+     * @param type le type du lien refuse
+     * @return le message a afficher
+     */
     private static String messageInvalide(TypeJeton type) {
         return type == TypeJeton.INVITATION
                 ? "Ce lien d'invitation a expiré ou a déjà servi. Demandez à l'administrateur de votre "
