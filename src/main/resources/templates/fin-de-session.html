@@ -21,6 +21,8 @@
         entrer sous votre nom avec « Se connecter avec l'ERP ».
     </p>
     <form th:action="@{/deconnexion}" method="post" class="formulaire">
+        <!-- Pour revenir ensuite a la page de connexion de l'app (ConfigSecurite). -->
+        <input type="hidden" name="app" th:value="${app}">
         <button type="submit" class="bouton bouton-principal bouton-large">Se déconnecter aussi de l'ERP</button>
     </form>
     <p class="lien-secondaire"><a th:href="${retour}">Rester connecté à l'ERP</a></p>

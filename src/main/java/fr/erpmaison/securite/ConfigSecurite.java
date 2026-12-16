@@ -12,8 +12,9 @@ import org.springframework.security.web.SecurityFilterChain;
  *
  * <ul>
  *   <li>Sans connexion : la page de connexion, la feuille de style, les scripts,
- *       la documentation, la page d'erreur, et les pages ouvertes par un lien
- *       recu par e-mail (invitation, mot de passe oublie).</li>
+ *       la documentation, la page d'erreur, les pages ouvertes par un lien
+ *       recu par e-mail (invitation, mot de passe oublie), et la page « fin de
+ *       session » ouverte par une app apres sa deconnexion.</li>
  *   <li>/organisations : reserve au super-administrateur.</li>
  *   <li>Tout le reste : il faut etre connecte. Les droits dans une
  *       organisation sont ensuite verifies par {@link Droits}.</li>
@@ -28,12 +29,13 @@ public class ConfigSecurite {
      * L'ordre des {@code requestMatchers} compte : la premiere regle qui
      * correspond a l'adresse s'applique.
      *
-     * @param http l'objet fourni par Spring pour decrire les regles
+     * @param http    l'objet fourni par Spring pour decrire les regles
+     * @param clients les apps connues : apres la deconnexion, on ne renvoie que vers l'une d'elles
      * @return la chaine de filtres de securite que Spring applique a chaque requete
      * @throws Exception si la configuration est incoherente (erreur au demarrage)
      */
     @Bean
-    public SecurityFilterChain chaine(HttpSecurity http) throws Exception {
+    public SecurityFilterChain chaine(HttpSecurity http, ClientsConnus clients) throws Exception {
         http
                 .authorizeHttpRequests(acces -> acces
                         .requestMatchers("/connexion", "/css/**", "/js/**", "/docs/**",
@@ -57,7 +59,12 @@ public class ConfigSecurite {
                         .permitAll())
                 .logout(sortie -> sortie
                         .logoutUrl("/deconnexion")
-                        .logoutSuccessUrl("/connexion?sortie"))
+                        // Apres la deconnexion : la page de connexion de l'ERP, ou celle
+                        // de l'app si la personne venait de la page « fin de session »
+                        // (parametre app). Seule une app connue est acceptee.
+                        .logoutSuccessHandler((requete, reponse, authentification) -> reponse.sendRedirect(
+                                clients.pageDeConnexion(requete.getParameter("app"))
+                                        .orElse(requete.getContextPath() + "/connexion?sortie"))))
                 .exceptionHandling(refus -> refus.accessDeniedPage("/acces-refuse"));
         return http.build();
     }

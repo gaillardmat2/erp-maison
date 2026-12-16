@@ -115,7 +115,10 @@ public class JetonService {
     }
 
     /**
-     * Note que le lien a servi : il ne marchera plus.
+     * Note que le lien a servi : il ne marchera plus. Ne touche pas a
+     * l'adresse : quand une personne suit un lien, appeler plutot
+     * {@link #consommer}, qui verifie aussi l'adresse si le lien est parti
+     * par e-mail.
      *
      * @param jeton le lien qui vient d'etre utilise
      */

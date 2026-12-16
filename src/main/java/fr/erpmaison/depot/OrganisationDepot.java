@@ -4,6 +4,7 @@ import fr.erpmaison.domaine.Organisation;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Lecture et ecriture des organisations (reserve a la plateforme).
@@ -27,4 +28,13 @@ public interface OrganisationDepot extends JpaRepository<Organisation, Long> {
      * @return toutes les organisations de la plateforme
      */
     List<Organisation> findAllByOrderByNomAsc();
+
+    /**
+     * Cherche une organisation par son identifiant lisible. Sert a l'annuaire
+     * (etape 4) : Presences designe une organisation par son slug.
+     *
+     * @param slug l'identifiant lisible (« aiki-jutsu-ciney »)
+     * @return l'organisation, ou un {@code Optional} vide si aucune ne porte ce slug
+     */
+    Optional<Organisation> findBySlug(String slug);
 }

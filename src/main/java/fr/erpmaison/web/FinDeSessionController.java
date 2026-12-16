@@ -23,6 +23,8 @@ public class FinDeSessionController {
     private final ClientsConnus clients;
 
     /**
+     * Constructeur appele par Spring, qui fournit lui-meme ses outils.
+     *
      * @param clients les apps connues, pour ne renvoyer que vers l'une d'elles
      */
     public FinDeSessionController(ClientsConnus clients) {
@@ -34,7 +36,8 @@ public class FinDeSessionController {
      *
      * @param compte la personne connectee a l'ERP, ou null si elle ne l'est plus
      * @param app    l'identifiant de l'app qui envoie ici (« presences »)
-     * @param model  recoit « retour » (la page de connexion de l'app) et « nomApp »
+     * @param model  recoit « retour » (la page de connexion de l'app), « app »
+     *               (renvoye a la deconnexion pour revenir a l'app) et « nomApp »
      * @return la page fin-de-session.html ; ou, si personne n'est connecte a
      *         l'ERP, directement le retour vers l'app (rien a fermer)
      */
@@ -46,6 +49,7 @@ public class FinDeSessionController {
             return "redirect:" + (retour == null ? "/connexion" : retour);
         }
         model.addAttribute("retour", retour == null ? "/" : retour);
+        model.addAttribute("app", retour == null ? "" : app);
         model.addAttribute("nomApp", retour == null ? "l'application" : "Présences");
         return "fin-de-session";
     }

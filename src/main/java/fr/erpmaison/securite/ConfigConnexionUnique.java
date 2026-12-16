@@ -6,6 +6,7 @@ import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import fr.erpmaison.depot.UtilisateurDepot;
+import fr.erpmaison.domaine.Utilisateur;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -130,9 +131,11 @@ public class ConfigConnexionUnique {
 
     /**
      * Ajoute au badge d'identite ce dont les apps ont besoin : l'adresse
-     * e-mail, si elle est prouvee (email_verified), et le nom de la personne.
-     * Presences retrouve le moniteur grace a l'adresse e-mail, et refuse une
-     * adresse non prouvee.
+     * e-mail (toujours), « email_verified » (true seulement si l'adresse est
+     * prouvee) et le nom de la personne. Presences retrouve le moniteur grace
+     * a l'adresse e-mail, et refuse la connexion si email_verified vaut false.
+     * Seul le badge d'identite (id_token) est complete ; le jeton d'acces ne
+     * change pas.
      *
      * @param utilisateurs les comptes de l'ERP
      * @return la fonction que Spring appelle au moment de fabriquer chaque jeton
@@ -143,7 +146,10 @@ public class ConfigConnexionUnique {
             if (!OidcParameterNames.ID_TOKEN.equals(contexte.getTokenType().getValue())) {
                 return;
             }
-            utilisateurs.findByEmail(contexte.getPrincipal().getName()).ifPresent(utilisateur -> {
+            // Un compte desactive n'obtient pas de badge, meme si sa session ERP est encore ouverte.
+            utilisateurs.findByEmail(contexte.getPrincipal().getName())
+                    .filter(Utilisateur::isActif)
+                    .ifPresent(utilisateur -> {
                 contexte.getClaims().claim("email", utilisateur.getEmail());
                 // Les apps ne doivent faire confiance qu'a une adresse prouvee :
                 // voir Utilisateur.emailVerifie et la migration V3.

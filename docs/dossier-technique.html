@@ -41,7 +41,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 3 (connexion unique avec Présences) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étape 4 (annuaire partagé avec Présences) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -51,6 +51,7 @@
     <li><a href="#socle">Les fonctions du socle et leurs liens</a></li>
     <li><a href="#liens-email">Invitations et mot de passe oublié</a></li>
     <li><a href="#connexion-unique">Connexion unique avec Présences</a></li>
+    <li><a href="#annuaire">L'annuaire partagé avec Présences</a></li>
     <li><a href="#code">Où trouver quoi dans le code</a></li>
     <li><a href="#donnees">Les données</a></li>
     <li><a href="#isolation">L'isolation entre organisations</a></li>
@@ -485,7 +486,7 @@ le projet se limite aux réglages (<code>ConfigConnexionUnique</code>, <code>Cli
   <li><strong>Les droits restent dans Présences.</strong> L'ERP dit seulement « c'est bien lina@club.be ». Les rôles, clubs et groupes viennent de Présences, comme avec le mot de passe.</li>
   <li><strong>Les deux portes restent ouvertes.</strong> Le formulaire de Présences fonctionne toujours : rien ne casse si l'ERP est en panne ou si un moniteur n'a pas encore de compte ERP.</li>
   <li><strong>Sécurité.</strong> L'ERP ne renvoie que vers l'adresse de retour enregistrée de Présences ; le code ne sert qu'une fois et ne s'échange qu'avec le secret ; le badge est signé et Présences vérifie la signature et l'émetteur.</li>
-  <li><strong>Se déconnecter, sur un ordinateur partagé.</strong> Se déconnecter de Présences ne ferme pas la session de l'ERP. Quand la session Présences venait de l'ERP, la déconnexion passe donc par la page <code>/fin-de-session</code> de l'ERP, qui propose « Se déconnecter aussi de l'ERP » ou « Rester connecté ». Cette page ne renvoie que vers une app connue (<code>ClientsConnus.pageDeConnexion</code>).</li>
+  <li><strong>Se déconnecter, sur un ordinateur partagé.</strong> Se déconnecter de Présences ne ferme pas la session de l'ERP. Quand la session Présences venait de l'ERP, la déconnexion passe donc par la page <code>/fin-de-session</code> de l'ERP, qui propose « Se déconnecter aussi de l'ERP » (qui ramène ensuite à la page de connexion de Présences) ou « Rester connecté ». Ces deux chemins ne renvoient que vers une app connue (<code>ClientsConnus.pageDeConnexion</code>). Un compte ERP désactivé n'obtient plus de badge.</li>
   <li><strong>La clé de signature change à chaque redémarrage de l'ERP.</strong> Une connexion commencée juste avant un redémarrage échoue (« La connexion avec l'ERP n'a pas abouti ») : il suffit de recommencer.</li>
 </ul>
 
@@ -497,6 +498,12 @@ le projet se limite aux réglages (<code>ConfigConnexionUnique</code>, <code>Cli
   <li>Dans l'ERP, page Apps : l'adresse de la tuile Présences peut devenir <code>https://presences-78m8.onrender.com/oauth2/authorization/erp</code>. Un clic sur la tuile connecte alors directement à Présences.</li>
 </ol>
 <div class="encadre attention">
+  <strong>La connexion unique a besoin de l'envoi d'e-mails (Brevo).</strong> Une adresse n'est prouvée que par
+  un lien réellement parti par e-mail. Sans <code>BREVO_API_KEY</code>, seul le super-administrateur peut utiliser
+  « Se connecter avec l'ERP ». Après la mise en ligne de l'étape 3, tous les comptes déjà actifs (sauf le
+  super-administrateur) partent « non prouvés » : chacun fait une fois « Mot de passe oublié ? » dans l'ERP.
+</div>
+<div class="encadre attention">
   <strong>« La connexion avec l'ERP n'a pas abouti »</strong> à chaque essai : comparer les deux adresses
   (<code>ERP_ADRESSE</code> de Présences et <code>ERP_ADRESSE_PUBLIQUE</code> de l'ERP doivent être identiques,
   en <code>https://</code>) et les deux secrets. Une page « invalid_request » sur l'ERP signifie que
@@ -505,8 +512,74 @@ le projet se limite aux réglages (<code>ConfigConnexionUnique</code>, <code>Cli
 </section>
 
 <!-- ================================================================== -->
+<section id="annuaire">
+<h2>7. L'annuaire partagé avec Présences</h2>
+<p>
+  Un membre ajouté à une organisation de l'ERP devient <strong>moniteur</strong> du club Présences relié à cette
+  organisation : plus de double saisie. L'ERP est la référence pour <em>qui fait partie de l'organisation</em> ;
+  Présences reste la référence pour <em>qui encadre quel groupe</em>.
+</p>
+<figure>
+<svg viewBox="0 0 900 400" role="img" aria-labelledby="f6t f6d">
+  <title id="f6t">Le trajet d'un nouveau membre de l'ERP jusqu'à Présences</title>
+  <desc id="f6d">1, un administrateur ajoute un membre dans l'ERP. 2, une fois l'ajout enregistré, l'ERP envoie un signal sans données à Présences. 3, Présences lit l'annuaire de l'organisation sur l'API de l'ERP, avec son secret. 4, Présences crée le moniteur sans groupe, ou rattache au club un moniteur existant. En plus du signal, Présences relit l'annuaire toutes les heures et sur le bouton Synchroniser maintenant.</desc>
+  <defs><marker id="f6f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker></defs>
+  <rect x="60"  y="15" width="260" height="44" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="190" y="43" text-anchor="middle" class="t">ERP</text>
+  <rect x="580" y="15" width="260" height="44" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="710" y="43" text-anchor="middle" class="t">Présences</text>
+  <line x1="190" y1="59" x2="190" y2="330" stroke="#c9cddc" stroke-dasharray="5 5"/>
+  <line x1="710" y1="59" x2="710" y2="330" stroke="#c9cddc" stroke-dasharray="5 5"/>
+
+  <rect x="40" y="80" width="300" height="52" rx="10" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="190" y="102" text-anchor="middle" class="s">1. Membres → Ajouter (MembreService)</text>
+  <text x="190" y="121" text-anchor="middle" class="s">l'ajout est enregistré</text>
+
+  <text x="450" y="160" text-anchor="middle" class="s">2. signal « annuaire modifié » (PrevenirApps)</text>
+  <line x1="190" y1="170" x2="706" y2="170" stroke="#474b60" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#f6f)"/>
+
+  <text x="450" y="210" text-anchor="middle" class="s">3. lecture : GET /api/annuaire/… (identifiant + secret)</text>
+  <line x1="710" y1="220" x2="194" y2="220" stroke="#15803d" stroke-width="2" marker-end="url(#f6f)"/>
+  <line x1="190" y1="234" x2="706" y2="234" stroke="#15803d" stroke-width="2" marker-end="url(#f6f)"/>
+  <text x="450" y="252" text-anchor="middle" class="l">réponse : e-mail, nom, rôle, actif de chaque membre</text>
+
+  <rect x="560" y="270" width="300" height="52" rx="10" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="710" y="292" text-anchor="middle" class="s">4. créer le moniteur (sans groupe)</text>
+  <text x="710" y="311" text-anchor="middle" class="s">ou le rattacher au club</text>
+
+  <text x="450" y="370" text-anchor="middle" class="l">Pointillés : un simple signal, sans données. Vert : la vraie lecture, authentifiée.</text>
+  <text x="450" y="388" text-anchor="middle" class="l">Signal perdu (Présences endormie) ? Elle relit aussi toutes les heures et sur « Synchroniser maintenant ».</text>
+</svg>
+<figcaption>Figure 6 — Le signal ne transporte rien : même un faux signal ne ferait que déclencher une relecture.
+Seule la lecture de l'API, protégée par le secret partagé, fournit des données.</figcaption>
+</figure>
+
+<h3>Qui fait quoi</h3>
+<div class="tableau"><table>
+  <thead><tr><th>Classe</th><th>Où</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td><code>ConfigApiApps</code></td><td>ERP, <code>securite</code></td><td>les adresses <code>/api/…</code> : réservées aux apps connues, identifiées par leur identifiant et leur secret (HTTP Basic), sans session ni page de connexion</td></tr>
+    <tr><td><code>AnnuaireApiController</code></td><td>ERP, <code>web/api</code></td><td><code>GET /api/annuaire/organisations/{slug}/membres</code> : la liste des membres en JSON (404 si l'organisation est inconnue ou désactivée)</td></tr>
+    <tr><td><code>PrevenirApps</code></td><td>ERP, <code>service</code></td><td>après l'enregistrement d'un ajout, envoie le signal à Présences dans un fil à part (l'administrateur n'attend pas)</td></tr>
+    <tr><td><code>ErpApiController</code></td><td>Présences, <code>web</code></td><td>reçoit le signal, vérifie le secret, lance la relecture</td></tr>
+    <tr><td><code>AnnuaireErpClient</code>, <code>AnnuaireErpService</code></td><td>Présences, <code>service</code></td><td>lisent l'annuaire puis créent ou rattachent les moniteurs ; relecture toutes les heures</td></tr>
+    <tr><td><code>AdminErpController</code></td><td>Présences, <code>web/admin</code></td><td>l'encart « Annuaire de l'ERP » de la fiche club : relier le club (administrateur système), « Synchroniser maintenant » (gérant)</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Les règles</h3>
+<ul>
+  <li><strong>Le lien club ↔ organisation se fait dans Présences</strong>, fiche du club, par le <em>slug</em> de l'organisation (son identifiant lisible, par exemple <code>aiki-jutsu-ciney</code>, visible dans la liste des organisations de l'ERP). Seul l'administrateur système de Présences peut le poser : relier son club à l'organisation d'un autre reviendrait à en importer les membres.</li>
+  <li><strong>Création :</strong> une adresse inconnue de Présences donne un nouveau moniteur, simple moniteur, sans groupe. Son mot de passe Présences est tiré au hasard : il se connecte avec « Se connecter avec l'ERP », ou se choisit un mot de passe par « Mot de passe oublié ? » de Présences.</li>
+  <li><strong>Rattachement :</strong> une adresse déjà connue (moniteur d'un autre club) est simplement ajoutée au club.</li>
+  <li><strong>Jamais automatique :</strong> retirer quelqu'un (l'historique des présences est précieux), changer un rôle ou un groupe, nommer un gérant. Un membre désactivé dans l'ERP est ignoré.</li>
+  <li><strong>Aucune variable de plus :</strong> l'annuaire utilise les mêmes réglages que la connexion unique (<code>ERP_PRESENCES_ADRESSE</code>, <code>ERP_PRESENCES_SECRET</code> dans l'ERP ; <code>ERP_ADRESSE</code>, <code>ERP_CLIENT_SECRET</code> dans Présences).</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
 <section id="code">
-<h2>7. Où trouver quoi dans le code</h2>
+<h2>8. Où trouver quoi dans le code</h2>
 <p>Tout le code Java est dans <code>src/main/java/fr/erpmaison/</code>, rangé par rôle :</p>
 <div class="tableau"><table>
   <thead><tr><th>Dossier</th><th>Rôle</th><th>Exemples</th></tr></thead>
@@ -514,8 +587,8 @@ le projet se limite aux réglages (<code>ConfigConnexionUnique</code>, <code>Cli
     <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
     <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, Demarrage</td></tr>
-    <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ClientsConnus, Droits, OrganisationCourante</td></tr>
-    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, ModeleCommun, Flash, Dates</td></tr>
+    <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ConfigApiApps, ClientsConnus, Droits, OrganisationCourante</td></tr>
+    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController (l'API des apps)</td></tr>
     <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
   </tbody>
 </table></div>
@@ -542,7 +615,7 @@ le projet se limite aux réglages (<code>ConfigConnexionUnique</code>, <code>Cli
 
 <!-- ================================================================== -->
 <section id="donnees">
-<h2>8. Les données</h2>
+<h2>9. Les données</h2>
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
 PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
 <code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>. Six tables :</p>
@@ -571,7 +644,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="isolation">
-<h2>9. L'isolation entre organisations</h2>
+<h2>10. L'isolation entre organisations</h2>
 <p>Trois règles, appliquées partout :</p>
 <ol>
   <li><strong>Toute donnée d'une organisation porte <code>organisation_id</code>.</strong></li>
@@ -596,7 +669,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="droits">
-<h2>10. Les rôles et les droits</h2>
+<h2>11. Les rôles et les droits</h2>
 <div class="tableau"><table>
   <thead><tr><th>Peut…</th><th>Membre</th><th>Administrateur</th><th>Propriétaire</th><th>Super-admin</th></tr></thead>
   <tbody>
@@ -622,7 +695,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="erreurs">
-<h2>11. Quand quelque chose ne va pas</h2>
+<h2>12. Quand quelque chose ne va pas</h2>
 <p>Trois sortes d'erreurs, toutes dans le dossier <code>erreur</code> :</p>
 <div class="tableau"><table>
   <thead><tr><th>Classe</th><th>Quand</th><th>Code</th></tr></thead>
@@ -648,7 +721,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="affichage">
-<h2>12. Couleurs et affichage</h2>
+<h2>13. Couleurs et affichage</h2>
 <ul>
   <li><strong>Clair par défaut, sombre automatiquement</strong> si l'appareil est en mode sombre. Toutes les couleurs sont des variables en tête de <code>erp.css</code> ; ailleurs, la feuille ne lit que ces variables.</li>
   <li><strong>Les tuiles</strong> prennent leurs couleurs dans <code>Couleurs.java</code>, la même palette que Présences, assez franche pour un texte blanc dans les deux modes.</li>
@@ -660,7 +733,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="poste">
-<h2>13. Lancer l'ERP sur son poste</h2>
+<h2>14. Lancer l'ERP sur son poste</h2>
 <p>Il faut Java 21 et Maven (ou IntelliJ, qui contient Maven).</p>
 <pre><code>cd C:\Users\matthys.gaillard\Music\erp-maison
 mvn spring-boot:run</code></pre>
@@ -679,7 +752,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="deploiement">
-<h2>14. Mettre en ligne</h2>
+<h2>15. Mettre en ligne</h2>
 <h3>La base : Supabase</h3>
 <ol>
   <li>Créer un projet Supabase (région Europe).</li>
@@ -730,7 +803,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="tests">
-<h2>15. Tests et vérifications</h2>
+<h2>16. Tests et vérifications</h2>
 <p>
   GitHub Actions (<code>.github/workflows/build.yml</code>) compile et teste l'ERP à chaque poussée. Les tests
   démarrent l'ERP sur une base H2 avec les <strong>vraies migrations</strong> : une page cassée, une règle
@@ -743,6 +816,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>IsolationEtDroitsTest</code></td><td>connexion après une invitation, accueil limité à son organisation, numéro trafiqué sans effet, simple membre hors de l'administration, plateforme réservée au super-admin, dernier propriétaire protégé, chaque page s'affiche, une erreur ramène à la page précédente</td></tr>
     <tr><td><code>LiensParEmailTest</code></td><td>un lien ne sert qu'une fois, un lien périmé ne sert plus, un nouveau lien annule l'ancien, « mot de passe oublié » répond pareil avec ou sans compte, la réinitialisation change le mot de passe, un mot de passe trop court est refusé sans gâcher le lien, un compte jamais activé est réinvité par un autre club, seul un lien parti par e-mail prouve l'adresse</td></tr>
     <tr><td><code>ConnexionUniqueTest</code></td><td>la configuration OpenID Connect est publiée, une personne non connectée passe par la page de connexion, le code s'échange contre un badge avec l'adresse e-mail, une adresse non prouvée est signalée dans le badge, une adresse de retour inconnue et un mauvais secret sont refusés, la fin de session ne renvoie que vers Présences</td></tr>
+    <tr><td><code>AnnuaireApiTest</code></td><td>seule Présences, avec son secret, lit l'annuaire ; sans identifiants ou avec un mauvais secret : 401 ; organisation inconnue : 404</td></tr>
   </tbody>
 </table></div>
 <p>
@@ -754,14 +828,14 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="feuille">
-<h2>16. Feuille de route</h2>
+<h2>17. Feuille de route</h2>
 <div class="tableau"><table>
   <thead><tr><th>Étape</th><th>Contenu</th><th>État</th></tr></thead>
   <tbody>
     <tr><td>1. Socle</td><td>organisations, comptes, membres et rôles, lanceur, journal</td><td>livrée</td></tr>
     <tr><td>2. Invitations</td><td>invitation par e-mail, mot de passe oublié</td><td>livrée</td></tr>
     <tr><td>3. Connexion unique</td><td>« Se connecter avec l'ERP » dans Présences (OpenID Connect)</td><td>livrée</td></tr>
-    <tr><td>4. Annuaire et API</td><td>les personnes partagées entre l'ERP et Présences</td><td>à venir</td></tr>
+    <tr><td>4. Annuaire et API</td><td>un membre de l'ERP devient moniteur du club Présences relié</td><td>livrée</td></tr>
     <tr><td>5. Studio</td><td>créer une app à l'écran : champs, liste, formulaire, droits</td><td>à venir</td></tr>
     <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires reliés au Studio</td><td>à venir</td></tr>
     <tr><td>7. Sites codés</td><td>brancher un site développé à part sur la connexion et l'API</td><td>à venir</td></tr>
@@ -772,7 +846,13 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="historique">
-<h2>17. Historique des étapes</h2>
+<h2>18. Historique des étapes</h2>
+<h3>Étape 4 — annuaire partagé avec Présences (décembre 2026)</h3>
+<ul>
+  <li>API pour les apps (<code>/api/annuaire/…</code>), protégée par l'identifiant et le secret de l'app.</li>
+  <li>Signal envoyé à Présences après chaque ajout de membre ; Présences crée ou rattache le moniteur.</li>
+  <li>Présences : lien club ↔ organisation (administrateur système), « Synchroniser maintenant », relecture toutes les heures (migration Présences <code>V48__lien_erp.sql</code>).</li>
+</ul>
 <h3>Étape 3 — connexion unique avec Présences (décembre 2026)</h3>
 <ul>
   <li>L'ERP devient fournisseur d'identité OpenID Connect (Spring Authorization Server) ; Présences est la première app autorisée.</li>

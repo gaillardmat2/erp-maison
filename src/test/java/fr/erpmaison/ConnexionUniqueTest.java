@@ -21,6 +21,7 @@ import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -101,12 +102,15 @@ class ConnexionUniqueTest {
      */
     @Test
     void uneAdresseNonProuveeEstSignaleeDansLeBadge() throws Exception {
-        organisations.creer("Club SSO", "sam@test.local", "Sam", "admin@test.local");
-        Utilisateur sam = utilisateurs.findByEmail("sam@test.local").orElseThrow();
+        // Noms uniques : cette classe de test n'annule pas ses ecritures en base.
+        String suffixe = Long.toString(System.nanoTime());
+        String email = "sam-" + suffixe + "@test.local";
+        organisations.creer("Club SSO " + suffixe, email, "Sam", "admin@test.local");
+        Utilisateur sam = utilisateurs.findByEmail(email).orElseThrow();
 
         JsonNode contenu = badgePour(new CompteConnecte(sam));
 
-        assertThat(contenu.get("email").asText()).isEqualTo("sam@test.local");
+        assertThat(contenu.get("email").asText()).isEqualTo(email);
         assertThat(contenu.get("email_verified").asBoolean()).isFalse();
     }
 
@@ -181,6 +185,11 @@ class ConnexionUniqueTest {
                 .andExpect(content().string(containsString("Se déconnecter aussi de l'ERP")));
         mvc.perform(get("/fin-de-session").param("app", "pirate"))
                 .andExpect(redirectedUrl("/connexion"));
+        // « Se deconnecter aussi de l'ERP » ramene a Presences ; une app inconnue, a l'ERP.
+        mvc.perform(post("/deconnexion").with(csrf()).with(user(admin())).param("app", "presences"))
+                .andExpect(redirectedUrl("https://presences.test/login?deconnecte"));
+        mvc.perform(post("/deconnexion").with(csrf()).with(user(admin())).param("app", "pirate"))
+                .andExpect(redirectedUrl("/connexion?sortie"));
     }
 
     /**

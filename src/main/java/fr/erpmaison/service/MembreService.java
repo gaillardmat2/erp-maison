@@ -7,6 +7,7 @@ import fr.erpmaison.domaine.RoleOrganisation;
 import fr.erpmaison.erreur.AccesRefuse;
 import fr.erpmaison.erreur.ErreurMetier;
 import fr.erpmaison.erreur.Introuvable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +33,7 @@ public class MembreService {
     private final CompteService comptes;
     private final InvitationService invitations;
     private final JournalService journal;
+    private final ApplicationEventPublisher evenements;
 
     /**
      * Constructeur appele par Spring, qui fournit lui-meme ses outils.
@@ -40,13 +42,16 @@ public class MembreService {
      * @param comptes     pour retrouver ou creer le compte d'une personne ajoutee
      * @param invitations pour inviter une personne qui n'a pas encore de compte
      * @param journal     pour noter chaque changement
+     * @param evenements  pour annoncer « un membre a ete ajoute » (les apps branchees
+     *                    sont prevenues par {@link PrevenirApps})
      */
     public MembreService(MembreDepot membres, CompteService comptes, InvitationService invitations,
-                         JournalService journal) {
+                         JournalService journal, ApplicationEventPublisher evenements) {
         this.membres = membres;
         this.comptes = comptes;
         this.invitations = invitations;
         this.journal = journal;
+        this.evenements = evenements;
     }
 
     /**
@@ -101,6 +106,8 @@ public class MembreService {
         InvitationService.Invitation invitation = aInviter
                 ? invitations.inviter(compte.utilisateur(), organisation, auteurEmail)
                 : null;
+        // Annuaire (etape 4) : Presences sera prevenue, une fois l'ajout enregistre.
+        evenements.publishEvent(new PrevenirApps.AnnuaireModifie(organisation.getSlug()));
         return new Ajout(membre, invitation);
     }
 

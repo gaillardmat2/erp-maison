@@ -178,13 +178,13 @@ class LiensParEmailTest {
     void seulUnLienPartiParEmailVerifieLAdresse() throws Exception {
         // Lien montre a l'administrateur (pas d'e-mail) : l'adresse reste non verifiee.
         String montre = jetons.emettre(clara, TypeJeton.INVITATION);
-        choisir("/invitation/" + montre);
+        choisir("/invitation/" + montre).andExpect(status().is3xxRedirection());
         assertThat(utilisateurs.findByEmail("clara@test.local").orElseThrow().isEmailVerifie()).isFalse();
 
         // Lien parti par e-mail : le suivre prouve l'adresse.
         String recu = jetons.emettre(clara, TypeJeton.REINITIALISATION);
         jetons.noterEnvoiParEmail(recu, TypeJeton.REINITIALISATION);
-        choisir("/reinitialisation/" + recu);
+        choisir("/reinitialisation/" + recu).andExpect(status().is3xxRedirection());
         assertThat(utilisateurs.findByEmail("clara@test.local").orElseThrow().isEmailVerifie()).isTrue();
     }
 
