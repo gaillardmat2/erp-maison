@@ -61,6 +61,17 @@ public class SiteCodeService {
      * @param secret   sa cle secrete, en clair
      */
     public record Cle(SiteCode siteCode, String secret) {
+
+        /**
+         * Le texte de ce resultat, sans la cle : si un jour il est ecrit dans
+         * les journaux, la cle n'y apparait pas.
+         *
+         * @return « Cle[site-k3x9..., secret masque] »
+         */
+        @Override
+        public String toString() {
+            return "Cle[" + siteCode.getClientId() + ", secret masqué]";
+        }
     }
 
     /**

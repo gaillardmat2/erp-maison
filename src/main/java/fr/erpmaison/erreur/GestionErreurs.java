@@ -15,8 +15,10 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.servlet.view.json.MappingJackson2JsonView;
 
 import java.net.URI;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -157,7 +159,8 @@ public class GestionErreurs {
      * page precedente, on y renvoie la personne avec le titre et le message
      * en « attributs flash » (ils survivent a une seule redirection) ; la
      * fenetre d'erreur s'ouvre alors par-dessus cette page. Sinon, on affiche
-     * la page error.html avec le bon code HTTP.
+     * la page error.html avec le bon code HTTP. Sous /api, la reponse est du
+     * JSON ({"erreur": ..., "message": ...}) : c'est un programme qui lit.
      *
      * @param titre   le titre de la fenetre d'erreur
      * @param message l'explication affichee
@@ -168,6 +171,15 @@ public class GestionErreurs {
      */
     private ModelAndView repondre(String titre, String message, HttpStatus statut,
                                   HttpServletRequest requete, RedirectAttributes flash) {
+        if (requete.getRequestURI().startsWith("/api/")) {
+            // Sous /api, c'est un programme qui appelle : il attend du JSON, pas
+            // une page (adresse inconnue, mauvaise methode... avant meme qu'un
+            // controleur de l'API soit choisi, ErreursApi n'est pas appele).
+            ModelAndView json = new ModelAndView(new MappingJackson2JsonView(),
+                    Map.of("erreur", titre, "message", message));
+            json.setStatus(statut);
+            return json;
+        }
         String precedente = pagePrecedente(requete);
         if (precedente != null) {
             flash.addFlashAttribute("erreurTitre", titre);

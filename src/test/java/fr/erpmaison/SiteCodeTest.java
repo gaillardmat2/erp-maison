@@ -135,6 +135,9 @@ class SiteCodeTest {
         mvc.perform(get(lecture).with(httpBasic(id, cle.secret()))).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.erreur").exists());
         mvc.perform(get(lecture).with(httpBasic(id, "pas-la-bonne-cle"))).andExpect(status().isUnauthorized());
+        // Une adresse inconnue sous /api repond aussi en JSON, pas par une page.
+        mvc.perform(get("/api/n-existe-pas").with(httpBasic(id, cle.secret()))).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.erreur").exists());
 
         sitesCodes.changerDroits(olga, cle.siteCode().getId(), stages.getId(), true, false);
         mvc.perform(get(lecture).with(httpBasic(id, cle.secret()))).andExpect(status().isOk())

@@ -9,6 +9,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -72,14 +73,21 @@ public class ErreursApi {
     }
 
     /**
-     * Toute autre erreur, imprevue : la trace part dans les journaux, l'appelant
-     * ne recoit qu'un message general.
+     * Toute autre erreur. Si Spring la connait (une demande mal faite), on
+     * renvoie son code ; sinon elle est imprevue : la trace part dans les
+     * journaux, l'appelant ne recoit qu'un message general (500).
      *
      * @param erreur l'erreur imprevue
      * @return 500
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> imprevue(Exception erreur) {
+        if (erreur instanceof ErrorResponse reponseSpring) {
+            // Une erreur de la demande que Spring connait (parametre manquant,
+            // format refuse...) : on garde son code (400, 406...), sans alerte.
+            return ResponseEntity.status(reponseSpring.getStatusCode())
+                    .body(corps("Demande refusée", erreur.getMessage()));
+        }
         LOG.error("Erreur imprévue dans l'API", erreur);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(corps("Erreur imprévue", "La demande n'a pas pu aboutir."));
