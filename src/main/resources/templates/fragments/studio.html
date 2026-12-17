@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Morceaux communs aux vues d'une app du Studio (studio/app.html pour la liste,
+  studio/vue.html pour le tableur, le calendrier et les cartes).
+    entete  : le nom de l'app, ses onglets de vues, et le bouton d'ajout
+    admin   : la carte « Administration de l'app » (proprietaires et administrateurs)
+  Variables : app, vue (la vue affichee), vues (les vues possibles), peutModifier.
+-->
+<body>
+
+<th:block th:fragment="entete">
+    <div class="titre-avec-action">
+        <h1 th:text="${app.nom}">Matériel</h1>
+        <a th:if="${peutModifier}" class="bouton bouton-principal"
+           th:href="@{/studio/apps/{id}/fiches/nouvelle(id=${app.id})}">+ Nouvelle fiche</a>
+    </div>
+    <p class="sous-titre" th:if="${app.description != null}" th:text="${app.description}">Description</p>
+    <p class="message message-info" th:unless="${peutModifier}">
+        Vous pouvez consulter les fiches de cette app, mais pas les modifier.
+    </p>
+    <nav class="onglets" aria-label="Vues de l'app">
+        <a th:each="v : ${vues}" th:href="@{/studio/apps/{id}/{chemin}(id=${app.id}, chemin=${v.chemin})}"
+           th:classappend="${v == vue} ? 'actif'" th:attr="aria-current=${v == vue} ? 'page' : null">
+            <span aria-hidden="true" th:text="${v.icone}">▦</span>
+            <span th:text="${v.libelle}">Tableur</span>
+            <span th:if="${v == app.vue}" class="onglet-principal" title="Vue principale">★</span>
+        </a>
+    </nav>
+</th:block>
+
+<section th:fragment="admin" class="carte" th:if="${moi.peutAdministrer()}">
+    <h2>Administration de l'app</h2>
+    <form th:action="@{/studio/apps/{id}/vue(id=${app.id})}" method="post" class="barre">
+        <label for="vue-principale">Vue principale</label>
+        <select id="vue-principale" name="vue" data-envoi-auto>
+            <option th:each="v : ${vues}" th:value="${v.name()}" th:text="${v.libelle}" th:selected="${v == app.vue}">Tableur</option>
+        </select>
+        <noscript><button type="submit" class="bouton">Changer</button></noscript>
+    </form>
+    <p class="aide">La vue principale s'ouvre quand on clique la tuile de l'app. Le calendrier demande un champ « Date ».</p>
+    <div class="boutons">
+        <a class="bouton" th:href="@{/studio/apps/{id}/champs(id=${app.id})}">Modifier les champs</a>
+        <a class="bouton" th:href="@{/studio/apps/{id}/acces(id=${app.id})}">Qui a accès</a>
+        <form th:action="@{/studio/apps/{id}/suppression(id=${app.id})}" method="post"
+              th:attr="data-confirmer='Supprimer l\'app ' + ${app.nom} + ' et TOUTES ses fiches ? C\'est définitif.'">
+            <button type="submit" class="bouton bouton-danger">Supprimer l'app</button>
+        </form>
+    </div>
+</section>
+
+</body>
+</html>

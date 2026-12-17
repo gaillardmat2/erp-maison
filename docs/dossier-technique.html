@@ -42,7 +42,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 7 (les sites codés) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étape 8 en cours (les vues des apps) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -630,6 +630,26 @@ Seule la lecture de l'API, protégée par le secret partagé, fournit des donné
 Toutes les règles sont dans <code>StudioService</code> ; les pages dans <code>StudioController</code> et <code>templates/studio/</code>.</figcaption>
 </figure>
 
+<h3>Les vues : chaque app s'ouvre comme il faut</h3>
+<p>Une app a une <strong>vue principale</strong> (choisie par un administrateur, dans « Administration de l'app ») ;
+des onglets permettent de passer aux autres. Toutes montrent les mêmes fiches.</p>
+<div class="tableau"><table>
+  <thead><tr><th>Vue</th><th>Pour</th><th>Ce qu'on y fait</th></tr></thead>
+  <tbody>
+    <tr><td>▦ Tableur</td><td>matériel, cotisations, inventaires</td><td>comme un tableur : clic sur une case, on tape, Entrée descend, Tab va à droite, Échap annule, Suppr efface ; la ligne « + » du bas ajoute une fiche ; chaque case est enregistrée et vérifiée aussitôt (une date fausse revient en rouge)</td></tr>
+    <tr><td>📅 Calendrier</td><td>agenda, stages, compétitions</td><td>le mois en grille, chaque fiche au jour de son premier champ date ; « + » dans un jour crée une fiche à cette date ; sur téléphone, la liste des jours</td></tr>
+    <tr><td>🪪 Cartes</td><td>contacts, parents, moniteurs</td><td>une carte par fiche, avec « Écrire » (e-mail), « Appeler » et « WhatsApp » (ouvre <em>votre</em> WhatsApp, conversation prête)</td></tr>
+    <tr><td>☰ Liste</td><td>tout le reste</td><td>la liste avec recherche, fabriquée sur le serveur (marche sans JavaScript)</td></tr>
+  </tbody>
+</table></div>
+<p>
+  Le tableur, le calendrier et les cartes sont dessinés dans le navigateur par de petits modules JavaScript modernes
+  (<code>static/js/studio-*.js</code>), <strong>sans aucune bibliothèque</strong> : rien de plus à télécharger, les pages
+  restent légères. Ils lisent les fiches en JSON à <code>/studio/apps/{n}/donnees</code> et enregistrent chaque case à
+  <code>/studio/apps/{n}/cases</code> (<code>StudioVuesController</code>, <code>GrilleService</code>), avec le jeton CSRF.
+  Les droits sont les mêmes que partout : consulter seulement, et la grille est en lecture seule.
+</p>
+
 <h3>Comment les fiches sont rangées</h3>
 <p>
   Trois tables (migration <code>V4__studio.sql</code>) : <code>studio_app</code>, <code>studio_champ</code> et
@@ -948,16 +968,16 @@ curl -u site-k3x9q2...:CLE https://&lt;erp&gt;/api/annuaire/organisations/&lt;sl
   <tbody>
     <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs, StudioApp…, Site, SitePage, SiteImage, SiteEditeur, TypeBloc, SiteCode, SiteCodeApp</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
-    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, SiteService, BlocsService, SitePublicService, SiteCodeService, Demarrage</td></tr>
+    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, SiteService, BlocsService, SitePublicService, SiteCodeService, GrilleService, Demarrage</td></tr>
     <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ConfigApiApps, ClientsConnus, Droits, OrganisationCourante</td></tr>
-    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, StudioController, SiteController, SitePublicController (le site public), SitesCodesController, ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController, StudioApiController, ErreursApi (l'API des apps et des sites codés, en JSON)</td></tr>
+    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, StudioController, SiteController, SitePublicController (le site public), SitesCodesController, StudioVuesController (le JSON des vues), ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController, StudioApiController, ErreursApi (l'API des apps et des sites codés, en JSON)</td></tr>
     <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
   </tbody>
 </table></div>
 <p>Et à côté :</p>
 <ul>
   <li><code>src/main/resources/templates/</code> : les pages HTML (Thymeleaf). <code>fragments/page.html</code> contient ce que toutes les pages partagent (en-tête, messages, fenêtre d'erreur).</li>
-  <li><code>src/main/resources/static/</code> : <code>css/erp.css</code> (la seule feuille de style) et <code>js/erp.js</code> (le seul script).</li>
+  <li><code>src/main/resources/static/</code> : <code>css/erp.css</code> (la feuille de style de l'ERP), <code>css/site.css</code> (les sites publics), <code>js/erp.js</code> (les petites aides de toutes les pages) et <code>js/studio-*.js</code> (les vues tableur, calendrier et cartes du Studio).</li>
   <li><code>src/main/resources/db/migration/</code> : le schéma de la base, en SQL (Flyway).</li>
   <li><code>src/test/</code> : les tests, lancés par GitHub à chaque poussée.</li>
   <li><code>outils/</code> : les scripts de vérification utilisés avant chaque livraison.</li>
@@ -981,7 +1001,7 @@ curl -u site-k3x9q2...:CLE https://&lt;erp&gt;/api/annuaire/organisations/&lt;sl
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
 PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
 <code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>, l'étape 5 <code>V4__studio.sql</code>
-puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, l'étape 7 <code>V7__sites_codes.sql</code>. Seize tables :</p>
+puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, l'étape 7 <code>V7__sites_codes.sql</code>, l'étape 8 <code>V8__vues_studio.sql</code> (colonne <code>studio_app.vue</code>). Seize tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
@@ -1192,6 +1212,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>ConnexionUniqueTest</code></td><td>la configuration OpenID Connect est publiée, une personne non connectée passe par la page de connexion, le code s'échange contre un badge avec l'adresse e-mail, une adresse non prouvée est signalée dans le badge, une adresse de retour inconnue et un mauvais secret sont refusés, la fin de session ne renvoie que vers Présences</td></tr>
     <tr><td><code>AnnuaireApiTest</code></td><td>seule Présences, avec son secret, lit l'annuaire ; sans identifiants ou avec un mauvais secret : 401 ; organisation inconnue : 404</td></tr>
     <tr><td><code>StudioTest</code></td><td>un membre remplit une fiche (affichage formaté), chaque règle de saisie a son message, un prêt pointe vers un matériel, la recherche, les pages s'affichent, un simple membre ne définit pas les champs, une autre organisation ne voit pas l'app</td></tr>
+    <tr><td><code>VuesStudioTest</code></td><td>l'app s'ouvre en tableur ; les données JSON ; une case modifiée, une date fausse refusée (message JSON), un champ obligatoire qu'on ne peut pas vider ; une ligne ajoutée (refusée sans le champ obligatoire) puis supprimée ; en consultation, lecture seule (403) ; le calendrier demande un champ date ; la vue principale se change (administrateurs seulement) ; le « + » du calendrier pré-remplit la date</td></tr>
     <tr><td><code>SiteCodeTest</code></td><td>les adresses sont analysées (http, localhost, « identifiant@ », « # » refusés) ; l'API du Studio respecte les droits (404 sans droit, 401 mauvaise clé, lecture, création, refus détaillé en JSON) ; un autre club ne peut pas permettre une app de ce club ; annuaire seulement si permis et seulement son club ; une nouvelle clé remplace l'ancienne et n'apparaît pas dans le texte du résultat ; un membre du club se connecte et reçoit organisation et role, une personne d'un autre club n'obtient rien ; pages réservées aux administrateurs</td></tr>
     <tr><td><code>SiteTest</code></td><td>le site est créé avec sa page d'accueil ; un simple membre ne le modifie pas, sauf éditeur choisi (qui ne publie pas) ; adresses des pages uniques ; chaque case des blocs est vérifiée (« javascript: » refusé) ; un formulaire exige le droit de modifier l'app ; une fausse image est refusée ; un site non publié est introuvable pour un visiteur mais visible en aperçu ; publié, le visiteur voit la page et l'image, un envoi incomplet revient avec son message, un robot est ignoré, un vrai envoi crée une fiche ; pages de gestion protégées</td></tr>
     <tr><td><code>AccesStudioTest</code></td><td>par défaut tout membre modifie ; une app cachée est introuvable sauf pour le trésorier choisi ; en consultation, la fiche est grisée et l'envoi refusé ; un accès particulier ne donne que plus ; un lien vers une app cachée ne révèle aucune fiche ; retirer un membre efface ses accès ; la page « Qui a accès » et ses envois sont réservés aux administrateurs (403), une valeur inconnue donne 400, un membre d'une autre organisation est introuvable</td></tr>
@@ -1217,7 +1238,8 @@ mvn spring-boot:run</code></pre>
     <tr><td>5. Studio</td><td>créer une app à l'écran : champs (9 sortes, dont le lien entre apps), liste, recherche, fiches ; droits par app (voir / modifier, personnes choisies)</td><td>livrée</td></tr>
     <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires et listes reliés au Studio, images, éditeurs choisis</td><td>livrée</td></tr>
     <tr><td>7. Sites codés</td><td>brancher un site développé à part : connexion des membres, API du Studio (lire, créer), annuaire</td><td>livrée</td></tr>
-    <tr><td>8. Plus tard</td><td>automatisations, tableau de bord, abonnements, domaines personnalisés</td><td>à venir</td></tr>
+    <tr><td>8. Apps utiles</td><td>vues (tableur, calendrier, cartes), modèles d'apps, totaux et filtres, contacter les gens (e-mail, WhatsApp)</td><td>en cours</td></tr>
+    <tr><td>9. Plus tard</td><td>automatisations, tableau de bord, abonnements, domaines personnalisés</td><td>à venir</td></tr>
   </tbody>
 </table></div>
 </section>
@@ -1225,6 +1247,11 @@ mvn spring-boot:run</code></pre>
 <!-- ================================================================== -->
 <section id="historique">
 <h2>21. Historique des étapes</h2>
+<h3>Étape 8 — des apps vraiment utiles (en cours, décembre 2026)</h3>
+<ul>
+  <li>Vues des apps : tableur modifiable au clavier, calendrier du mois, cartes avec appeler / e-mail / WhatsApp, liste ; vue principale au choix ; migration <code>V8__vues_studio.sql</code>.</li>
+  <li>À venir : modèles d'apps prêtes (Contacts, Cotisations, Matériel, Inscriptions, Agenda), totaux et filtres, envoi d'e-mails groupés avec historique.</li>
+</ul>
 <h3>Étape 7 — les sites codés (décembre 2026)</h3>
 <ul>
   <li>Page « Sites codés » : inscription, clé secrète montrée une fois, adresse de retour, apps du Studio permises (lire, créer), annuaire.</li>

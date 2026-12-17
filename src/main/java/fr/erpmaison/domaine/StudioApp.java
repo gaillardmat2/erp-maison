@@ -57,6 +57,12 @@ public class StudioApp {
     @Column(name = "acces_membres", nullable = false, length = 10)
     private NiveauAcces accesMembres = NiveauAcces.MODIFIER;
 
+    /** La vue principale : comment l'app s'ouvre (tableur, calendrier, cartes, liste). */
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 12)
+    private VueApp vue = VueApp.GRILLE;
+
     /** Pour JPA. */
     protected StudioApp() {
     }
@@ -106,6 +112,20 @@ public class StudioApp {
     /** @return le moment de la creation */
     public Instant getCreeLe() {
         return creeLe;
+    }
+
+    /** @return la vue principale de l'app */
+    public VueApp getVue() {
+        return vue;
+    }
+
+    /**
+     * Change la vue principale de l'app.
+     *
+     * @param vue la nouvelle vue
+     */
+    public void setVue(VueApp vue) {
+        this.vue = vue;
     }
 
     /** @return ce que peuvent faire les simples membres dans cette app */

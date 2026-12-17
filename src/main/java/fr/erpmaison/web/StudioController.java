@@ -5,6 +5,7 @@ import fr.erpmaison.domaine.Membre;
 import fr.erpmaison.domaine.NiveauAcces;
 import fr.erpmaison.domaine.StudioApp;
 import fr.erpmaison.domaine.TypeChamp;
+import fr.erpmaison.domaine.VueApp;
 import fr.erpmaison.securite.CompteConnecte;
 import fr.erpmaison.securite.Droits;
 import fr.erpmaison.service.AccesStudioService;
@@ -22,6 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -119,39 +121,81 @@ public class StudioController {
     // ============================================================== fiches
 
     /**
-     * La liste des fiches d'une app, avec la recherche.
+     * Une app : elle s'ouvre dans sa vue principale (tableur, calendrier,
+     * cartes ou liste), choisie par un administrateur.
      *
      * @param compte    la personne connectee
      * @param id        le numero de l'app
-     * @param recherche le texte cherche (facultatif)
+     * @param recherche pour la vue liste : le texte cherche (facultatif)
      * @param model     le modele de la page
-     * @return le gabarit studio/app.html
+     * @return le gabarit de la vue principale
      */
     @GetMapping("/apps/{id}")
     public String app(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
                       @RequestParam(name = "q", required = false) String recherche, Model model) {
         Membre moi = droits.membre(compte);
         StudioApp app = acces.pourVoir(moi, id);
-        model.addAttribute("app", app);
-        model.addAttribute("peutModifier", acces.niveau(moi, app).peutModifier());
-        model.addAttribute("liste", studio.liste(moi, app, recherche));
-        model.addAttribute("recherche", recherche == null ? "" : recherche);
-        return "studio/app";
+        return afficherVue(moi, app, app.getVue(), recherche, model);
+    }
+
+    /**
+     * Une vue precise d'une app (un onglet) : liste, grille, calendrier ou cartes.
+     *
+     * @param compte    la personne connectee
+     * @param id        le numero de l'app
+     * @param vue       la vue demandee (« calendrier »)
+     * @param recherche pour la vue liste : le texte cherche (facultatif)
+     * @param model     le modele de la page
+     * @return le gabarit de la vue
+     */
+    @GetMapping("/apps/{id}/{vue:liste|grille|calendrier|cartes}")
+    public String vue(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id, @PathVariable String vue,
+                      @RequestParam(name = "q", required = false) String recherche, Model model) {
+        Membre moi = droits.membre(compte);
+        StudioApp app = acces.pourVoir(moi, id);
+        return afficherVue(moi, app, VueApp.valueOf(vue.toUpperCase(Locale.ROOT)), recherche, model);
+    }
+
+    /**
+     * Change la vue principale d'une app (administrateurs).
+     *
+     * @param compte la personne connectee (proprietaire ou administrateur)
+     * @param id     le numero de l'app
+     * @param vue    la nouvelle vue principale
+     * @param flash  pour le message affiche ensuite
+     * @return l'app, dans sa nouvelle vue
+     */
+    @PostMapping("/apps/{id}/vue")
+    public String changerVue(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                             @RequestParam VueApp vue, RedirectAttributes flash) {
+        studio.changerVue(droits.administrateur(compte), id, vue);
+        flash.addFlashAttribute("info", "L'app s'ouvre maintenant en « " + vue.getLibelle() + " ».");
+        return "redirect:/studio/apps/" + id;
     }
 
     /**
      * Le formulaire d'une nouvelle fiche.
      *
      * @param compte la personne connectee
-     * @param id     le numero de l'app
-     * @param model  le modele de la page
+     * @param id       le numero de l'app
+     * @param proposees des valeurs a pre-remplir (« c12 » → valeur), venues de l'adresse
+     * @param model    le modele de la page
      * @return le gabarit studio/fiche.html
      */
     @GetMapping("/apps/{id}/fiches/nouvelle")
-    public String nouvelleFiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id, Model model) {
+    public String nouvelleFiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                                @RequestParam Map<String, String> proposees, Model model) {
         Membre moi = droits.membre(compte);
         StudioApp app = acces.pourModifier(moi, id);
-        return afficherFiche(model, app, null, studio.formulaire(moi, app, null), false);
+        // Des valeurs proposees dans l'adresse (« ?c12=2026-12-24 » : le jour
+        // clique dans le calendrier) pre-remplissent le formulaire.
+        List<StudioService.ChampSaisi> champs = studio.formulaire(moi, app, null).stream()
+                .map(cs -> proposees.containsKey("c" + cs.champ().getId())
+                        ? new StudioService.ChampSaisi(cs.champ(), proposees.get("c" + cs.champ().getId()),
+                        cs.options(), null, cs.cache())
+                        : cs)
+                .toList();
+        return afficherFiche(model, app, null, champs, false);
     }
 
     /**
@@ -333,6 +377,33 @@ public class StudioController {
         }
         flash.addFlashAttribute("info", ficheId == null ? "Fiche ajoutée." : "Fiche enregistrée.");
         return "redirect:/studio/apps/" + id;
+    }
+
+    /**
+     * Prepare une vue d'une app. La liste est fabriquee ici (sur le serveur) ;
+     * le tableur, le calendrier et les cartes sont dessines dans le navigateur
+     * par leur script, qui lit les fiches a l'adresse /studio/apps/{id}/donnees.
+     *
+     * @param moi       le membre connecte
+     * @param app       l'app (droit de la voir deja verifie)
+     * @param vue       la vue a afficher
+     * @param recherche pour la liste : le texte cherche (peut etre null)
+     * @param model     le modele de la page
+     * @return le gabarit studio/app.html (liste) ou studio/vue.html (les autres)
+     */
+    private String afficherVue(Membre moi, StudioApp app, VueApp vue, String recherche, Model model) {
+        List<VueApp> possibles = studio.vuesPossibles(app);
+        VueApp affichee = possibles.contains(vue) ? vue : VueApp.GRILLE;
+        model.addAttribute("app", app);
+        model.addAttribute("vue", affichee);
+        model.addAttribute("vues", possibles);
+        model.addAttribute("peutModifier", acces.niveau(moi, app).peutModifier());
+        if (affichee == VueApp.LISTE) {
+            model.addAttribute("liste", studio.liste(moi, app, recherche));
+            model.addAttribute("recherche", recherche == null ? "" : recherche);
+            return "studio/app";
+        }
+        return "studio/vue";
     }
 
     /**

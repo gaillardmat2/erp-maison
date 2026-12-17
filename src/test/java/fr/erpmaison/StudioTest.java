@@ -212,7 +212,11 @@ class StudioTest {
 
         mvc.perform(get("/studio").with(user(max))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Matériel")));
+        // L'app s'ouvre dans sa vue principale (le tableur, dessine par un script) ;
+        // la vue « liste » est fabriquee sur le serveur et contient les fiches.
         mvc.perform(get(base).with(user(max))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-vue=\"grille\"")));
+        mvc.perform(get(base + "/liste").with(user(max))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Ballon")));
         mvc.perform(get(base + "/fiches/nouvelle").with(user(max))).andExpect(status().isOk());
         mvc.perform(get(base + "/fiches/" + ballon).with(user(max))).andExpect(status().isOk())

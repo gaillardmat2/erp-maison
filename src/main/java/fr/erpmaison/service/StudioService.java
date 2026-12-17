@@ -13,6 +13,7 @@ import fr.erpmaison.domaine.StudioApp;
 import fr.erpmaison.domaine.StudioChamp;
 import fr.erpmaison.domaine.StudioFiche;
 import fr.erpmaison.domaine.TypeChamp;
+import fr.erpmaison.domaine.VueApp;
 import fr.erpmaison.erreur.ErreurMetier;
 import fr.erpmaison.erreur.Introuvable;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -258,6 +260,40 @@ public class StudioService {
         apps.delete(app);
         journal.noter(admin.getOrganisation(), admin.getUtilisateur().getEmail(), "App Studio supprimée",
                 app.getNom());
+    }
+
+    /**
+     * Les vues qui ont du sens pour une app : le calendrier seulement si elle a
+     * un champ date (c'est lui qui place les fiches dans les jours).
+     *
+     * @param app l'app
+     * @return les vues possibles, dans l'ordre des onglets
+     */
+    @Transactional(readOnly = true)
+    public List<VueApp> vuesPossibles(StudioApp app) {
+        boolean uneDate = champs.findByAppOrderByOrdreAscIdAsc(app).stream()
+                .anyMatch(champ -> champ.getType() == TypeChamp.DATE);
+        return Arrays.stream(VueApp.values()).filter(vue -> vue != VueApp.CALENDRIER || uneDate).toList();
+    }
+
+    /**
+     * Change la vue principale d'une app (celle qui s'ouvre quand on clique sa tuile).
+     *
+     * @param admin le proprietaire ou administrateur (deja verifie)
+     * @param appId le numero de l'app
+     * @param vue   la nouvelle vue
+     * @throws Introuvable  si l'app n'est pas de son organisation
+     * @throws ErreurMetier si c'est le calendrier et que l'app n'a pas de champ date
+     */
+    @Transactional
+    public void changerVue(Membre admin, Long appId, VueApp vue) {
+        StudioApp app = app(admin, appId);
+        if (!vuesPossibles(app).contains(vue)) {
+            throw new ErreurMetier("Le calendrier demande un champ « Date » : ajoutez-en un d'abord.");
+        }
+        app.setVue(vue);
+        journal.noter(admin.getOrganisation(), admin.getUtilisateur().getEmail(), "Vue d'app Studio changée",
+                app.getNom() + " → " + vue.getLibelle());
     }
 
     // ============================================================== champs
@@ -620,7 +656,7 @@ public class StudioService {
      * @param appsVisibles les numeros des apps que la personne peut voir
      * @return true si c'est un lien vers une app cachee a la personne
      */
-    private static boolean lienCache(StudioChamp champ, Set<Long> appsVisibles) {
+    static boolean lienCache(StudioChamp champ, Set<Long> appsVisibles) {
         return champ.getType() == TypeChamp.LIEN && champ.getAppLiee() != null
                 && !appsVisibles.contains(champ.getAppLiee());
     }
@@ -896,7 +932,7 @@ public class StudioService {
      * @param champ        le champ
      * @return les options, triees ; vide pour les autres sortes de champs
      */
-    private List<Option> options(Organisation organisation, StudioChamp champ) {
+    List<Option> options(Organisation organisation, StudioChamp champ) {
         if (champ.getType() == TypeChamp.CHOIX) {
             return champ.listeDesChoix().stream().map(c -> new Option(c, c)).toList();
         }
@@ -916,7 +952,7 @@ public class StudioService {
      * @param colonnes     les champs affiches
      * @return numero du champ → (numero de fiche → titre)
      */
-    private Map<Long, Map<String, String>> titresDesFichesLiees(Organisation organisation, List<StudioChamp> colonnes) {
+    Map<Long, Map<String, String>> titresDesFichesLiees(Organisation organisation, List<StudioChamp> colonnes) {
         Map<Long, Map<String, String>> resultat = new HashMap<>();
         for (StudioChamp champ : colonnes) {
             if (champ.getType() == TypeChamp.LIEN && champ.getAppLiee() != null) {
@@ -954,7 +990,7 @@ public class StudioService {
      * @return le champ
      * @throws Introuvable s'il n'est pas de cette app
      */
-    private StudioChamp champ(StudioApp app, Long champId) {
+    StudioChamp champ(StudioApp app, Long champId) {
         return champs.findByIdAndApp(champId, app).orElseThrow(() -> new Introuvable("Ce champ n'existe pas."));
     }
 
@@ -966,7 +1002,7 @@ public class StudioService {
      * @return la fiche
      * @throws Introuvable si elle n'est pas de cette app
      */
-    private StudioFiche fiche(StudioApp app, Long ficheId) {
+    StudioFiche fiche(StudioApp app, Long ficheId) {
         return fiches.findByIdAndApp(ficheId, app).orElseThrow(() -> new Introuvable("Cette fiche n'existe pas."));
     }
 
@@ -976,7 +1012,7 @@ public class StudioService {
      * @param champ le champ
      * @return par exemple « 12 »
      */
-    private static String cle(StudioChamp champ) {
+    static String cle(StudioChamp champ) {
         return champ.getId().toString();
     }
 
@@ -1102,7 +1138,7 @@ public class StudioService {
      * @param fiche la fiche
      * @return numero de champ → valeur
      */
-    private Map<String, String> lire(StudioFiche fiche) {
+    Map<String, String> lire(StudioFiche fiche) {
         try {
             return json.readValue(fiche.getValeurs(), new TypeReference<LinkedHashMap<String, String>>() { });
         } catch (JsonProcessingException illisible) {
@@ -1116,7 +1152,7 @@ public class StudioService {
      * @param valeurs numero de champ → valeur
      * @return le JSON
      */
-    private String ecrire(Map<String, String> valeurs) {
+    String ecrire(Map<String, String> valeurs) {
         try {
             return json.writeValueAsString(valeurs);
         } catch (JsonProcessingException impossible) {

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--
+  Une app du Studio dans une vue dessinee par un script (StudioController) :
+  le tableur (studio-grille.js), le calendrier (studio-calendrier.js) ou les
+  cartes (studio-cartes.js). Le script lit les fiches a /studio/apps/{id}/donnees ;
+  pour enregistrer, il envoie le jeton de securite (CSRF) pose ici en data-*.
+  Variables : app, vue, vues, peutModifier ; l'en-tete et l'administration
+  viennent de fragments/studio.html.
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete(${app.nom})}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu contenu-large">
+    <a th:href="@{/studio}" class="retour">← Studio</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <th:block th:replace="~{fragments/studio :: entete}"></th:block>
+
+    <section class="carte vue-carte">
+        <div class="barre">
+            <label for="vue-filtre" class="invisible">Rechercher</label>
+            <input type="search" id="vue-filtre" placeholder="Rechercher…">
+            <span id="vue-compteur" class="aide"></span>
+        </div>
+        <p id="vue-annonce" class="aide vue-annonce" role="status" aria-live="polite">Chargement…</p>
+        <div id="vue" th:attr="data-app=${app.id}, data-nom=${app.nom}, data-vue=${vue.chemin},
+                     data-csrf=${_csrf.token}, data-csrf-entete=${_csrf.headerName}"
+             tabindex="0" class="vue-zone"></div>
+        <noscript><p>Cette vue a besoin de JavaScript. <a th:href="@{/studio/apps/{id}/liste(id=${app.id})}">Ouvrir la liste</a>.</p></noscript>
+    </section>
+
+    <section th:replace="~{fragments/studio :: admin}"></section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+<script type="module" th:src="@{'/js/studio-' + ${vue.chemin} + '.js'}"></script>
+</body>
+</html>
