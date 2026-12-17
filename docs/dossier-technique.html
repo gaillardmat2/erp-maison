@@ -642,7 +642,7 @@ Toutes les règles sont dans <code>StudioService</code> ; les pages dans <code>S
   <tbody>
     <tr><td>Texte</td><td>une ligne</td><td>200 caractères au plus</td><td>tel quel</td></tr>
     <tr><td>Long texte (notes)</td><td>zone de texte</td><td>4000 caractères au plus</td><td>tel quel</td></tr>
-    <tr><td>Nombre</td><td>clavier numérique</td><td>« 12,5 » ou « 1 000 » acceptés ; 30 caractères et 30 chiffres au plus (un « 1e999999999 » écrit en entier saturerait la mémoire)</td><td>virgule décimale</td></tr>
+    <tr><td>Nombre</td><td>clavier numérique</td><td>« 12,5 » ou « 1 000 » acceptés ; 30 caractères, 30 chiffres avant la virgule et 10 après au plus (un « 1e999999999 » écrit en entier saturerait la mémoire)</td><td>virgule décimale</td></tr>
     <tr><td>Date</td><td>calendrier</td><td>date valable</td><td>jj/mm/aaaa</td></tr>
     <tr><td>Oui / non</td><td>case à cocher</td><td>—</td><td>Oui ou Non</td></tr>
     <tr><td>Liste de choix</td><td>liste déroulante</td><td>une valeur de la liste</td><td>tel quel</td></tr>
@@ -656,7 +656,7 @@ Toutes les règles sont dans <code>StudioService</code> ; les pages dans <code>S
 <ul>
   <li><strong>Qui fait quoi :</strong> propriétaires et administrateurs créent et suppriment les apps, et définissent les champs ; <strong>tous les membres</strong> ajoutent, modifient et suppriment les fiches.</li>
   <li><strong>Isolation :</strong> une app est toujours cherchée dans l'organisation de la personne connectée, un champ ou une fiche dans son app. Un numéro trafiqué donne « Introuvable ».</li>
-  <li><strong>Le premier champ est le titre</strong> de la fiche : c'est lui qu'affichent les liens et que suit le tri (nombres et dates dans leur ordre naturel). Le bouton « ↑ Monter » change l'ordre. La recherche porte sur les colonnes affichées.</li>
+  <li><strong>Le premier champ est le titre</strong> de la fiche : c'est lui qu'affichent les liens et que suit le tri (nombres et dates dans leur ordre naturel, textes dans l'ordre du dictionnaire : « Émile » avant « Zoé »). Le bouton « ↑ Monter » change l'ordre. La recherche porte sur les colonnes affichées.</li>
   <li><strong>Supprimer une app</strong> supprime ses champs et ses fiches ; les champs « lien » qui pointaient vers elle restent, vides, avec la mention « app liée supprimée », et cessent d'être obligatoires.</li>
   <li><strong>Erreur de saisie :</strong> le formulaire revient avec ce qui a été tapé et un message sous chaque champ fautif ; rien n'est enregistré.</li>
 </ul>

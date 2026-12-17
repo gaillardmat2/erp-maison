@@ -1,10 +1,13 @@
 package fr.erpmaison.erreur;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -13,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.net.URI;
+import java.util.stream.Collectors;
 
 /**
  * Ce qui se passe quand une page echoue.
@@ -50,6 +54,11 @@ public class GestionErreurs {
         return repondre(erreur.getTitre(), erreur.getMessage(), erreur.getStatut(), requete, flash);
     }
 
+    // A savoir : ces gestionnaires repondent par une page (HTML), y compris
+    // pour l'API des apps (/api) : une 404 ou une 405 la-bas recoit cette page.
+    // Les apps ne lisent aujourd'hui que le code (200, 401, 404) ; si un jour
+    // elles ont besoin d'un detail, prevoir un @RestControllerAdvice pour le
+    // paquet web.api qui reponde en JSON.
     /**
      * Une demande mal formee : un parametre manque, ou n'a pas le bon type
      * (« abc » la ou un numero est attendu, une sorte de champ inconnue...).
@@ -65,6 +74,31 @@ public class GestionErreurs {
     public ModelAndView demandeMalFormee(HttpServletRequest requete, RedirectAttributes flash) {
         return repondre("Demande incomplète", "Un renseignement manque ou n'a pas la bonne forme. Réessayez depuis l'écran.",
                 HttpStatus.BAD_REQUEST, requete, flash);
+    }
+
+    /**
+     * Une adresse ouverte avec la mauvaise methode : par exemple une adresse
+     * de suppression (qui attend un formulaire envoye, POST) tapee a la main
+     * dans la barre d'adresse (GET). Comme ailleurs, on renvoie vers la page
+     * precedente si on la connait ; sinon, page d'erreur avec le code 405.
+     * Pas d'alerte dans les journaux. L'en-tete « Allow », exige par la norme
+     * HTTP pour une 405, liste les methodes acceptees (ici « POST »).
+     *
+     * @param erreur  l'erreur, qui connait les methodes acceptees
+     * @param requete la requete fautive
+     * @param reponse la reponse, pour y ecrire l'en-tete Allow
+     * @param flash   pour le message, si l'on renvoie vers la page precedente
+     * @return la page precedente avec la fenetre d'erreur, ou la page d'erreur
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ModelAndView mauvaiseMethode(HttpRequestMethodNotSupportedException erreur, HttpServletRequest requete,
+                                        HttpServletResponse reponse, RedirectAttributes flash) {
+        if (erreur.getSupportedHttpMethods() != null) {
+            reponse.setHeader("Allow", erreur.getSupportedHttpMethods().stream()
+                    .map(HttpMethod::name).collect(Collectors.joining(", ")));
+        }
+        return repondre("Action impossible ici", "Cette adresse s'utilise depuis un bouton de l'écran, pas directement.",
+                HttpStatus.METHOD_NOT_ALLOWED, requete, flash);
     }
 
     /**
@@ -101,7 +135,7 @@ public class GestionErreurs {
     }
 
     /**
-     * Fabrique la reponse commune aux trois cas ci-dessus. Si l'on connait la
+     * Fabrique la reponse commune a tous les cas ci-dessus. Si l'on connait la
      * page precedente, on y renvoie la personne avec le titre et le message
      * en « attributs flash » (ils survivent a une seule redirection) ; la
      * fenetre d'erreur s'ouvre alors par-dessus cette page. Sinon, on affiche

@@ -12,6 +12,7 @@ import fr.erpmaison.securite.CompteConnecte;
 import fr.erpmaison.service.MembreService;
 import fr.erpmaison.service.OrganisationService;
 import fr.erpmaison.service.StudioService;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -52,6 +54,7 @@ class StudioTest {
     @Autowired private UtilisateurDepot utilisateurs;
     @Autowired private StudioService studio;
     @Autowired private StudioChampDepot champs;
+    @Autowired private EntityManager memoireJpa;
 
     private Membre proprietaire;
     private Membre simpleMembre;
@@ -142,12 +145,24 @@ class StudioTest {
         studio.ajouterChamp(proprietaire, scores.getId(), "Points", TypeChamp.NOMBRE, true, null, null);
         StudioChamp points = champs.findByAppOrderByOrdreAscIdAsc(scores).get(0);
 
-        assertThatThrownBy(() -> studio.enregistrer(simpleMembre, scores, null, saisie(points, "1e999999999")))
-                .isInstanceOf(StudioService.SaisieInvalide.class);
+        // Chaque refus, avec le debut du message attendu sous le champ.
+        Map<String, String> refus = Map.of(
+                "1234567890123456789012345678901", "Nombre trop long", // 31 caracteres
+                "1e999999999", "Nombre trop grand",
+                "100e2147483647", "Nombre trop grand",                  // l'exposant deborde de Java
+                "1e40", "Nombre trop grand",
+                "0,00000000001", "Nombre trop précis");
+        refus.forEach((demesure, message) ->
+                assertThatThrownBy(() -> studio.enregistrer(simpleMembre, scores, null, saisie(points, demesure)))
+                        .isInstanceOf(StudioService.SaisieInvalide.class)
+                        .satisfies(e -> assertThat(((StudioService.SaisieInvalide) e).getChamps().get(0).erreur())
+                                .as(demesure).startsWith(message)));
+        // Un grand nombre rond reste accepte (100000000000 = 1E+11 en interne).
+        studio.enregistrer(simpleMembre, scores, null, saisie(points, "100000000000"));
         studio.enregistrer(simpleMembre, scores, null, saisie(points, "10"));
         studio.enregistrer(simpleMembre, scores, null, saisie(points, "9,5"));
         assertThat(studio.liste(scores, "").lignes()).extracting(l -> l.cellules().get(0).texte())
-                .containsExactly("9,5", "10");
+                .containsExactly("9,5", "10", "100000000000");
     }
 
     /**
@@ -161,6 +176,10 @@ class StudioTest {
         studio.ajouterChamp(proprietaire, prets.getId(), "Emprunteur", TypeChamp.TEXTE, false, null, null);
 
         studio.supprimerApp(proprietaire, materiel.getId());
+        // Ecrire en base puis vider la memoire JPA : la relecture vient bien
+        // de la base, pas de l'objet Java deja modifie par le service.
+        memoireJpa.flush();
+        memoireJpa.clear();
 
         List<StudioChamp> champsPret = champs.findByAppOrderByOrdreAscIdAsc(prets);
         assertThat(champsPret.get(0).getAppLiee()).isNull();
@@ -206,6 +225,11 @@ class StudioTest {
         mvc.perform(post(base + "/fiches").with(csrf()).with(user(max)).param("c" + nom.getId(), ""))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Ce champ est obligatoire.")));
+
+        // Une adresse de bouton tapee a la main : 405, avec les methodes acceptees.
+        mvc.perform(get(base + "/suppression").with(user(max)))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", "POST"));
 
         // Un simple membre ne definit pas les champs.
         mvc.perform(get(base + "/champs").with(user(max))).andExpect(status().isForbidden());

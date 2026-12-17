@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.text.Collator;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -135,7 +136,9 @@ public class StudioService {
         /**
          * Cree l'erreur, avec le message general affiche en haut de la page.
          *
-         * @param champs le formulaire tel que tape, avec les messages d'erreur
+         * @param champs  le formulaire tel que tape, avec les messages d'erreur
+         * @param message le message general, ou null pour le message par
+         *                defaut (« corrigez les champs signales »)
          */
         public SaisieInvalide(List<ChampSaisi> champs, String message) {
             super(message == null ? "La fiche n'est pas enregistrée : corrigez les champs signalés." : message);
@@ -369,6 +372,9 @@ public class StudioService {
         String cherche = texte(recherche).toLowerCase(Locale.ROOT);
         List<StudioFiche> toutes = fiches.findByAppOrderByIdAsc(app);
         List<Ligne> lignes = new ArrayList<>();
+        // Le tri suit le premier champ (le titre). La cle de tri de chaque
+        // fiche est rangee par numero de fiche (les numeros sont uniques).
+        StudioChamp premier = colonnes.isEmpty() ? null : colonnes.get(0);
         Map<Long, Object> clesDeTri = new HashMap<>();
         for (StudioFiche fiche : toutes) {
             Map<String, String> valeurs = lire(fiche);
@@ -378,12 +384,12 @@ public class StudioService {
             }
             if (cherche.isEmpty() || contient(cellules, cherche)) {
                 lignes.add(new Ligne(fiche.getId(), cellules));
-                clesDeTri.put(fiche.getId(), cleDeTri(colonnes.isEmpty() ? null : colonnes.get(0),
-                        colonnes.isEmpty() ? null : valeurs.get(cle(colonnes.get(0))),
-                        cellules.isEmpty() ? "" : cellules.get(0).texte()));
+                clesDeTri.put(fiche.getId(), premier == null ? null
+                        : cleDeTri(premier, valeurs.get(cle(premier)), cellules.get(0).texte()));
             }
         }
-        lignes.sort((a, b) -> comparer(clesDeTri.get(a.id()), clesDeTri.get(b.id())));
+        Collator alphabet = alphabetFrancais();
+        lignes.sort((a, b) -> comparer(clesDeTri.get(a.id()), clesDeTri.get(b.id()), alphabet));
         return new Liste(colonnes, lignes, toutes.size());
     }
 
@@ -577,7 +583,10 @@ public class StudioService {
      *
      * @param valeur le nombre tape (« 12,5 » ou « 1 000 » sont acceptes)
      * @return le nombre, par exemple « 12.5 »
-     * @throws ErreurMetier si ce n'est pas un nombre
+     * @throws ErreurMetier si ce n'est pas un nombre, ou s'il est trop long
+     *                      (plus de 30 caracteres), trop grand (plus de 30
+     *                      chiffres avant la virgule) ou trop precis (plus de
+     *                      10 chiffres apres)
      */
     private static String nombre(String valeur) {
         String propre = valeur.replace(" ", "").replace(',', '.');
@@ -592,9 +601,19 @@ public class StudioService {
             nombre = new BigDecimal(propre).stripTrailingZeros();
         } catch (NumberFormatException pasUnNombre) {
             throw new ErreurMetier("Ce n'est pas un nombre (exemple : 12,5).");
+        } catch (ArithmeticException horsLimites) {
+            // « 100e2147483647 » : l'exposant deborde des limites de Java.
+            throw new ErreurMetier("Nombre trop grand (30 chiffres avant la virgule au plus).");
         }
-        if (nombre.precision() > 30 || Math.abs(nombre.scale()) > 10) {
-            throw new ErreurMetier("Nombre trop grand ou trop précis.");
+        // scale() = nombre de chiffres apres la virgule (negatif pour un
+        // nombre rond : 1E+11 a une scale de -11) ; precision() - scale() =
+        // nombre de chiffres avant la virgule. On calcule en long pour ne
+        // pas deborder si la scale est enorme.
+        if (nombre.scale() > 10) {
+            throw new ErreurMetier("Nombre trop précis (10 chiffres après la virgule au plus).");
+        }
+        if ((long) nombre.precision() - nombre.scale() > 30) {
+            throw new ErreurMetier("Nombre trop grand (30 chiffres avant la virgule au plus).");
         }
         return nombre.toPlainString();
     }
@@ -621,12 +640,11 @@ public class StudioService {
      * @param champ        le champ LIEN
      * @param valeur       le numero de la fiche choisie
      * @return le numero de la fiche, en texte
-     * @throws ErreurMetier si la fiche n'existe pas ou si l'app liee a ete supprimee
+     * @throws ErreurMetier si la fiche n'existe pas (ou si l'app liee vient
+     *                      d'etre supprimee par quelqu'un d'autre)
      */
     private String lien(Organisation organisation, StudioChamp champ, String valeur) {
-        if (champ.getAppLiee() == null) {
-            throw new ErreurMetier("L'app liée à ce champ a été supprimée.");
-        }
+        // Un champ sans app liee n'arrive pas ici : verifier() le laisse vide.
         try {
             Long id = Long.valueOf(valeur);
             StudioApp liee = apps.findByIdAndOrganisation(champ.getAppLiee(), organisation)
@@ -653,7 +671,7 @@ public class StudioService {
             return new Cellule(champ.getType() == TypeChamp.OUI_NON ? "Non" : "", null);
         }
         return switch (champ.getType()) {
-            case DATE -> new Cellule(LocalDate.parse(valeur).format(DATE_AFFICHEE), null);
+            case DATE -> new Cellule(dateAffichee(valeur), null);
             case OUI_NON -> new Cellule("true".equals(valeur) ? "Oui" : "Non", null);
             case NOMBRE -> new Cellule(valeur.replace('.', ','), null);
             case EMAIL -> new Cellule(valeur, "mailto:" + valeur);
@@ -700,7 +718,7 @@ public class StudioService {
         if (champ.getType() == TypeChamp.LIEN && champ.getAppLiee() != null) {
             return titres(organisation, champ.getAppLiee()).entrySet().stream()
                     .map(e -> new Option(e.getKey(), e.getValue()))
-                    .sorted(Comparator.comparing(o -> o.libelle().toLowerCase(Locale.ROOT)))
+                    .sorted(Comparator.comparing(Option::libelle, alphabetFrancais()))
                     .toList();
         }
         return List.of();
@@ -778,45 +796,108 @@ public class StudioService {
     }
 
     /**
-     * La valeur sur laquelle trier une fiche : le nombre pour un champ nombre,
-     * la date aaaa-mm-jj pour une date (qui se range bien comme texte), sinon le
-     * texte affiche en minuscules.
+     * Un comparateur de textes en francais, comme un dictionnaire : « Émile »
+     * avant « zoé », majuscules ignorees, accents departageant les egalites.
+     * On en fabrique un neuf a chaque fois : getInstance rend une copie, que
+     * setStrength modifie ; partager un seul objet obligerait a le regler une
+     * fois pour toutes sans jamais y toucher ensuite.
      *
-     * @param premier       le premier champ (null si l'app n'en a pas)
-     * @param valeur        la valeur enregistree de ce champ (peut etre null)
-     * @param texteAffiche  le texte affiche dans la premiere colonne
-     * @return un BigDecimal, ou un texte ; null si la valeur est vide (rangee a la fin)
+     * @return le comparateur de textes
      */
-    private static Object cleDeTri(StudioChamp premier, String valeur, String texteAffiche) {
-        if (premier == null || valeur == null || valeur.isEmpty()) {
-            return null;
-        }
-        if (premier.getType() == TypeChamp.NOMBRE) {
-            try {
-                return new BigDecimal(valeur);
-            } catch (NumberFormatException ancienneValeur) {
-                return texteAffiche.toLowerCase(Locale.ROOT);
-            }
-        }
-        return premier.getType() == TypeChamp.DATE ? valeur : texteAffiche.toLowerCase(Locale.ROOT);
+    private static Collator alphabetFrancais() {
+        Collator alphabet = Collator.getInstance(Locale.FRENCH);
+        alphabet.setStrength(Collator.SECONDARY);
+        return alphabet;
     }
 
     /**
-     * Compare deux cles de tri : les vides a la fin, les nombres entre eux
-     * par leur valeur, le reste comme du texte.
+     * Affiche une date enregistree (aaaa-mm-jj) en jj/mm/aaaa. Une date abimee
+     * (modifiee hors de l'ERP) s'affiche telle quelle au lieu de faire
+     * echouer toute la liste.
      *
-     * @param a la premiere cle (peut etre null)
-     * @param b la seconde cle (peut etre null)
+     * @param valeur la date enregistree
+     * @return la date a afficher
+     */
+    private static String dateAffichee(String valeur) {
+        try {
+            return LocalDate.parse(valeur).format(DATE_AFFICHEE);
+        } catch (DateTimeParseException dateAbimee) {
+            return valeur;
+        }
+    }
+
+    /**
+     * La valeur sur laquelle trier une fiche : le nombre pour un champ nombre,
+     * la date pour un champ date, sinon le texte affiche. Une valeur abimee
+     * (modifiee hors de l'ERP, illisible) est triee comme du texte.
+     *
+     * @param premier       le premier champ de l'app
+     * @param valeur        la valeur enregistree de ce champ (peut etre null)
+     * @param texteAffiche  le texte affiche dans la premiere colonne
+     * @return un BigDecimal, une LocalDate ou un texte ; null si la valeur est
+     *         vide (rangee a la fin), sauf pour oui/non ou une case vide se lit « Non »
+     */
+    private static Object cleDeTri(StudioChamp premier, String valeur, String texteAffiche) {
+        if (premier.getType() == TypeChamp.OUI_NON) {
+            return texteAffiche;
+        }
+        if (valeur == null || valeur.isEmpty()) {
+            return null;
+        }
+        try {
+            if (premier.getType() == TypeChamp.NOMBRE) {
+                return new BigDecimal(valeur);
+            }
+            if (premier.getType() == TypeChamp.DATE) {
+                return LocalDate.parse(valeur);
+            }
+        } catch (NumberFormatException | DateTimeParseException valeurAbimee) {
+            return texteAffiche;
+        }
+        return texteAffiche;
+    }
+
+    /**
+     * Le « rang » d'une cle de tri : les nombres d'abord, puis les dates,
+     * puis les textes, et les vides tout a la fin. Deux cles de rangs
+     * differents se comparent par leur rang ; cela garantit un ordre coherent
+     * meme si une colonne melange nombres et textes abimes.
+     *
+     * @param cle la cle de tri (peut etre null)
+     * @return 0 nombre, 1 date, 2 texte, 3 vide
+     */
+    private static int rang(Object cle) {
+        if (cle == null) {
+            return 3;
+        }
+        if (cle instanceof BigDecimal) {
+            return 0;
+        }
+        return cle instanceof LocalDate ? 1 : 2;
+    }
+
+    /**
+     * Compare deux cles de tri : d'abord par rang (nombres, dates, textes,
+     * vides), puis, a rang egal, les nombres par leur valeur, les dates dans
+     * l'ordre du calendrier et les textes dans l'ordre du dictionnaire.
+     *
+     * @param a        la premiere cle (peut etre null)
+     * @param b        la seconde cle (peut etre null)
+     * @param alphabet le comparateur de textes en francais
      * @return negatif si a vient avant b, positif si apres, 0 si egales
      */
-    private static int comparer(Object a, Object b) {
-        if (a == null || b == null) {
-            return a == null ? (b == null ? 0 : 1) : -1;
+    private static int comparer(Object a, Object b, Collator alphabet) {
+        int ecart = Integer.compare(rang(a), rang(b));
+        if (ecart != 0 || a == null) {
+            return ecart;
         }
-        if (a instanceof BigDecimal x && b instanceof BigDecimal y) {
-            return x.compareTo(y);
+        if (a instanceof BigDecimal x) {
+            return x.compareTo((BigDecimal) b);
         }
-        return a.toString().compareTo(b.toString());
+        if (a instanceof LocalDate x) {
+            return x.compareTo((LocalDate) b);
+        }
+        return alphabet.compare((String) a, (String) b);
     }
 
     /**

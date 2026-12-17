@@ -1,5 +1,5 @@
 /*
-  ERP maison - le seul script de l'application. Quatre petites aides (plus
+  ERP maison - le seul script de l'application. Cinq petites aides (plus
   l'ouverture de la fenetre d'erreur, en bas), aucune indispensable : sans
   JavaScript, chaque page fonctionne quand meme.
 
@@ -14,6 +14,9 @@
   3. data-retour : un bouton qui ramene a la page precedente (page d'erreur).
   4. data-copier : un champ dont le texte se selectionne d'un clic (lien
      d'invitation a transmettre).
+  5. data-montrer-si : une zone qui ne s'affiche que pour un choix precis
+     d'une liste (Studio : « Choix possibles » seulement pour une liste de choix).
+
 */
 // Tout le script est enferme dans une fonction qui s'execute aussitot :
 // ses variables ne debordent pas sur le reste de la page. « use strict »
@@ -69,7 +72,8 @@
     //    de choix, « App liee » pour un lien). Sans script, tout reste visible.
     document.querySelectorAll('[data-montrer-si]').forEach(function (zone) {
         var regle = zone.getAttribute('data-montrer-si').split('=');
-        var liste = zone.closest('form') && zone.closest('form').querySelector('[name="' + regle[0] + '"]');
+        var formulaire = zone.closest('form');
+        var liste = formulaire && formulaire.querySelector('[name="' + regle[0] + '"]');
         if (!liste) {
             return;
         }
@@ -77,6 +81,9 @@
             zone.hidden = liste.value !== regle[1];
         };
         liste.addEventListener('change', actualiser);
+        // Apres un retour arriere, le navigateur peut remettre l'ancien choix
+        // de la liste apres ce script : « pageshow » relance la mise a jour.
+        window.addEventListener('pageshow', actualiser);
         actualiser();
     });
 
