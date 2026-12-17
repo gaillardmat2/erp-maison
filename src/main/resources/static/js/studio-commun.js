@@ -32,7 +32,19 @@ export async function appeler(chemin, corps) {
     options.headers[jeton.entete] = jeton.valeur;
     options.body = JSON.stringify(corps);
   }
-  const reponse = await fetch(`${base}/${chemin}`, options);
+  let reponse;
+  try {
+    reponse = await fetch(`${base}/${chemin}`, options);
+  } catch {
+    return { ok: false, statut: 0, donnees: { message: 'Pas de connexion : réessayez dans un instant.' } };
+  }
+  // Session expiree : le navigateur suit la redirection vers la page de connexion
+  // et recoit du HTML (code 200). Ce n'est pas une reussite : on le dit clairement.
+  const enJson = (reponse.headers.get('Content-Type') ?? '').includes('json');
+  if (reponse.redirected || (!enJson && reponse.status !== 204)) {
+    return { ok: false, statut: 401,
+      donnees: { message: 'Votre session a expiré : rechargez la page pour vous reconnecter.' } };
+  }
   const texte = await reponse.text();
   let donnees = null;
   try {

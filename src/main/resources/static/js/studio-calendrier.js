@@ -127,16 +127,21 @@ function dessiner() {
     grille.append(case_);
   }
 
-  // La liste (telephone) : seulement les jours qui ont des fiches.
+  // La liste (telephone) : les jours qui ont des fiches, plus aujourd'hui s'il est
+  // dans ce mois, pour pouvoir y ajouter une fiche d'un appui (« + »).
   const liste = element('ol', 'calendrier-liste');
-  [...parJour.keys()].sort().forEach(jour => {
+  const joursDeLaListe = new Set(parJour.keys());
+  if (etat.peutModifier && aujourdhui.startsWith(iso(etat.mois).slice(0, 7))) joursDeLaListe.add(aujourdhui);
+  [...joursDeLaListe].sort().forEach(jour => {
     const item = element('li', jour === aujourdhui ? 'calendrier-aujourdhui' : '');
     const [a, m, j] = jour.split('-').map(Number);
-    item.append(element('h3', '', JOUR_LONG.format(new Date(a, m - 1, j))));
-    parJour.get(jour).forEach(ligne => item.append(pastille(ligne)));
+    const tete = element('h3', 'calendrier-liste-jour', JOUR_LONG.format(new Date(a, m - 1, j)));
+    if (etat.peutModifier) tete.append(ajout(jour));
+    item.append(tete);
+    (parJour.get(jour) ?? []).forEach(ligne => item.append(pastille(ligne)));
     liste.append(item);
   });
-  if (!parJour.size) liste.append(element('li', 'vide', 'Rien ce mois-ci.'));
+  if (!joursDeLaListe.size) liste.append(element('li', 'vide', 'Rien ce mois-ci.'));
 
   racine.replaceChildren(barre, grille, liste);
   const total = [...parJour.values()].reduce((somme, fiches) => somme + fiches.length, 0);

@@ -72,6 +72,9 @@ public class StudioService {
     /** Nombre de colonnes montrees dans la liste des fiches (les suivantes sont dans la fiche). */
     private static final int COLONNES_DANS_LA_LISTE = 4;
 
+    /** La taille maximale d'une fiche enregistree (en caracteres JSON), comme la colonne en base. */
+    static final int TAILLE_MAXIMALE_FICHE = 20000;
+
     /**
      * Une valeur proposee dans une liste deroulante (choix, ou fiche liee).
      *
@@ -594,7 +597,7 @@ public class StudioService {
             throw new SaisieInvalide(reaffichage(app, sesChamps, saisie, erreurs, valeurs, appsVisibles), null);
         }
         String enJson = ecrire(valeurs);
-        if (enJson.length() > 20000) {
+        if (enJson.length() > TAILLE_MAXIMALE_FICHE) {
             throw new SaisieInvalide(reaffichage(app, sesChamps, saisie, Map.of(), valeurs, appsVisibles),
                     "Cette fiche est trop longue : raccourcissez les textes.");
         }

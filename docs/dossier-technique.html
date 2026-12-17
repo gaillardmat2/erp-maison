@@ -636,7 +636,7 @@ des onglets permettent de passer aux autres. Toutes montrent les mêmes fiches.<
 <div class="tableau"><table>
   <thead><tr><th>Vue</th><th>Pour</th><th>Ce qu'on y fait</th></tr></thead>
   <tbody>
-    <tr><td>▦ Tableur</td><td>matériel, cotisations, inventaires</td><td>comme un tableur : clic sur une case, on tape, Entrée descend, Tab va à droite, Échap annule, Suppr efface ; la ligne « + » du bas ajoute une fiche ; chaque case est enregistrée et vérifiée aussitôt (une date fausse revient en rouge)</td></tr>
+    <tr><td>▦ Tableur</td><td>matériel, cotisations, inventaires</td><td>comme un tableur : clic sur une case, on tape (au doigt, un second appui ouvre la case), Entrée descend, Tab va à droite, Échap annule, Suppr efface ; la ligne « + » du bas ajoute une fiche ; chaque case est enregistrée et vérifiée aussitôt (une date fausse revient en rouge)</td></tr>
     <tr><td>📅 Calendrier</td><td>agenda, stages, compétitions</td><td>le mois en grille, chaque fiche au jour de son premier champ date ; « + » dans un jour crée une fiche à cette date ; sur téléphone, la liste des jours</td></tr>
     <tr><td>🪪 Cartes</td><td>contacts, parents, moniteurs</td><td>une carte par fiche, avec « Écrire » (e-mail), « Appeler » et « WhatsApp » (ouvre <em>votre</em> WhatsApp, conversation prête)</td></tr>
     <tr><td>☰ Liste</td><td>tout le reste</td><td>la liste avec recherche, fabriquée sur le serveur (marche sans JavaScript)</td></tr>
@@ -648,6 +648,11 @@ des onglets permettent de passer aux autres. Toutes montrent les mêmes fiches.<
   restent légères. Ils lisent les fiches en JSON à <code>/studio/apps/{n}/donnees</code> et enregistrent chaque case à
   <code>/studio/apps/{n}/cases</code> (<code>StudioVuesController</code>, <code>GrilleService</code>), avec le jeton CSRF.
   Les droits sont les mêmes que partout : consulter seulement, et la grille est en lecture seule.
+</p>
+<p>
+  Pendant qu'une case part au serveur, la grille attend (clavier et clics) : rien de ce qu'on tape n'est perdu, et un
+  double appui sur « + » ne crée pas deux fiches. Une valeur refusée reste en rouge et revient telle quelle quand on
+  rouvre la case. Si la session a expiré, la vue le dit (« rechargez la page ») au lieu de rester sur « Chargement… ».
 </p>
 
 <h3>Comment les fiches sont rangées</h3>

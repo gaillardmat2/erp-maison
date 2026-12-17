@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -73,7 +75,10 @@ public class GestionErreurs {
      * @param flash   pour le message, si l'on renvoie vers la page precedente
      * @return la page precedente avec la fenetre d'erreur, ou la page d'erreur
      */
-    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    // Les deux dernieres : un envoi JSON illisible, ou d'une forme inattendue
+    // (Content-Type), vers les vues du Studio. C'est aussi une 400, pas une panne.
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class,
+            HttpMessageNotReadableException.class, HttpMediaTypeNotSupportedException.class})
     public ModelAndView demandeMalFormee(HttpServletRequest requete, RedirectAttributes flash) {
         return repondre("Demande incomplète", "Un renseignement manque ou n'a pas la bonne forme. Réessayez depuis l'écran.",
                 HttpStatus.BAD_REQUEST, requete, flash);

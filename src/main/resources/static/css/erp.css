@@ -428,6 +428,9 @@ textarea.grille-saisie { position: absolute; width: 320px; min-height: 120px; z-
 .calendrier-liste { list-style: none; padding: 0; margin: 0; display: none; }
 .calendrier-liste li { padding: 10px; border-radius: 10px; background: var(--surface-douce); margin-bottom: 8px; display: grid; gap: 6px; }
 .calendrier-liste h3 { margin: 0; font-size: 15px; text-transform: capitalize; }
+/* Dans la liste (telephone), le « + » du jour est toujours visible et assez grand pour le doigt. */
+.calendrier-liste-jour { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calendrier-liste .calendrier-ajout { opacity: 1; width: 36px; height: 36px; line-height: 34px; font-size: 20px; background: var(--accent-doux); }
 /* Sur un telephone, la grille du mois serait illisible : on montre la liste des jours. */
 @media (max-width: 640px) {
     .calendrier-grille { display: none; }

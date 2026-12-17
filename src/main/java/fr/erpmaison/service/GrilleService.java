@@ -151,7 +151,9 @@ public class GrilleService {
             valeurs.put(StudioService.cle(champ), propre);
         }
         String enJson = studio.ecrire(valeurs);
-        if (enJson.length() > 20000) {
+        // A savoir : si deux personnes changent deux cases de la meme fiche au meme
+        // instant, la derniere arrivee l'emporte (pas de verrou sur la fiche).
+        if (enJson.length() > StudioService.TAILLE_MAXIMALE_FICHE) {
             throw new ErreurMetier("Cette fiche est trop longue : raccourcissez les textes.");
         }
         fiche.modifier(enJson, moi.getUtilisateur().getEmail());

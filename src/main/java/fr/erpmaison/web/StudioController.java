@@ -398,6 +398,7 @@ public class StudioController {
         model.addAttribute("vue", affichee);
         model.addAttribute("vues", possibles);
         model.addAttribute("peutModifier", acces.niveau(moi, app).peutModifier());
+        model.addAttribute("aDesChamps", !studio.champsDe(app).isEmpty());
         if (affichee == VueApp.LISTE) {
             model.addAttribute("liste", studio.liste(moi, app, recherche));
             model.addAttribute("recherche", recherche == null ? "" : recherche);

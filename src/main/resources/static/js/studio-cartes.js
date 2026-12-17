@@ -70,7 +70,11 @@ function teinte(texte) {
  * @returns {HTMLElement} la carte
  */
 function carte(ligne) {
-  const [premiere, ...autres] = etat.colonnes;
+  // Le titre : le premier champ qui n'est ni un e-mail, ni un telephone, ni cache
+  // (ceux-la restent dans le detail, avec leurs boutons Ecrire / Appeler / WhatsApp).
+  const premiere = etat.colonnes.find(c => !c.cache && c.type !== 'EMAIL' && c.type !== 'TELEPHONE')
+    ?? etat.colonnes[0];
+  const autres = etat.colonnes.filter(c => c !== premiere);
   const titre = ligne.cases[premiere.cle]?.texte || 'Fiche';
   const article = element('article', 'carte-fiche');
 
@@ -88,6 +92,7 @@ function carte(ligne) {
     const contenu = ligne.cases[colonne.cle];
     if (!contenu?.texte || colonne.cache) continue;
     details.append(element('dt', '', colonne.nom), element('dd', '', contenu.texte));
+    // Adresses sures : debut fixe (mailto:, tel:, https://wa.me/), et seulement des chiffres pour le telephone.
     if (colonne.type === 'EMAIL') actions.append(action('✉ Écrire', `mailto:${contenu.valeur}`, 'action-email'));
     if (colonne.type === 'TELEPHONE') {
       actions.append(action('☎ Appeler', `tel:${contenu.valeur.replace(/[^+0-9]/g, '')}`, 'action-appel'));

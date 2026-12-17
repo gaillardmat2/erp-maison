@@ -4,8 +4,8 @@
   bibliotheque : rien a telecharger en plus, la page reste legere.
 
   Comment s'en servir :
-    - cliquer une case la selectionne ; double-clic, Entree ou une lettre tapee
-      l'ouvre en modification ;
+    - cliquer une case la selectionne ; un second appui (ou double-clic, Entree,
+      ou une lettre tapee) l'ouvre en modification ;
     - Entree enregistre et descend ; Tab enregistre et va a droite
       (Maj+Tab : a gauche) ; Echap annule ; les fleches se deplacent ;
     - Suppr efface la case selectionnee ;
@@ -29,9 +29,12 @@ const etat = {
   lignes: [],
   peutModifier: false,
   selection: { ligne: 0, colonne: 0 },
-  edition: null,          // { td, champ, annuler } pendant une modification
+  edition: null,          // { td, colonne, saisie, ligne } pendant une modification
   nouvelle: {},           // les valeurs tapees dans la ligne « + »
   erreurs: new Map(),     // "ligne:cle" -> message
+  refusees: new Map(),    // "ligne:cle" -> valeur refusee par le serveur, reproposee a la reouverture
+  occupe: false,          // true pendant un envoi au serveur : clavier et clics attendent
+  dejaAffichee: false,    // false au premier dessin : on ne fait pas defiler la page
   recherche: ''
 };
 
@@ -133,12 +136,21 @@ function dessinerLigne(ligne, index) {
       td.classList.add('grille-erreur');
       td.title = erreur;
     }
-    td.addEventListener('click', () => {
+    td.addEventListener('click', async () => {
       // Un clic dans la case en cours de modification (dans son champ de saisie) ne la ferme pas.
-      if (etat.edition && etat.edition.td === td) return;
-      choisir(index, c);
+      if (etat.occupe || (etat.edition && etat.edition.td === td)) return;
+      // Un appui sur la case deja selectionnee l'ouvre (pratique au doigt : pas de double appui).
+      const dejaChoisie = !etat.edition && etat.selection.ligne === index && etat.selection.colonne === c;
+      if (dejaChoisie) ouvrir();
+      else await choisir(index, c);
     });
-    td.addEventListener('dblclick', () => ouvrir());
+    td.addEventListener('dblclick', async () => {
+      // Deja ouverte par le second clic (voir ci-dessus) : rien a faire.
+      if (etat.occupe || (etat.edition && etat.edition.td === td)) return;
+      // On attend la fin de choisir() (qui enregistre la case precedente) avant d'ouvrir celle-ci.
+      await choisir(index, c);
+      ouvrir();
+    });
     tr.appendChild(td);
   });
   return tr;
@@ -215,8 +227,10 @@ function marquerSelection() {
   const td = caseSelectionnee();
   if (td) {
     td.classList.add('grille-selection');
-    td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Au premier dessin, on ne fait pas sauter la page jusqu'a la grille.
+    if (etat.dejaAffichee) td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
+  etat.dejaAffichee = true;
 }
 
 /** @returns {?HTMLTableCellElement} la case selectionnee */
@@ -232,11 +246,14 @@ function caseSelectionnee() {
  * @param {string} [premiereLettre] la lettre tapee pour l'ouvrir (elle remplace le contenu)
  */
 function ouvrir(premiereLettre) {
-  if (!etat.peutModifier || etat.edition) return;
+  if (!etat.peutModifier || etat.edition || etat.occupe) return;
   const td = caseSelectionnee();
   const colonne = etat.colonnes[etat.selection.colonne];
   if (!td || colonne.cache) return;
-  const actuelle = valeurDe(etat.selection.ligne, colonne);
+  const index = etat.selection.ligne;
+  // Une valeur refusee juste avant (case en rouge) est reproposee, pour la corriger.
+  const refusee = etat.refusees.get(cleErreur(index, colonne));
+  const actuelle = refusee ?? valeurDe(index, colonne);
 
   if (colonne.type === 'OUI_NON') {
     // Une case oui/non se coche d'un coup, sans champ de saisie.
@@ -261,8 +278,14 @@ function ouvrir(premiereLettre) {
     saisie.value = premiereLettre ?? (colonne.type === 'NOMBRE' ? actuelle.replace('.', ',') : actuelle);
   }
   if (saisie.tagName === 'SELECT') {
-    // Une liste se valide des qu'on choisit (pratique au doigt, sur telephone).
+    // Une liste se valide des qu'on choisit a la souris ou au doigt. Au clavier, les
+    // fleches parcourent la liste (sous Windows elles declenchent aussi « change ») :
+    // c'est alors Entree ou Tab qui valide.
+    let auClavier = false;
+    saisie.addEventListener('keydown', (e) => { auClavier = e.key.startsWith('Arrow') || e.key.length === 1; });
+    saisie.addEventListener('pointerdown', () => { auClavier = false; });
     saisie.addEventListener('change', async () => {
+      if (auClavier) return;
       if (etat.edition) await valider();
       racine.focus();
     });
@@ -271,7 +294,7 @@ function ouvrir(premiereLettre) {
   saisie.setAttribute('aria-label', colonne.nom);
   td.replaceChildren(saisie);
   td.classList.add('grille-en-cours');
-  etat.edition = { td, colonne, saisie };
+  etat.edition = { td, colonne, saisie, ligne: index };
   saisie.focus();
   if (saisie.setSelectionRange && premiereLettre === undefined && saisie.type === 'text') saisie.select();
 }
@@ -289,9 +312,20 @@ function valeurDe(index, colonne) {
 
 /** Termine la modification en cours et enregistre la valeur tapee. */
 async function valider() {
-  const { colonne, saisie } = etat.edition;
+  const { colonne, saisie, ligne } = etat.edition;
   etat.edition = null;
-  await enregistrer(colonne, saisie.value);
+  await enregistrer(colonne, saisie.value, ligne);
+}
+
+/**
+ * La cle d'une case pour les erreurs et les valeurs refusees.
+ * @param {number} index   la ligne affichee
+ * @param {object} colonne la colonne
+ * @returns {string} « id-de-la-fiche:cle-du-champ » (« null:… » pour la ligne « + »)
+ */
+function cleErreur(index, colonne) {
+  const id = estNouvelle(index) ? null : lignesVisibles()[index]?.id;
+  return `${id}:${colonne.cle}`;
 }
 
 /** Abandonne la modification en cours (Echap) : la case reprend sa valeur. */
@@ -301,32 +335,43 @@ function annuler() {
 }
 
 /**
- * Enregistre une valeur dans la case selectionnee. Sur la ligne « + », elle
- * est seulement gardee : la fiche sera creee en quittant la ligne.
+ * Enregistre une valeur dans une case. Sur la ligne « + », elle est seulement
+ * gardee : la fiche sera creee en quittant la ligne. Pendant l'envoi, la grille
+ * est « occupee » : le clavier et les clics attendent, pour ne rien perdre.
  * @param {object} colonne la colonne
  * @param {string} valeur  la valeur tapee
+ * @param {number} [index] la ligne (par defaut, celle de la case selectionnee)
  */
-async function enregistrer(colonne, valeur) {
-  const index = etat.selection.ligne;
+async function enregistrer(colonne, valeur, index = etat.selection.ligne) {
   if (estNouvelle(index)) {
     etat.nouvelle[colonne.cle] = valeur;
     dessiner();
     return;
   }
   const ligne = lignesVisibles()[index];
-  if ((ligne.cases[colonne.cle]?.valeur ?? '') === valeur) {
+  if (!ligne) return;
+  // Un nombre s'affiche « 12,5 » mais s'enregistre « 12.5 » : on compare les deux sous la meme forme.
+  const comparable = colonne.type === 'NOMBRE' ? valeur.replace(',', '.') : valeur;
+  if ((ligne.cases[colonne.cle]?.valeur ?? '') === comparable && !etat.refusees.has(cleErreur(index, colonne))) {
     dessiner();
     return;
   }
   const cle = `${ligne.id}:${colonne.cle}`;
-  const reponse = await appeler('cases', { ficheId: ligne.id, champId: colonne.id, valeur });
-  if (reponse.ok) {
-    etat.erreurs.delete(cle);
-    remplacer(reponse.donnees);
-    dire('Enregistré.');
-  } else {
-    etat.erreurs.set(cle, reponse.donnees?.message ?? 'Valeur refusée.');
-    dire(`${colonne.nom} : ${reponse.donnees?.message ?? 'valeur refusée.'}`, true);
+  etat.occupe = true;
+  try {
+    const reponse = await appeler('cases', { ficheId: ligne.id, champId: colonne.id, valeur });
+    if (reponse.ok) {
+      etat.erreurs.delete(cle);
+      etat.refusees.delete(cle);
+      remplacer(reponse.donnees);
+      dire('Enregistré.');
+    } else {
+      etat.erreurs.set(cle, reponse.donnees?.message ?? 'Valeur refusée.');
+      etat.refusees.set(cle, valeur);
+      dire(`${colonne.nom} : ${reponse.donnees?.message ?? 'valeur refusée.'}`, true);
+    }
+  } finally {
+    etat.occupe = false;
   }
   dessiner();
 }
@@ -340,11 +385,20 @@ function remplacer(nouvelle) {
   if (place >= 0) etat.lignes[place] = nouvelle;
 }
 
-/** Cree la fiche de la ligne « + », si quelque chose y a ete tape. */
+/**
+ * Cree la fiche de la ligne « + », si quelque chose y a ete tape. Une seule
+ * creation a la fois (etat.occupe) : un double appui ne cree pas deux fiches.
+ */
 async function creer() {
   const valeurs = Object.fromEntries(Object.entries(etat.nouvelle).filter(([, v]) => v !== '' && v !== 'false'));
-  if (!Object.keys(valeurs).length) return;
-  const reponse = await appeler('lignes', etat.nouvelle);
+  if (!Object.keys(valeurs).length || etat.occupe) return;
+  etat.occupe = true;
+  let reponse;
+  try {
+    reponse = await appeler('lignes', etat.nouvelle);
+  } finally {
+    etat.occupe = false;
+  }
   if (reponse.ok) {
     etat.lignes.push(reponse.donnees);
     etat.nouvelle = {};
@@ -380,6 +434,13 @@ async function supprimer(ligne) {
 racine.addEventListener('keydown', async (evenement) => {
   const { key, shiftKey } = evenement;
   const { ligne, colonne } = etat.selection;
+  // Sur un bouton de la grille (« × », « + »), Entree et Espace gardent leur role : cliquer.
+  if (evenement.target.tagName === 'BUTTON') return;
+  // Pendant un envoi au serveur, on attend (sinon la saisie serait perdue au redessin).
+  if (etat.occupe) {
+    if (key !== 'Tab') evenement.preventDefault();
+    return;
+  }
 
   if (etat.edition) {
     const multiligne = etat.edition.saisie.tagName === 'TEXTAREA';
@@ -388,9 +449,17 @@ racine.addEventListener('keydown', async (evenement) => {
       evenement.preventDefault();
       await valider();
       if (estNouvelle(ligne)) {
-        // Sur la ligne « + », Entree avance vers la droite ; apres la derniere case, la fiche est creee.
-        if (colonne === etat.colonnes.length - 1) await creer();
-        else await choisir(ligne, colonne + 1);
+        // Sur la ligne « + », Entree avance vers la droite ; apres la derniere case, la fiche
+        // est creee et on repart au debut de la nouvelle ligne « + ».
+        if (colonne === etat.colonnes.length - 1) {
+          await creer();
+          if (!Object.keys(etat.nouvelle).length) {
+            etat.selection = { ligne: lignesVisibles().length, colonne: 0 };
+            marquerSelection();
+          }
+        } else {
+          await choisir(ligne, colonne + 1);
+        }
       } else {
         await choisir(ligne + 1, colonne);
       }
@@ -409,6 +478,9 @@ racine.addEventListener('keydown', async (evenement) => {
     evenement.preventDefault();
     await choisir(ligne + deplacements[key][0], colonne + deplacements[key][1]);
   } else if (key === 'Tab') {
+    // Au bord de la grille, Tab sort vers le reste de la page (on n'enferme pas le clavier).
+    const auBord = shiftKey ? colonne === 0 : colonne === etat.colonnes.length - 1;
+    if (auBord) return;
     evenement.preventDefault();
     await choisir(ligne, colonne + (shiftKey ? -1 : 1));
   } else if (key === 'Enter' || key === 'F2' || key === ' ') {
