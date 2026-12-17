@@ -82,7 +82,8 @@ public class GestionErreurs {
      * dans la barre d'adresse (GET). Comme ailleurs, on renvoie vers la page
      * precedente si on la connait ; sinon, page d'erreur avec le code 405.
      * Pas d'alerte dans les journaux. L'en-tete « Allow », exige par la norme
-     * HTTP pour une 405, liste les methodes acceptees (ici « POST »).
+     * HTTP pour une 405, liste les methodes acceptees (ici « POST ») ; il est
+     * aussi pose en cas de redirection, ou il ne gene pas.
      *
      * @param erreur  l'erreur, qui connait les methodes acceptees
      * @param requete la requete fautive

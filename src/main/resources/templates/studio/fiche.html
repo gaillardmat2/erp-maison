@@ -5,6 +5,8 @@
   liste...). En cas d'erreur, le formulaire revient avec ce qui a ete tape et
   un message sous chaque champ fautif. Le nom de chaque champ envoye est
   « c » suivi du numero du champ (c12).
+  « lectureSeule » : la personne peut seulement consulter ; les champs sont
+  alors grises (fieldset disabled) et les boutons d'action caches.
 -->
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/page :: tete(${app.nom})}"></head>
@@ -19,6 +21,9 @@
     <section class="carte">
         <form method="post" class="formulaire"
               th:action="${ficheId == null} ? @{/studio/apps/{id}/fiches(id=${app.id})} : @{/studio/apps/{id}/fiches/{f}(id=${app.id}, f=${ficheId})}">
+            <!-- Un fieldset « disabled » grise d'un coup tous les champs qu'il contient. -->
+            <fieldset class="groupe-champs" th:disabled="${lectureSeule}">
+            <legend class="invisible">Champs de la fiche</legend>
             <div class="champ" th:each="cs : ${champs}" th:with="nom='c' + ${cs.champ.id}, type=${cs.champ.type.name()}">
                 <th:block th:if="${type != 'OUI_NON'}">
                     <label th:for="${nom}">
@@ -57,15 +62,20 @@
 
                 <span class="erreur-champ" th:if="${cs.erreur != null}" th:text="${cs.erreur}">Erreur</span>
             </div>
+            </fieldset>
 
-            <div class="boutons">
+            <div class="boutons" th:unless="${lectureSeule}">
                 <button type="submit" class="bouton bouton-principal">Enregistrer</button>
                 <a class="bouton" th:href="@{/studio/apps/{id}(id=${app.id})}">Annuler</a>
             </div>
         </form>
     </section>
 
-    <form th:if="${ficheId != null}" method="post"
+    <p th:if="${lectureSeule}">
+        <a class="bouton" th:href="@{/studio/apps/{id}(id=${app.id})}">← Retour à la liste</a>
+    </p>
+
+    <form th:if="${ficheId != null and !lectureSeule}" method="post"
           th:action="@{/studio/apps/{id}/fiches/{f}/suppression(id=${app.id}, f=${ficheId})}"
           data-confirmer="Supprimer cette fiche ? C'est définitif.">
         <button type="submit" class="bouton bouton-danger">Supprimer la fiche</button>

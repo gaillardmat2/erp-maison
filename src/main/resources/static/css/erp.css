@@ -163,6 +163,11 @@ code { font-family: ui-monospace, Consolas, monospace; }
 }
 .tuile-nom { font-weight: 700; font-size: 16px; }
 .tuile-texte { font-size: 13px; color: rgba(255, 255, 255, 0.92); line-height: 1.35; }
+/* Une petite mention sur une tuile (« Consultation », « Cachée aux membres »). */
+.tuile-etiquette {
+    align-self: flex-start; margin-top: auto; padding: 2px 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24); font-size: 12px; font-weight: 700;
+}
 .tuile-vide {
     background: var(--surface); color: var(--accent);
     border: 2px dashed var(--bordure-forte);
@@ -191,6 +196,10 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 /* L'attribut hidden doit gagner sur « display: flex » des champs (erp.js, data-montrer-si). */
 [hidden] { display: none !important; }
 .erreur-champ { color: var(--danger); font-size: 14px; }
+/* Un groupe de champs sans cadre (Studio : la fiche, grisee d'un coup en lecture seule). */
+.groupe-champs { display: flex; flex-direction: column; gap: 14px; border: 0; padding: 0; margin: 0; min-width: 0; }
+/* Un champ grise reste lisible : on l'eclaircit a peine, sans baisser le contraste du texte. */
+input:disabled, select:disabled, textarea:disabled { background: var(--surface-douce); color: var(--texte); opacity: 1; }
 /* Une case a cocher avec son texte sur la meme ligne (Studio : champ oui/non). */
 .case { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .case input { width: 22px; height: 22px; accent-color: var(--accent); }
@@ -260,6 +269,7 @@ td .etiquette-attente { margin-top: 4px; }
 /* Studio : la barre de recherche et ses boutons, sur une ligne quand il y a la place. */
 .barre { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 .barre input[type=search] { flex: 1 1 220px; width: auto; }
+.barre select { flex: 0 1 320px; width: auto; }
 
 .liste-apps { list-style: none; margin: 0; padding: 0; }
 .liste-apps li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--bordure); }

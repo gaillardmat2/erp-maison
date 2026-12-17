@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Le Studio : creer des apps a l'ecran (etape 5).
@@ -239,6 +240,8 @@ public class StudioService {
      */
     @Transactional
     public void supprimerApp(Membre admin, Long id) {
+        // Ses acces particuliers (studio_acces) disparaissent avec elle :
+        // la base les efface d'elle-meme (« on delete cascade », migration V5).
         StudioApp app = app(admin, id);
         for (StudioChamp lien : champs.findByAppLiee(app.getId())) {
             lien.delier();
@@ -361,11 +364,14 @@ public class StudioService {
      *
      * @param app        l'app (deja verifiee pour l'organisation)
      * @param recherche  le texte cherche dans les colonnes affichees (vide : tout)
+     * @param appsVisibles les numeros des apps que la personne peut voir : une
+     *                   case « lien » vers une autre app n'est cliquable que
+     *                   si cette app en fait partie (sinon, seulement son titre)
      * @return la liste prete a afficher, triee sur le premier champ (nombres et
      *         dates dans leur ordre naturel, textes par ordre alphabetique)
      */
     @Transactional(readOnly = true)
-    public Liste liste(StudioApp app, String recherche) {
+    public Liste liste(StudioApp app, String recherche, Set<Long> appsVisibles) {
         List<StudioChamp> tous = champs.findByAppOrderByOrdreAscIdAsc(app);
         List<StudioChamp> colonnes = tous.subList(0, Math.min(COLONNES_DANS_LA_LISTE, tous.size()));
         Map<Long, Map<String, String>> titresLies = titresDesFichesLiees(app.getOrganisation(), colonnes);
@@ -380,7 +386,12 @@ public class StudioService {
             Map<String, String> valeurs = lire(fiche);
             List<Cellule> cellules = new ArrayList<>();
             for (StudioChamp champ : colonnes) {
-                cellules.add(cellule(champ, valeurs.get(cle(champ)), titresLies.get(champ.getId())));
+                Cellule cellule = cellule(champ, valeurs.get(cle(champ)), titresLies.get(champ.getId()));
+                if (cellule.lien() != null && champ.getType() == TypeChamp.LIEN
+                        && !appsVisibles.contains(champ.getAppLiee())) {
+                    cellule = new Cellule(cellule.texte(), null); // app liee cachee : pas de lien
+                }
+                cellules.add(cellule);
             }
             if (cherche.isEmpty() || contient(cellules, cherche)) {
                 lignes.add(new Ligne(fiche.getId(), cellules));
@@ -602,7 +613,8 @@ public class StudioService {
         } catch (NumberFormatException pasUnNombre) {
             throw new ErreurMetier("Ce n'est pas un nombre (exemple : 12,5).");
         } catch (ArithmeticException horsLimites) {
-            // « 100e2147483647 » : l'exposant deborde des limites de Java.
+            // « 100e2147483647 » : en retirant ses zeros, l'echelle du nombre
+            // deborde des limites de Java.
             throw new ErreurMetier("Nombre trop grand (30 chiffres avant la virgule au plus).");
         }
         // scale() = nombre de chiffres apres la virgule (negatif pour un

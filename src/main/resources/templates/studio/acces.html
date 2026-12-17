@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!--
+  « Qui a accès » a une app du Studio (StudioAccesController.page), pour les
+  proprietaires et administrateurs.
+    1. Le reglage general : ce que peuvent faire TOUS les simples membres
+       (ne pas voir l'app, consulter ses fiches, ou les modifier).
+    2. Les personnes choisies : un simple membre peut recevoir plus que le
+       reglage general (jamais moins). Chaque liste s'envoie des qu'on la
+       change (data-envoi-auto, dans erp.js) ; sans JavaScript, un bouton
+       « Changer » apparait.
+  Variables : app, niveaux (les 3 niveaux), niveauxParticuliers (VOIR et
+  MODIFIER), lignes (AccesStudioService.LigneAcces : membre, particulier, effectif).
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Accès à ' + ${app.nom})}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <a th:href="@{/studio/apps/{id}(id=${app.id})}" class="retour" th:text="'← ' + ${app.nom}">← Cotisations</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1 th:text="'Qui a accès à ' + ${app.nom}">Qui a accès à Cotisations</h1>
+    <p class="sous-titre">Les propriétaires et administrateurs ont toujours accès à tout.</p>
+
+    <section class="carte">
+        <h2>Tous les membres</h2>
+        <form th:action="@{/studio/apps/{id}/acces(id=${app.id})}" method="post" class="barre">
+            <label for="niveau-general" class="invisible">Ce que peuvent faire tous les membres</label>
+            <select id="niveau-general" name="niveau">
+                <option th:each="n : ${niveaux}" th:value="${n.name()}" th:text="${n.libelle}"
+                        th:selected="${n == app.accesMembres}">Consulte et modifie les fiches</option>
+            </select>
+            <button type="submit" class="bouton bouton-principal">Enregistrer</button>
+        </form>
+        <p class="aide">
+            « Ne voit pas l'app » la cache complètement : elle n'apparaît pas dans leur Studio.
+            Pour l'ouvrir à quelques personnes seulement, choisissez-les ci-dessous.
+        </p>
+    </section>
+
+    <section class="carte">
+        <h2>Personnes choisies</h2>
+        <p class="aide">Donnez à une personne plus que le réglage général : par exemple le trésorier, seul à modifier les cotisations.</p>
+        <p th:if="${lignes.isEmpty()}" class="vide">L'organisation n'a pas encore de simple membre.</p>
+        <div class="tableau-defilant" th:unless="${lignes.isEmpty()}">
+            <table class="tableau-adaptatif">
+                <thead>
+                <tr><th scope="col">Membre</th><th scope="col">Accès particulier</th><th scope="col">Au final</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="l : ${lignes}">
+                    <td>
+                        <span th:text="${l.membre.utilisateur.nom}">Lina</span><br>
+                        <span class="aide" th:text="${l.membre.utilisateur.email}">lina@club.be</span>
+                    </td>
+                    <td data-titre="Accès particulier">
+                        <form th:action="@{/studio/apps/{id}/acces/{m}(id=${app.id}, m=${l.membre.id})}" method="post" class="en-ligne">
+                            <label th:for="'acces-' + ${l.membre.id}" class="invisible">Accès particulier</label>
+                            <select th:id="'acces-' + ${l.membre.id}" name="niveau" data-envoi-auto>
+                                <option value="" th:selected="${l.particulier == null}">Réglage général</option>
+                                <option th:each="n : ${niveauxParticuliers}" th:value="${n.name()}" th:text="${n.libelle}"
+                                        th:selected="${n == l.particulier}">Consulte les fiches</option>
+                            </select>
+                            <noscript><button type="submit" class="bouton">Changer</button></noscript>
+                        </form>
+                    </td>
+                    <td data-titre="Au final">
+                        <span class="etiquette"
+                              th:classappend="${l.effectif.name() == 'MODIFIER'} ? 'etiquette-ok' : (${l.effectif.name() == 'AUCUN'} ? 'etiquette-attente' : '')"
+                              th:text="${l.effectif.libelle}">Consulte les fiches</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

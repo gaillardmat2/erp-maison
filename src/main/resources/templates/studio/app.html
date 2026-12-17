@@ -2,6 +2,8 @@
 <!--
   Les fiches d'une app du Studio (StudioController.app) : recherche, tableau
   (les premiers champs en colonnes), et les actions. Chaque ligne ouvre sa fiche.
+  « peutModifier » : false si la personne peut seulement consulter ; le bouton
+  d'ajout de fiche est alors cache (le serveur refuserait de toute facon).
 -->
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/page :: tete(${app.nom})}"></head>
@@ -13,10 +15,13 @@
 
     <div class="titre-avec-action">
         <h1 th:text="${app.nom}">Matériel</h1>
-        <a th:if="${!liste.colonnes.isEmpty()}" class="bouton bouton-principal"
+        <a th:if="${!liste.colonnes.isEmpty() and peutModifier}" class="bouton bouton-principal"
            th:href="@{/studio/apps/{id}/fiches/nouvelle(id=${app.id})}">+ Nouvelle fiche</a>
     </div>
     <p class="sous-titre" th:if="${app.description != null}" th:text="${app.description}">Description</p>
+    <p class="message message-info" th:unless="${peutModifier}">
+        Vous pouvez consulter les fiches de cette app, mais pas les modifier.
+    </p>
 
     <!-- Une app sans champ ne peut pas avoir de fiche : on explique quoi faire. -->
     <section class="carte" th:if="${liste.colonnes.isEmpty()}">
@@ -53,7 +58,8 @@
                         <span th:unless="${cellule.lien != null}" th:text="${cellule.texte}">Ballon</span>
                     </td>
                     <td class="actions">
-                        <a class="bouton" th:href="@{/studio/apps/{id}/fiches/{f}(id=${app.id}, f=${ligne.id})}">Ouvrir</a>
+                        <a class="bouton" th:href="@{/studio/apps/{id}/fiches/{f}(id=${app.id}, f=${ligne.id})}"
+                           th:text="${peutModifier} ? 'Ouvrir' : 'Voir'">Ouvrir</a>
                     </td>
                 </tr>
                 </tbody>
@@ -65,6 +71,7 @@
         <h2>Administration de l'app</h2>
         <div class="boutons">
             <a class="bouton" th:href="@{/studio/apps/{id}/champs(id=${app.id})}">Modifier les champs</a>
+            <a class="bouton" th:href="@{/studio/apps/{id}/acces(id=${app.id})}">Qui a accès</a>
             <form th:action="@{/studio/apps/{id}/suppression(id=${app.id})}" method="post"
                   th:attr="data-confirmer='Supprimer l\'app ' + ${app.nom} + ' et TOUTES ses fiches ? C\'est définitif.'">
                 <button type="submit" class="bouton bouton-danger">Supprimer l'app</button>

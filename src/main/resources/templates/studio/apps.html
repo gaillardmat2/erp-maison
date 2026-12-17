@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <!--
   Le Studio (StudioController.apps) : les apps creees a l'ecran par
-  l'organisation, et, pour les proprietaires et administrateurs, le formulaire
-  pour en creer une.
+  l'organisation que la personne peut voir, et, pour les proprietaires et
+  administrateurs, le formulaire pour en creer une. Une petite etiquette sur
+  la tuile signale une app en consultation seule, ou (pour les administrateurs)
+  une app reservee. « niveaux » : numero d'app → NiveauAcces de la personne.
 -->
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/page :: tete('Studio')}"></head>
@@ -23,11 +25,14 @@
                 <span class="tuile-initiale" aria-hidden="true" th:text="${#strings.substring(app.nom, 0, 1)}">M</span>
                 <span class="tuile-nom" th:text="${app.nom}">Matériel</span>
                 <span class="tuile-texte" th:if="${app.description != null}" th:text="${app.description}">Description</span>
+                <span class="tuile-etiquette" th:if="${niveaux[app.id].name() == 'VOIR'}">Consultation</span>
+                <span class="tuile-etiquette" th:if="${moi.peutAdministrer() and app.accesMembres.name() == 'AUCUN'}">Cachée aux membres</span>
+                <span class="tuile-etiquette" th:if="${moi.peutAdministrer() and app.accesMembres.name() == 'VOIR'}">Membres : consultation</span>
             </a>
         </div>
         <p th:if="${apps.isEmpty()}" class="vide">
             Aucune app pour l'instant.
-            <span th:unless="${moi.peutAdministrer()}">Un administrateur de l'organisation peut en créer.</span>
+            <span th:unless="${moi.peutAdministrer()}">Un administrateur de l'organisation peut en créer, ou vous ouvrir celles qui existent.</span>
         </p>
     </section>
 

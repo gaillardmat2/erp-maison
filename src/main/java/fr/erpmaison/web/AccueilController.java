@@ -4,7 +4,7 @@ import fr.erpmaison.domaine.Membre;
 import fr.erpmaison.securite.CompteConnecte;
 import fr.erpmaison.securite.Droits;
 import fr.erpmaison.service.AppService;
-import fr.erpmaison.service.StudioService;
+import fr.erpmaison.service.AccesStudioService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -23,19 +24,19 @@ public class AccueilController {
 
     private final Droits droits;
     private final AppService apps;
-    private final StudioService studio;
+    private final AccesStudioService acces;
 
     /**
      * Constructeur appele par Spring, qui fournit lui-meme ses outils.
      *
      * @param droits pour retrouver la personne connectee et son organisation
      * @param apps   pour lire les apps du lanceur
-     * @param studio pour lire les apps creees avec le Studio
+     * @param acces  pour lire les apps du Studio que la personne peut voir
      */
-    public AccueilController(Droits droits, AppService apps, StudioService studio) {
+    public AccueilController(Droits droits, AppService apps, AccesStudioService acces) {
         this.droits = droits;
         this.apps = apps;
-        this.studio = studio;
+        this.acces = acces;
     }
 
     /**
@@ -55,7 +56,8 @@ public class AccueilController {
         droits.utilisateur(compte);
         Membre moi = droits.membreCourantOuRien(compte);
         model.addAttribute("apps", moi == null ? List.of() : apps.appsDe(moi.getOrganisation()));
-        model.addAttribute("appsStudio", moi == null ? List.of() : studio.appsDe(moi.getOrganisation()));
+        // Seulement les apps du Studio que cette personne a le droit de voir.
+        model.addAttribute("appsStudio", moi == null ? List.of() : new ArrayList<>(acces.visibles(moi).keySet()));
         return "accueil";
     }
 

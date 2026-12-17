@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -94,7 +96,7 @@ class StudioTest {
         studio.enregistrer(simpleMembre, materiel, null, saisie(
                 nom, "Ballon", etat, "Usé", email, "Coach@Club.be", achat, "2026-12-16"));
 
-        StudioService.Liste liste = studio.liste(materiel, "");
+        StudioService.Liste liste = liste(materiel, "");
         assertThat(liste.total()).isEqualTo(1);
         assertThat(liste.lignes().get(0).cellules()).extracting(StudioService.Cellule::texte)
                 .containsExactly("Ballon", "Usé", "coach@club.be", "16/12/2026");
@@ -113,7 +115,7 @@ class StudioTest {
                                 "Choisissez une valeur de la liste.",
                                 "Adresse e-mail invalide (exemple : lina@club.be).",
                                 "Date invalide."));
-        assertThat(studio.liste(materiel, "").total()).isZero();
+        assertThat(liste(materiel, "").total()).isZero();
     }
 
     /** Un champ « lien » n'accepte qu'une fiche de l'app liee, et affiche son titre. */
@@ -126,10 +128,10 @@ class StudioTest {
         List<StudioChamp> champsPret = champs.findByAppOrderByOrdreAscIdAsc(prets);
 
         studio.enregistrer(simpleMembre, prets, null, saisie(champsPret.get(0), ballon.toString()));
-        StudioService.Cellule objet = studio.liste(prets, "").lignes().get(0).cellules().get(0);
+        StudioService.Cellule objet = liste(prets, "").lignes().get(0).cellules().get(0);
         assertThat(objet.texte()).isEqualTo("Ballon");
         assertThat(objet.lien()).isEqualTo("/studio/apps/" + materiel.getId() + "/fiches/" + ballon);
-        assertThat(studio.liste(prets, "").lignes().get(0).cellules().get(1).texte()).isEqualTo("Non");
+        assertThat(liste(prets, "").lignes().get(0).cellules().get(1).texte()).isEqualTo("Non");
 
         assertThatThrownBy(() -> studio.enregistrer(simpleMembre, prets, null, saisie(champsPret.get(0), "999999")))
                 .isInstanceOf(StudioService.SaisieInvalide.class);
@@ -149,19 +151,20 @@ class StudioTest {
         Map<String, String> refus = Map.of(
                 "1234567890123456789012345678901", "Nombre trop long", // 31 caracteres
                 "1e999999999", "Nombre trop grand",
-                "100e2147483647", "Nombre trop grand",                  // l'exposant deborde de Java
+                "100e2147483647", "Nombre trop grand",                  // deborde des limites de Java
                 "1e40", "Nombre trop grand",
                 "0,00000000001", "Nombre trop précis");
+        // La description « %s » nomme l'entree fautive si le test echoue.
         refus.forEach((demesure, message) ->
-                assertThatThrownBy(() -> studio.enregistrer(simpleMembre, scores, null, saisie(points, demesure)))
-                        .isInstanceOf(StudioService.SaisieInvalide.class)
-                        .satisfies(e -> assertThat(((StudioService.SaisieInvalide) e).getChamps().get(0).erreur())
-                                .as(demesure).startsWith(message)));
+                assertThatThrownBy(() -> studio.enregistrer(simpleMembre, scores, null, saisie(points, demesure)),
+                        "%s", demesure)
+                        .isInstanceOfSatisfying(StudioService.SaisieInvalide.class,
+                                e -> assertThat(e.getChamps().get(0).erreur()).as(demesure).startsWith(message)));
         // Un grand nombre rond reste accepte (100000000000 = 1E+11 en interne).
         studio.enregistrer(simpleMembre, scores, null, saisie(points, "100000000000"));
         studio.enregistrer(simpleMembre, scores, null, saisie(points, "10"));
         studio.enregistrer(simpleMembre, scores, null, saisie(points, "9,5"));
-        assertThat(studio.liste(scores, "").lignes()).extracting(l -> l.cellules().get(0).texte())
+        assertThat(liste(scores, "").lignes()).extracting(l -> l.cellules().get(0).texte())
                 .containsExactly("9,5", "10", "100000000000");
     }
 
@@ -192,9 +195,9 @@ class StudioTest {
     void laRechercheFiltreLesFiches() {
         studio.enregistrer(simpleMembre, materiel, null, saisie(nom, "Ballon", etat, "Neuf"));
         studio.enregistrer(simpleMembre, materiel, null, saisie(nom, "Plots", etat, "Usé"));
-        assertThat(studio.liste(materiel, "usé").lignes()).hasSize(1);
-        assertThat(studio.liste(materiel, "BALLON").lignes()).hasSize(1);
-        assertThat(studio.liste(materiel, "").lignes()).hasSize(2);
+        assertThat(liste(materiel, "usé").lignes()).hasSize(1);
+        assertThat(liste(materiel, "BALLON").lignes()).hasSize(1);
+        assertThat(liste(materiel, "").lignes()).hasSize(2);
     }
 
     /**
@@ -238,6 +241,20 @@ class StudioTest {
         organisations.creer("Autre club", "zoe@studio.test", "Zoé", "admin@test.local");
         CompteConnecte zoe = new CompteConnecte(utilisateurs.findByEmail("zoe@studio.test").orElseThrow());
         mvc.perform(get(base).with(user(zoe))).andExpect(status().isNotFound());
+    }
+
+    /**
+     * La liste des fiches d'une app, vue par quelqu'un qui voit toutes les
+     * apps de l'organisation (tous les liens sont cliquables).
+     *
+     * @param app       l'app
+     * @param recherche le texte cherche
+     * @return la liste
+     */
+    private StudioService.Liste liste(StudioApp app, String recherche) {
+        Set<Long> toutes = studio.appsDe(app.getOrganisation()).stream().map(StudioApp::getId)
+                .collect(Collectors.toSet());
+        return studio.liste(app, recherche, toutes);
     }
 
     /**

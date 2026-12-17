@@ -2,10 +2,12 @@ package fr.erpmaison.web;
 
 import fr.erpmaison.domaine.Couleurs;
 import fr.erpmaison.domaine.Membre;
+import fr.erpmaison.domaine.NiveauAcces;
 import fr.erpmaison.domaine.StudioApp;
 import fr.erpmaison.domaine.TypeChamp;
 import fr.erpmaison.securite.CompteConnecte;
 import fr.erpmaison.securite.Droits;
+import fr.erpmaison.service.AccesStudioService;
 import fr.erpmaison.service.StudioService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -17,18 +19,22 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Les pages du Studio (etape 5) : la liste des apps, la liste des fiches d'une
  * app, une fiche, et les champs d'une app.
  *
- * <p>Qui peut quoi : tout membre de l'organisation voit les apps et ajoute,
- * modifie ou supprime des fiches ({@link Droits#membre}) ; creer ou supprimer
- * une app, et definir ses champs, est reserve aux proprietaires et
- * administrateurs ({@link Droits#administrateur}). Les regles elles-memes sont
- * dans {@link StudioService}.</p>
+ * <p>Qui peut quoi : creer ou supprimer une app, et definir ses champs, est
+ * reserve aux proprietaires et administrateurs ({@link Droits#administrateur}).
+ * Voir les fiches d'une app, ou les modifier, depend des reglages de l'app
+ * ({@link AccesStudioService} : {@code pourVoir} et {@code pourModifier}).
+ * Les regles sur les fiches elles-memes sont dans {@link StudioService}.</p>
  */
 @Controller
 @RequestMapping("/studio")
@@ -36,22 +42,26 @@ public class StudioController {
 
     private final Droits droits;
     private final StudioService studio;
+    private final AccesStudioService acces;
 
     /**
      * Constructeur appele par Spring, qui fournit lui-meme ses outils.
      *
      * @param droits pour retrouver le membre connecte et verifier son role
      * @param studio les regles du Studio
+     * @param acces  qui voit et qui modifie chaque app
      */
-    public StudioController(Droits droits, StudioService studio) {
+    public StudioController(Droits droits, StudioService studio, AccesStudioService acces) {
         this.droits = droits;
         this.studio = studio;
+        this.acces = acces;
     }
 
     // ================================================================ apps
 
     /**
-     * La page d'accueil du Studio : les apps de l'organisation, et le
+     * La page d'accueil du Studio : les apps que la personne peut voir (avec
+     * la mention « consultation » quand elle ne peut pas les modifier), et le
      * formulaire de creation pour les administrateurs.
      *
      * @param compte la personne connectee
@@ -61,8 +71,11 @@ public class StudioController {
     @GetMapping
     public String apps(@AuthenticationPrincipal CompteConnecte compte, Model model) {
         Membre moi = droits.membre(compte);
-        List<StudioApp> liste = studio.appsDe(moi.getOrganisation());
-        model.addAttribute("apps", liste);
+        Map<StudioApp, NiveauAcces> visibles = acces.visibles(moi);
+        Map<Long, NiveauAcces> niveaux = new HashMap<>();
+        visibles.forEach((app, niveau) -> niveaux.put(app.getId(), niveau));
+        model.addAttribute("apps", new ArrayList<>(visibles.keySet()));
+        model.addAttribute("niveaux", niveaux);
         model.addAttribute("couleurs", Couleurs.TOUTES);
         return "studio/apps";
     }
@@ -117,9 +130,12 @@ public class StudioController {
     public String app(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
                       @RequestParam(name = "q", required = false) String recherche, Model model) {
         Membre moi = droits.membre(compte);
-        StudioApp app = studio.app(moi, id);
+        StudioApp app = acces.pourVoir(moi, id);
+        Set<Long> appsVisibles = acces.visibles(moi).keySet().stream().map(StudioApp::getId)
+                .collect(Collectors.toSet());
         model.addAttribute("app", app);
-        model.addAttribute("liste", studio.liste(app, recherche));
+        model.addAttribute("peutModifier", acces.niveau(moi, app).peutModifier());
+        model.addAttribute("liste", studio.liste(app, recherche, appsVisibles));
         model.addAttribute("recherche", recherche == null ? "" : recherche);
         return "studio/app";
     }
@@ -134,12 +150,13 @@ public class StudioController {
      */
     @GetMapping("/apps/{id}/fiches/nouvelle")
     public String nouvelleFiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id, Model model) {
-        StudioApp app = studio.app(droits.membre(compte), id);
-        return afficherFiche(model, app, null, studio.formulaire(app, null));
+        StudioApp app = acces.pourModifier(droits.membre(compte), id);
+        return afficherFiche(model, app, null, studio.formulaire(app, null), false);
     }
 
     /**
-     * Le formulaire d'une fiche existante.
+     * Une fiche existante : un formulaire pour qui peut modifier, la meme
+     * page en lecture seule pour qui peut seulement consulter.
      *
      * @param compte  la personne connectee
      * @param id      le numero de l'app
@@ -150,8 +167,10 @@ public class StudioController {
     @GetMapping("/apps/{id}/fiches/{ficheId}")
     public String fiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
                         @PathVariable Long ficheId, Model model) {
-        StudioApp app = studio.app(droits.membre(compte), id);
-        return afficherFiche(model, app, ficheId, studio.formulaire(app, ficheId));
+        Membre moi = droits.membre(compte);
+        StudioApp app = acces.pourVoir(moi, id);
+        boolean lectureSeule = !acces.niveau(moi, app).peutModifier();
+        return afficherFiche(model, app, ficheId, studio.formulaire(app, ficheId), lectureSeule);
     }
 
     /**
@@ -201,7 +220,7 @@ public class StudioController {
     public String supprimerFiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
                                  @PathVariable Long ficheId, RedirectAttributes flash) {
         Membre moi = droits.membre(compte);
-        studio.supprimerFiche(moi, studio.app(moi, id), ficheId);
+        studio.supprimerFiche(moi, acces.pourModifier(moi, id), ficheId);
         flash.addFlashAttribute("info", "Fiche supprimée.");
         return "redirect:/studio/apps/" + id;
     }
@@ -300,7 +319,7 @@ public class StudioController {
     private String enregistrer(CompteConnecte compte, Long id, Long ficheId, Map<String, String> saisie,
                                Model model, RedirectAttributes flash) {
         Membre moi = droits.membre(compte);
-        StudioApp app = studio.app(moi, id);
+        StudioApp app = acces.pourModifier(moi, id);
         try {
             studio.enregistrer(moi, app, ficheId, saisie);
         } catch (StudioService.SaisieInvalide erreurs) {
@@ -310,7 +329,7 @@ public class StudioController {
             // a ete tape serait perdu.
             model.addAttribute("erreurTitre", "Fiche non enregistrée");
             model.addAttribute("erreurMessage", erreurs.getMessage());
-            return afficherFiche(model, app, ficheId, erreurs.getChamps());
+            return afficherFiche(model, app, ficheId, erreurs.getChamps(), false);
         }
         flash.addFlashAttribute("info", ficheId == null ? "Fiche ajoutée." : "Fiche enregistrée.");
         return "redirect:/studio/apps/" + id;
@@ -323,11 +342,15 @@ public class StudioController {
      * @param app     l'app
      * @param ficheId le numero de la fiche, ou null pour une nouvelle
      * @param champs  le formulaire (valeurs, options, erreurs)
+     * @param lectureSeule true si la personne peut seulement consulter : les
+     *                champs sont grises et les boutons d'action caches
      * @return le gabarit studio/fiche.html
      */
-    private String afficherFiche(Model model, StudioApp app, Long ficheId, List<StudioService.ChampSaisi> champs) {
+    private String afficherFiche(Model model, StudioApp app, Long ficheId, List<StudioService.ChampSaisi> champs,
+                                 boolean lectureSeule) {
         model.addAttribute("app", app);
         model.addAttribute("ficheId", ficheId);
+        model.addAttribute("lectureSeule", lectureSeule);
         model.addAttribute("champs", champs);
         return "studio/fiche";
     }

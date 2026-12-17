@@ -41,7 +41,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 5 (le Studio) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étape 5 (le Studio, avec les droits par app) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -623,7 +623,7 @@ Seule la lecture de l'API, protégée par le secret partagé, fournit des donné
   <text x="470" y="330" class="l">La liste affiche le titre de la fiche liée (son premier champ),</text>
   <text x="470" y="348" class="l">cliquable. Si elle est supprimée : « (fiche supprimée) ».</text>
 </svg>
-<figcaption>Figure 7 — Les administrateurs donnent la forme (app, champs) ; tous les membres remplissent les fiches.
+<figcaption>Figure 7 — Les administrateurs donnent la forme (app, champs) ; les membres remplissent les fiches (selon les droits de l'app, voir figure 8).
 Toutes les règles sont dans <code>StudioService</code> ; les pages dans <code>StudioController</code> et <code>templates/studio/</code>.</figcaption>
 </figure>
 
@@ -654,11 +654,69 @@ Toutes les règles sont dans <code>StudioService</code> ; les pages dans <code>S
 
 <h3>Les règles</h3>
 <ul>
-  <li><strong>Qui fait quoi :</strong> propriétaires et administrateurs créent et suppriment les apps, et définissent les champs ; <strong>tous les membres</strong> ajoutent, modifient et suppriment les fiches.</li>
+  <li><strong>Qui fait quoi :</strong> propriétaires et administrateurs créent et suppriment les apps, et définissent les champs. Qui voit et qui modifie les fiches se règle app par app (ci-dessous) ; par défaut, <strong>tous les membres</strong> les ajoutent, modifient et suppriment.</li>
   <li><strong>Isolation :</strong> une app est toujours cherchée dans l'organisation de la personne connectée, un champ ou une fiche dans son app. Un numéro trafiqué donne « Introuvable ».</li>
   <li><strong>Le premier champ est le titre</strong> de la fiche : c'est lui qu'affichent les liens et que suit le tri (nombres et dates dans leur ordre naturel, textes dans l'ordre du dictionnaire : « Émile » avant « Zoé »). Le bouton « ↑ Monter » change l'ordre. La recherche porte sur les colonnes affichées.</li>
   <li><strong>Supprimer une app</strong> supprime ses champs et ses fiches ; les champs « lien » qui pointaient vers elle restent, vides, avec la mention « app liée supprimée », et cessent d'être obligatoires.</li>
   <li><strong>Erreur de saisie :</strong> le formulaire revient avec ce qui a été tapé et un message sous chaque champ fautif ; rien n'est enregistré.</li>
+</ul>
+
+<h3>Qui voit, qui modifie : les droits par app</h3>
+<p>
+  Chaque app a une page <strong>« Qui a accès »</strong> (bouton dans « Administration de l'app », réservée aux
+  propriétaires et administrateurs). On y règle deux choses : ce que peuvent faire <strong>tous les simples
+  membres</strong>, et des <strong>personnes choisies</strong> qui reçoivent plus. Exemple : l'app
+  <em>Cotisations</em> est cachée aux membres, sauf à Tom, le trésorier, qui la modifie.
+</p>
+<figure>
+<svg viewBox="0 0 900 390" role="img" aria-labelledby="f8t f8d">
+  <title id="f8t">Comment l'ERP décide ce qu'une personne peut faire dans une app du Studio</title>
+  <desc id="f8d">Si la personne est propriétaire ou administrateur, elle peut tout faire. Sinon, son niveau est le plus fort entre le réglage général de l'app et son accès particulier. Trois niveaux : ne voit pas l'app (son adresse répond introuvable), consulte les fiches (la fiche est grisée et tout envoi est refusé), ou modifie les fiches.</desc>
+  <defs><marker id="f8f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker></defs>
+  <rect x="20" y="20" width="250" height="64" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="145" y="47" text-anchor="middle" class="t">La personne ouvre l'app</text>
+  <text x="145" y="67" text-anchor="middle" class="s">ou une fiche, ou l'enregistre</text>
+  <line x1="270" y1="52" x2="326" y2="52" stroke="#474b60" stroke-width="1.5" marker-end="url(#f8f)"/>
+  <rect x="330" y="20" width="270" height="64" rx="12" fill="#fff4e0" stroke="#d97706"/>
+  <text x="465" y="47" text-anchor="middle" class="t">Propriétaire ou administrateur ?</text>
+  <text x="465" y="67" text-anchor="middle" class="s">Membre.peutAdministrer()</text>
+  <line x1="600" y1="52" x2="656" y2="52" stroke="#474b60" stroke-width="1.5" marker-end="url(#f8f)"/>
+  <text x="612" y="44" class="l">oui</text>
+  <rect x="660" y="20" width="220" height="64" rx="12" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="770" y="47" text-anchor="middle" class="t">Modifie, toujours</text>
+  <text x="770" y="67" text-anchor="middle" class="s">rien à régler</text>
+  <line x1="465" y1="84" x2="465" y2="136" stroke="#474b60" stroke-width="1.5" marker-end="url(#f8f)"/>
+  <text x="475" y="116" class="l">non (simple membre)</text>
+  <rect x="200" y="140" width="530" height="76" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="465" y="166" text-anchor="middle" class="t">Son niveau = le plus fort des deux</text>
+  <text x="465" y="186" text-anchor="middle" class="s">réglage général de l'app (studio_app.acces_membres)</text>
+  <text x="465" y="204" text-anchor="middle" class="s">et son accès particulier, s'il en a un (table studio_acces)</text>
+  <line x1="300" y1="216" x2="150" y2="276" stroke="#474b60" stroke-width="1.5" marker-end="url(#f8f)"/>
+  <line x1="465" y1="216" x2="465" y2="276" stroke="#474b60" stroke-width="1.5" marker-end="url(#f8f)"/>
+  <line x1="630" y1="216" x2="770" y2="276" stroke="#474b60" stroke-width="1.5" marker-end="url(#f8f)"/>
+  <rect x="20" y="280" width="260" height="86" rx="12" fill="#fdeced" stroke="#d92d33"/>
+  <text x="150" y="306" text-anchor="middle" class="t">Ne voit pas l'app</text>
+  <text x="150" y="326" text-anchor="middle" class="s">absente du Studio et de l'accueil ;</text>
+  <text x="150" y="344" text-anchor="middle" class="s">son adresse : « Introuvable » (404)</text>
+  <rect x="320" y="280" width="290" height="86" rx="12" fill="#fff4d6" stroke="#b45309"/>
+  <text x="465" y="306" text-anchor="middle" class="t">Consulte les fiches</text>
+  <text x="465" y="326" text-anchor="middle" class="s">fiche grisée, sans bouton ;</text>
+  <text x="465" y="344" text-anchor="middle" class="s">un envoi forcé : « Accès refusé » (403)</text>
+  <rect x="650" y="280" width="230" height="86" rx="12" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="765" y="306" text-anchor="middle" class="t">Modifie les fiches</text>
+  <text x="765" y="326" text-anchor="middle" class="s">ajoute, modifie, supprime</text>
+  <text x="765" y="344" text-anchor="middle" class="s">(le réglage par défaut)</text>
+</svg>
+<figcaption>Figure 8 — Un accès particulier ne peut que <em>donner plus</em> que le réglage général, jamais moins :
+pour cacher une app à presque tout le monde, on met le réglage général à « Ne voit pas l'app » et on ouvre l'accès
+aux personnes choisies. Les règles sont dans <code>AccesStudioService</code> ; la page dans <code>StudioAccesController</code>.</figcaption>
+</figure>
+<ul>
+  <li><strong>Une app cachée répond « Introuvable »</strong>, exactement comme une app qui n'existe pas : on ne révèle pas son existence.</li>
+  <li><strong>Le serveur vérifie toujours</strong> : cacher un bouton n'est qu'un confort. Chaque page du Studio passe par <code>AccesStudioService.pourVoir</code> (lire) ou <code>pourModifier</code> (ajouter, enregistrer, supprimer une fiche).</li>
+  <li><strong>Champ « lien » vers une app cachée :</strong> le titre de la fiche liée s'affiche (l'administrateur a choisi de relier les deux apps), mais il n'est pas cliquable.</li>
+  <li><strong>Retirer un membre</strong> de l'organisation efface ses accès particuliers ; supprimer une app efface les siens (la base s'en charge : <code>on delete cascade</code>).</li>
+  <li>Chaque changement de droits est noté dans le <strong>journal</strong> (« Accès Studio modifié »).</li>
 </ul>
 </section>
 
@@ -671,7 +729,7 @@ Toutes les règles sont dans <code>StudioService</code> ; les pages dans <code>S
   <tbody>
     <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
-    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, Demarrage</td></tr>
+    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, Demarrage</td></tr>
     <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ConfigApiApps, ClientsConnus, Droits, OrganisationCourante</td></tr>
     <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController (l'API des apps)</td></tr>
     <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
@@ -703,7 +761,8 @@ Toutes les règles sont dans <code>StudioService</code> ; les pages dans <code>S
 <h2>10. Les données</h2>
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
 PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
-<code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>, l'étape 5 <code>V4__studio.sql</code>. Neuf tables :</p>
+<code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>, l'étape 5 <code>V4__studio.sql</code>
+puis <code>V5__droits_studio.sql</code>. Dix tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
@@ -713,7 +772,8 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
     <tr><td><code>app_installee</code></td><td>nom, description, adresse, couleur</td><td>une organisation</td></tr>
     <tr><td><code>evenement_journal</code></td><td>auteur, action, détail, quand</td><td>une organisation (vide pour la plateforme)</td></tr>
     <tr><td><code>jeton_compte</code></td><td>type (INVITATION, REINITIALISATION), empreinte du jeton, date d'expiration, date d'usage, <code>par_email</code> (vrai si le lien est réellement parti par e-mail)</td><td>un utilisateur</td></tr>
-    <tr><td><code>studio_app</code>, <code>studio_champ</code>, <code>studio_fiche</code></td><td>les apps du Studio, leurs champs et leurs fiches (valeurs en JSON) — voir <a href="#studio">Le Studio</a></td><td>une organisation ; un champ « lien » désigne une autre app</td></tr>
+    <tr><td><code>studio_app</code>, <code>studio_champ</code>, <code>studio_fiche</code></td><td>les apps du Studio (avec <code>acces_membres</code> : le niveau général des membres), leurs champs et leurs fiches (valeurs en JSON) — voir <a href="#studio">Le Studio</a></td><td>une organisation ; un champ « lien » désigne une autre app</td></tr>
+    <tr><td><code>studio_acces</code></td><td>les accès particuliers : une personne choisie, son niveau (VOIR ou MODIFIER)</td><td>une app + un membre (unique ensemble)</td></tr>
   </tbody>
 </table></div>
 <div class="encadre attention">
@@ -761,6 +821,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
   <tbody>
     <tr><td>ouvrir les apps de son organisation</td><td>oui</td><td>oui</td><td>oui</td><td>s'il est membre</td></tr>
     <tr><td>gérer les membres et les apps, lire le journal</td><td>—</td><td>oui</td><td>oui</td><td>s'il est administrateur</td></tr>
+    <tr><td>voir et modifier les fiches d'une app du Studio</td><td>selon l'app (<a href="#studio">figure 8</a>)</td><td>oui, toujours</td><td>oui, toujours</td><td>s'il est membre</td></tr>
     <tr><td>nommer, modifier ou retirer un propriétaire</td><td>—</td><td>—</td><td>oui</td><td>s'il est propriétaire</td></tr>
     <tr><td>créer et désactiver des organisations</td><td>—</td><td>—</td><td>—</td><td>oui</td></tr>
   </tbody>
@@ -904,6 +965,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>ConnexionUniqueTest</code></td><td>la configuration OpenID Connect est publiée, une personne non connectée passe par la page de connexion, le code s'échange contre un badge avec l'adresse e-mail, une adresse non prouvée est signalée dans le badge, une adresse de retour inconnue et un mauvais secret sont refusés, la fin de session ne renvoie que vers Présences</td></tr>
     <tr><td><code>AnnuaireApiTest</code></td><td>seule Présences, avec son secret, lit l'annuaire ; sans identifiants ou avec un mauvais secret : 401 ; organisation inconnue : 404</td></tr>
     <tr><td><code>StudioTest</code></td><td>un membre remplit une fiche (affichage formaté), chaque règle de saisie a son message, un prêt pointe vers un matériel, la recherche, les pages s'affichent, un simple membre ne définit pas les champs, une autre organisation ne voit pas l'app</td></tr>
+    <tr><td><code>AccesStudioTest</code></td><td>par défaut tout membre modifie ; une app cachée est introuvable sauf pour le trésorier choisi ; en consultation, la fiche est grisée et l'envoi refusé ; un accès particulier ne donne que plus ; retirer un membre efface ses accès ; la page « Qui a accès » est réservée aux administrateurs</td></tr>
   </tbody>
 </table></div>
 <p>
@@ -923,7 +985,7 @@ mvn spring-boot:run</code></pre>
     <tr><td>2. Invitations</td><td>invitation par e-mail, mot de passe oublié</td><td>livrée</td></tr>
     <tr><td>3. Connexion unique</td><td>« Se connecter avec l'ERP » dans Présences (OpenID Connect)</td><td>livrée</td></tr>
     <tr><td>4. Annuaire et API</td><td>un membre de l'ERP devient moniteur du club Présences relié</td><td>livrée</td></tr>
-    <tr><td>5. Studio</td><td>créer une app à l'écran : champs (9 sortes, dont le lien entre apps), liste, recherche, fiches</td><td>livrée</td></tr>
+    <tr><td>5. Studio</td><td>créer une app à l'écran : champs (9 sortes, dont le lien entre apps), liste, recherche, fiches ; droits par app (voir / modifier, personnes choisies)</td><td>livrée</td></tr>
     <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires reliés au Studio</td><td>à venir</td></tr>
     <tr><td>7. Sites codés</td><td>brancher un site développé à part sur la connexion et l'API</td><td>à venir</td></tr>
     <tr><td>8. Plus tard</td><td>automatisations, tableau de bord, abonnements, domaines personnalisés</td><td>à venir</td></tr>
@@ -936,6 +998,7 @@ mvn spring-boot:run</code></pre>
 <h2>19. Historique des étapes</h2>
 <h3>Étape 5 — le Studio (décembre 2026)</h3>
 <ul>
+  <li>Droits par app : page « Qui a accès », réglage général (ne voit pas, consulte, modifie) et personnes choisies ; fiche en lecture seule ; migration <code>V5__droits_studio.sql</code>.</li>
   <li>Créer une app à l'écran : nom, couleur, champs de neuf sortes (texte, long texte, nombre, date, oui/non, liste de choix, e-mail, téléphone, lien vers une autre app).</li>
   <li>Fiches : liste avec recherche, formulaire adapté à chaque sorte, messages d'erreur champ par champ ; tous les membres les remplissent.</li>
   <li>Tuiles des apps du Studio sur l'accueil ; migration <code>V4__studio.sql</code>.</li>

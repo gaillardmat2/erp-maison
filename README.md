@@ -7,7 +7,7 @@ s'y branche.
 **État : étape 5.** Organisations, comptes, membres et rôles, lanceur d'apps, journal (étape 1) ;
 invitations par e-mail et mot de passe oublié (étape 2) ; connexion unique : « Se connecter avec
 l'ERP » dans Présences, en OpenID Connect (étape 3) ; annuaire partagé avec Présences (étape 4) ;
-le Studio, pour créer des apps sans coder (étape 5).
+le Studio, pour créer des apps sans coder, avec des droits par app : qui voit, qui modifie (étape 5).
 
 Chaque fonction du code est commentée (ce qu'elle fait, ses paramètres, ce qu'elle renvoie), pour qu'un
 développeur débutant puisse s'y retrouver.
