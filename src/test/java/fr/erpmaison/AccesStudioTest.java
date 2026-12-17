@@ -28,6 +28,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -102,10 +103,10 @@ class AccesStudioTest {
         acces.changerNiveauGeneral(proprietaire, cotisations.getId(), NiveauAcces.AUCUN);
         acces.changerAccesParticulier(proprietaire, cotisations.getId(), tom.getId(), NiveauAcces.MODIFIER);
 
-        assertThat(acces.visibles(lea)).doesNotContainKey(cotisations);
+        assertThat(acces.numerosVisibles(lea)).doesNotContain(cotisations.getId());
         assertThatThrownBy(() -> acces.pourVoir(lea, cotisations.getId())).isInstanceOf(Introuvable.class);
 
-        assertThat(acces.visibles(tom)).containsEntry(cotisations, NiveauAcces.MODIFIER);
+        assertThat(acces.visibles(tom)).contains(new AccesStudioService.AppVisible(cotisations, NiveauAcces.MODIFIER));
         assertThat(acces.pourModifier(tom, cotisations.getId())).isNotNull();
         assertThat(acces.niveau(proprietaire, cotisations)).isEqualTo(NiveauAcces.MODIFIER);
 
@@ -138,6 +139,40 @@ class AccesStudioTest {
                 NiveauAcces.AUCUN)).isInstanceOf(ErreurMetier.class);
         assertThatThrownBy(() -> acces.changerAccesParticulier(proprietaire, cotisations.getId(),
                 proprietaire.getId(), NiveauAcces.VOIR)).isInstanceOf(ErreurMetier.class);
+    }
+
+    /**
+     * Un champ « lien » vers une app cachee ne revele rien : la liste affiche
+     * « (app cachée) », le formulaire ne propose aucune fiche, et
+     * l'enregistrement garde la valeur existante meme si on en envoie une autre.
+     */
+    @Test
+    void unLienVersUneAppCacheeNeRevelePasSesFiches() {
+        Long dupont = studio.enregistrer(proprietaire, cotisations, null, Map.of("c" + nom.getId(), "Famille Dupont"));
+        Long autre = studio.enregistrer(proprietaire, cotisations, null, Map.of("c" + nom.getId(), "Famille Martin"));
+        StudioApp stages = studio.creerApp(proprietaire, "Stages", null, null);
+        studio.ajouterChamp(proprietaire, stages.getId(), "Stage", TypeChamp.TEXTE, true, null, null);
+        studio.ajouterChamp(proprietaire, stages.getId(), "Payé par", TypeChamp.LIEN, false, null, cotisations.getId());
+        List<StudioChamp> champsStage = champs.findByAppOrderByOrdreAscIdAsc(stages);
+        StudioChamp stage = champsStage.get(0);
+        StudioChamp payePar = champsStage.get(1);
+        Long ete = studio.enregistrer(proprietaire, stages, null,
+                Map.of("c" + stage.getId(), "Stage d'été", "c" + payePar.getId(), dupont.toString()));
+        acces.changerNiveauGeneral(proprietaire, cotisations.getId(), NiveauAcces.AUCUN);
+
+        StudioService.Cellule casePayePar = studio.liste(lea, stages, "").lignes().get(0).cellules().get(1);
+        assertThat(casePayePar.texte()).isEqualTo("(app cachée)");
+        assertThat(casePayePar.lien()).isNull();
+        assertThat(studio.liste(lea, stages, "Dupont").lignes()).isEmpty();
+
+        StudioService.ChampSaisi champCache = studio.formulaire(lea, stages, ete).get(1);
+        assertThat(champCache.cache()).isTrue();
+        assertThat(champCache.options()).isEmpty();
+
+        // Lea envoie quand meme une autre fiche : la valeur ne change pas.
+        studio.enregistrer(lea, stages, ete,
+                Map.of("c" + stage.getId(), "Stage d'été", "c" + payePar.getId(), autre.toString()));
+        assertThat(studio.formulaire(proprietaire, stages, ete).get(1).valeur()).isEqualTo(dupont.toString());
     }
 
     /** Retirer Tom de l'organisation efface aussi son acces particulier (on delete cascade). */
@@ -201,9 +236,25 @@ class AccesStudioTest {
                 .andExpect(status().is3xxRedirection());
         assertThat(acces.niveau(lea, cotisations)).isEqualTo(NiveauAcces.VOIR);
 
-        // La page « Qui a acces » : les administrateurs seulement.
+        // La page « Qui a acces » et ses envois : les administrateurs seulement.
         mvc.perform(get(base + "/acces").with(user(compteOlga))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Tom")));
         mvc.perform(get(base + "/acces").with(user(compteLea))).andExpect(status().isForbidden());
+        mvc.perform(post(base + "/acces").with(csrf()).with(user(compteLea)).param("niveau", "MODIFIER"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(base + "/acces/" + lea.getId()).with(csrf()).with(user(compteLea))
+                        .param("niveau", "MODIFIER"))
+                .andExpect(status().isForbidden());
+
+        // Une valeur inconnue : 400. Un membre d'une autre organisation : introuvable.
+        mvc.perform(post(base + "/acces").with(csrf()).with(user(compteOlga)).param("niveau", "XYZ"))
+                .andExpect(status().isBadRequest());
+        OrganisationService.Creation autreClub = organisations.creer("Autre club", "zoe@droits.test", "Zoé",
+                "admin@test.local");
+        Membre zoe = membresEnBase.findByOrganisationAndUtilisateur(autreClub.organisation(),
+                utilisateurs.findByEmail("zoe@droits.test").orElseThrow()).orElseThrow();
+        mvc.perform(post(base + "/acces/" + zoe.getId()).with(csrf()).with(user(compteOlga))
+                        .param("niveau", "VOIR"))
+                .andExpect(status().isNotFound());
     }
 }

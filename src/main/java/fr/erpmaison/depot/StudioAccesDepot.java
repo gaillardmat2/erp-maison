@@ -38,11 +38,4 @@ public interface StudioAccesDepot extends JpaRepository<StudioAcces, Long> {
      * @return ses acces particuliers
      */
     List<StudioAcces> findByApp(StudioApp app);
-
-    /**
-     * Efface les acces particuliers d'une app (avant de la supprimer).
-     *
-     * @param app l'app
-     */
-    void deleteByApp(StudioApp app);
 }

@@ -23,8 +23,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Les pages du Studio (etape 5) : la liste des apps, la liste des fiches d'une
@@ -71,10 +69,13 @@ public class StudioController {
     @GetMapping
     public String apps(@AuthenticationPrincipal CompteConnecte compte, Model model) {
         Membre moi = droits.membre(compte);
-        Map<StudioApp, NiveauAcces> visibles = acces.visibles(moi);
+        List<StudioApp> liste = new ArrayList<>();
         Map<Long, NiveauAcces> niveaux = new HashMap<>();
-        visibles.forEach((app, niveau) -> niveaux.put(app.getId(), niveau));
-        model.addAttribute("apps", new ArrayList<>(visibles.keySet()));
+        for (AccesStudioService.AppVisible visible : acces.visibles(moi)) {
+            liste.add(visible.app());
+            niveaux.put(visible.app().getId(), visible.niveau());
+        }
+        model.addAttribute("apps", liste);
         model.addAttribute("niveaux", niveaux);
         model.addAttribute("couleurs", Couleurs.TOUTES);
         return "studio/apps";
@@ -131,11 +132,9 @@ public class StudioController {
                       @RequestParam(name = "q", required = false) String recherche, Model model) {
         Membre moi = droits.membre(compte);
         StudioApp app = acces.pourVoir(moi, id);
-        Set<Long> appsVisibles = acces.visibles(moi).keySet().stream().map(StudioApp::getId)
-                .collect(Collectors.toSet());
         model.addAttribute("app", app);
         model.addAttribute("peutModifier", acces.niveau(moi, app).peutModifier());
-        model.addAttribute("liste", studio.liste(app, recherche, appsVisibles));
+        model.addAttribute("liste", studio.liste(moi, app, recherche));
         model.addAttribute("recherche", recherche == null ? "" : recherche);
         return "studio/app";
     }
@@ -150,8 +149,9 @@ public class StudioController {
      */
     @GetMapping("/apps/{id}/fiches/nouvelle")
     public String nouvelleFiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id, Model model) {
-        StudioApp app = acces.pourModifier(droits.membre(compte), id);
-        return afficherFiche(model, app, null, studio.formulaire(app, null), false);
+        Membre moi = droits.membre(compte);
+        StudioApp app = acces.pourModifier(moi, id);
+        return afficherFiche(model, app, null, studio.formulaire(moi, app, null), false);
     }
 
     /**
@@ -170,7 +170,7 @@ public class StudioController {
         Membre moi = droits.membre(compte);
         StudioApp app = acces.pourVoir(moi, id);
         boolean lectureSeule = !acces.niveau(moi, app).peutModifier();
-        return afficherFiche(model, app, ficheId, studio.formulaire(app, ficheId), lectureSeule);
+        return afficherFiche(model, app, ficheId, studio.formulaire(moi, app, ficheId), lectureSeule);
     }
 
     /**

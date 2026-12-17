@@ -85,8 +85,11 @@ public class StudioService {
      * @param valeur  la valeur actuelle (ou celle tapee, si le formulaire revient avec une erreur)
      * @param options pour CHOIX et LIEN, les valeurs proposees ; vide sinon
      * @param erreur  le message d'erreur de ce champ, ou null
+     * @param cache   true pour un champ « lien » vers une app cachee a la
+     *                personne : on ne lui montre pas les fiches de cette app,
+     *                et elle ne peut pas changer ce champ
      */
-    public record ChampSaisi(StudioChamp champ, String valeur, List<Option> options, String erreur) {
+    public record ChampSaisi(StudioChamp champ, String valeur, List<Option> options, String erreur, boolean cache) {
     }
 
     /**
@@ -158,6 +161,7 @@ public class StudioService {
     private final StudioFicheDepot fiches;
     private final JournalService journal;
     private final ObjectMapper json;
+    private final AccesStudioService acces;
 
     /**
      * Constructeur appele par Spring.
@@ -167,14 +171,16 @@ public class StudioService {
      * @param fiches  leurs fiches
      * @param journal pour noter les changements importants (apps et champs)
      * @param json    pour lire et ecrire les valeurs des fiches
+     * @param acces   pour savoir quelles apps la personne peut voir (champs « lien »)
      */
     public StudioService(StudioAppDepot apps, StudioChampDepot champs, StudioFicheDepot fiches,
-                         JournalService journal, ObjectMapper json) {
+                         JournalService journal, ObjectMapper json, AccesStudioService acces) {
         this.apps = apps;
         this.champs = champs;
         this.fiches = fiches;
         this.journal = journal;
         this.json = json;
+        this.acces = acces;
     }
 
     // ================================================================ apps
@@ -362,16 +368,16 @@ public class StudioService {
     /**
      * La liste des fiches d'une app, filtree par une recherche.
      *
-     * @param app        l'app (deja verifiee pour l'organisation)
+     * @param moi        le membre connecte : une case « lien » vers une app qui
+     *                   lui est cachee affiche « (app cachée) », sans titre ni lien
+     * @param app        l'app (deja verifiee pour l'organisation et les droits)
      * @param recherche  le texte cherche dans les colonnes affichees (vide : tout)
-     * @param appsVisibles les numeros des apps que la personne peut voir : une
-     *                   case « lien » vers une autre app n'est cliquable que
-     *                   si cette app en fait partie (sinon, seulement son titre)
      * @return la liste prete a afficher, triee sur le premier champ (nombres et
      *         dates dans leur ordre naturel, textes par ordre alphabetique)
      */
     @Transactional(readOnly = true)
-    public Liste liste(StudioApp app, String recherche, Set<Long> appsVisibles) {
+    public Liste liste(Membre moi, StudioApp app, String recherche) {
+        Set<Long> appsVisibles = acces.numerosVisibles(moi);
         List<StudioChamp> tous = champs.findByAppOrderByOrdreAscIdAsc(app);
         List<StudioChamp> colonnes = tous.subList(0, Math.min(COLONNES_DANS_LA_LISTE, tous.size()));
         Map<Long, Map<String, String>> titresLies = titresDesFichesLiees(app.getOrganisation(), colonnes);
@@ -387,9 +393,9 @@ public class StudioService {
             List<Cellule> cellules = new ArrayList<>();
             for (StudioChamp champ : colonnes) {
                 Cellule cellule = cellule(champ, valeurs.get(cle(champ)), titresLies.get(champ.getId()));
-                if (cellule.lien() != null && champ.getType() == TypeChamp.LIEN
-                        && !appsVisibles.contains(champ.getAppLiee())) {
-                    cellule = new Cellule(cellule.texte(), null); // app liee cachee : pas de lien
+                if (lienCache(champ, appsVisibles) && !cellule.texte().isEmpty()) {
+                    // App liee cachee : ni le titre de la fiche, ni le lien.
+                    cellule = new Cellule("(app cachée)", null);
                 }
                 cellules.add(cellule);
             }
@@ -408,17 +414,19 @@ public class StudioService {
      * Le formulaire d'une fiche : vide pour une nouvelle fiche, rempli pour
      * une fiche existante.
      *
-     * @param app     l'app (deja verifiee pour l'organisation)
+     * @param moi     le membre connecte (pour les champs « lien » vers une app cachee)
+     * @param app     l'app (deja verifiee pour l'organisation et les droits)
      * @param ficheId le numero de la fiche, ou null pour une nouvelle
      * @return un element par champ, avec sa valeur et ses options
      * @throws Introuvable si la fiche n'est pas de cette app
      */
     @Transactional(readOnly = true)
-    public List<ChampSaisi> formulaire(StudioApp app, Long ficheId) {
+    public List<ChampSaisi> formulaire(Membre moi, StudioApp app, Long ficheId) {
         Map<String, String> valeurs = ficheId == null ? Map.of() : lire(fiche(app, ficheId));
+        Set<Long> appsVisibles = acces.numerosVisibles(moi);
         List<ChampSaisi> formulaire = new ArrayList<>();
         for (StudioChamp champ : champs.findByAppOrderByOrdreAscIdAsc(app)) {
-            formulaire.add(new ChampSaisi(champ, valeurs.get(cle(champ)), options(app.getOrganisation(), champ), null));
+            formulaire.add(champSaisi(app, champ, valeurs.get(cle(champ)), null, appsVisibles));
         }
         return formulaire;
     }
@@ -426,7 +434,10 @@ public class StudioService {
     /**
      * Enregistre une fiche (nouvelle ou modifiee) apres avoir verifie chaque valeur.
      *
-     * @param moi     le membre connecte (tout membre peut le faire)
+     * Un champ « lien » vers une app cachee a la personne n'est pas touche :
+     * il garde sa valeur (le formulaire ne le lui proposait pas).
+     *
+     * @param moi     le membre connecte (droit de modifier deja verifie)
      * @param app     l'app (deja verifiee pour l'organisation)
      * @param ficheId le numero de la fiche a modifier, ou null pour en creer une
      * @param saisie  ce que le formulaire a envoye : « c12 » → valeur du champ 12
@@ -441,7 +452,11 @@ public class StudioService {
         Map<String, String> valeurs = existante == null ? new LinkedHashMap<>() : new LinkedHashMap<>(lire(existante));
         List<StudioChamp> sesChamps = champs.findByAppOrderByOrdreAscIdAsc(app);
         Map<Long, String> erreurs = new HashMap<>();
+        Set<Long> appsVisibles = acces.numerosVisibles(moi);
         for (StudioChamp champ : sesChamps) {
+            if (lienCache(champ, appsVisibles)) {
+                continue; // champ cache a cette personne : on garde la valeur existante
+            }
             try {
                 String propre = verifier(app.getOrganisation(), champ, saisie.get("c" + champ.getId()));
                 if (propre == null) {
@@ -454,11 +469,11 @@ public class StudioService {
             }
         }
         if (!erreurs.isEmpty()) {
-            throw new SaisieInvalide(reaffichage(app, sesChamps, saisie, erreurs), null);
+            throw new SaisieInvalide(reaffichage(app, sesChamps, saisie, erreurs, valeurs, appsVisibles), null);
         }
         String enJson = ecrire(valeurs);
         if (enJson.length() > 20000) {
-            throw new SaisieInvalide(reaffichage(app, sesChamps, saisie, Map.of()),
+            throw new SaisieInvalide(reaffichage(app, sesChamps, saisie, Map.of(), valeurs, appsVisibles),
                     "Cette fiche est trop longue : raccourcissez les textes.");
         }
         String auteur = moi.getUtilisateur().getEmail();
@@ -478,16 +493,51 @@ public class StudioService {
      * @param sesChamps ses champs, dans l'ordre
      * @param saisie    ce que le formulaire a envoye
      * @param erreurs   numero de champ → message d'erreur
+     * @param valeurs   les valeurs de la fiche (pour les champs caches, que la
+     *                  personne n'a pas pu taper)
+     * @param appsVisibles les numeros des apps que la personne peut voir
      * @return le formulaire a reafficher
      */
     private List<ChampSaisi> reaffichage(StudioApp app, List<StudioChamp> sesChamps, Map<String, String> saisie,
-                                         Map<Long, String> erreurs) {
+                                         Map<Long, String> erreurs, Map<String, String> valeurs,
+                                         Set<Long> appsVisibles) {
         List<ChampSaisi> formulaire = new ArrayList<>();
         for (StudioChamp champ : sesChamps) {
-            formulaire.add(new ChampSaisi(champ, saisie.get("c" + champ.getId()),
-                    options(app.getOrganisation(), champ), erreurs.get(champ.getId())));
+            String valeur = lienCache(champ, appsVisibles) ? valeurs.get(cle(champ)) : saisie.get("c" + champ.getId());
+            formulaire.add(champSaisi(app, champ, valeur, erreurs.get(champ.getId()), appsVisibles));
         }
         return formulaire;
+    }
+
+    /**
+     * Prepare un champ du formulaire. Pour un champ « lien » vers une app
+     * cachee a la personne, aucune option : elle ne doit pas decouvrir les
+     * fiches de cette app.
+     *
+     * @param app          l'app de la fiche
+     * @param champ        le champ
+     * @param valeur       sa valeur actuelle ou tapee
+     * @param erreur       son message d'erreur, ou null
+     * @param appsVisibles les numeros des apps que la personne peut voir
+     * @return le champ pret a afficher
+     */
+    private ChampSaisi champSaisi(StudioApp app, StudioChamp champ, String valeur, String erreur,
+                                  Set<Long> appsVisibles) {
+        boolean cache = lienCache(champ, appsVisibles);
+        List<Option> options = cache ? List.of() : options(app.getOrganisation(), champ);
+        return new ChampSaisi(champ, valeur, options, erreur, cache);
+    }
+
+    /**
+     * Dit si un champ est un « lien » vers une app que la personne ne peut pas voir.
+     *
+     * @param champ        le champ
+     * @param appsVisibles les numeros des apps que la personne peut voir
+     * @return true si c'est un lien vers une app cachee a la personne
+     */
+    private static boolean lienCache(StudioChamp champ, Set<Long> appsVisibles) {
+        return champ.getType() == TypeChamp.LIEN && champ.getAppLiee() != null
+                && !appsVisibles.contains(champ.getAppLiee());
     }
 
     /**

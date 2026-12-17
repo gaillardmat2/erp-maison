@@ -25,8 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -244,17 +242,15 @@ class StudioTest {
     }
 
     /**
-     * La liste des fiches d'une app, vue par quelqu'un qui voit toutes les
-     * apps de l'organisation (tous les liens sont cliquables).
+     * La liste des fiches d'une app, vue par la proprietaire (qui voit toutes
+     * les apps : tous les liens sont cliquables).
      *
      * @param app       l'app
      * @param recherche le texte cherche
      * @return la liste
      */
     private StudioService.Liste liste(StudioApp app, String recherche) {
-        Set<Long> toutes = studio.appsDe(app.getOrganisation()).stream().map(StudioApp::getId)
-                .collect(Collectors.toSet());
-        return studio.liste(app, recherche, toutes);
+        return studio.liste(proprietaire, app, recherche);
     }
 
     /**

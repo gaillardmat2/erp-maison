@@ -50,12 +50,17 @@
                            th:checked="${cs.valeur == 'true'}">
                     <span th:text="${cs.champ.nom}">Rendu</span>
                 </label>
-                <select th:if="${type == 'CHOIX' or type == 'LIEN'}" th:id="${nom}" th:name="${nom}"
+                <select th:if="${type == 'CHOIX' or (type == 'LIEN' and !cs.cache)}" th:id="${nom}" th:name="${nom}"
                         th:required="${cs.champ.obligatoire}">
                     <option value="">—</option>
                     <option th:each="o : ${cs.options}" th:value="${o.valeur}" th:text="${o.libelle}"
                             th:selected="${o.valeur == cs.valeur}">Choix</option>
                 </select>
+                <!-- Lien vers une app cachee a la personne : pas de liste (elle ne doit pas
+                     decouvrir ses fiches), et le serveur garde la valeur existante. -->
+                <span th:if="${cs.cache}" class="aide">
+                    Ce champ renvoie à une app qui ne vous est pas ouverte : il reste tel quel.
+                </span>
                 <span th:if="${type == 'LIEN' and cs.champ.appLiee == null}" class="aide">
                     L'app liée à ce champ a été supprimée.
                 </span>

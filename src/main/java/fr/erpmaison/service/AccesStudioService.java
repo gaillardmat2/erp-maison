@@ -10,14 +10,16 @@ import fr.erpmaison.domaine.StudioApp;
 import fr.erpmaison.erreur.AccesRefuse;
 import fr.erpmaison.erreur.ErreurMetier;
 import fr.erpmaison.erreur.Introuvable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Qui voit et qui modifie les fiches de chaque app du Studio.
@@ -53,6 +55,15 @@ public class AccesStudioService {
      * @param effectif    ce qu'il peut faire au final (le plus fort des deux)
      */
     public record LigneAcces(Membre membre, NiveauAcces particulier, NiveauAcces effectif) {
+    }
+
+    /**
+     * Une app que la personne peut voir, avec ce qu'elle peut y faire.
+     *
+     * @param app    l'app
+     * @param niveau VOIR ou MODIFIER
+     */
+    public record AppVisible(StudioApp app, NiveauAcces niveau) {
     }
 
     /**
@@ -94,26 +105,42 @@ public class AccesStudioService {
      * On lit ses acces particuliers en une seule requete, pas une par app.
      *
      * @param moi le membre connecte
-     * @return app → niveau (VOIR ou MODIFIER), dans l'ordre des noms ; les
-     *         apps cachees n'y sont pas
+     * @return les apps visibles avec le niveau de la personne, dans l'ordre
+     *         des noms ; les apps cachees n'y sont pas
      */
     @Transactional(readOnly = true)
-    public Map<StudioApp, NiveauAcces> visibles(Membre moi) {
+    public List<AppVisible> visibles(Membre moi) {
         Map<Long, NiveauAcces> particuliers = new HashMap<>();
         if (!moi.peutAdministrer()) {
             for (StudioAcces a : acces.findByMembre(moi)) {
                 particuliers.put(a.getApp().getId(), a.getNiveau());
             }
         }
-        Map<StudioApp, NiveauAcces> resultat = new LinkedHashMap<>();
+        List<AppVisible> resultat = new ArrayList<>();
         for (StudioApp app : apps.findByOrganisationOrderByNomAsc(moi.getOrganisation())) {
             NiveauAcces niveau = moi.peutAdministrer() ? NiveauAcces.MODIFIER
                     : app.getAccesMembres().auMoins(particuliers.get(app.getId()));
             if (niveau.peutVoir()) {
-                resultat.put(app, niveau);
+                resultat.add(new AppVisible(app, niveau));
             }
         }
         return resultat;
+    }
+
+    /**
+     * Les numeros des apps qu'une personne peut voir (pour savoir si un
+     * champ « lien » pointe vers une app qui lui est cachee).
+     *
+     * @param moi le membre connecte
+     * @return les numeros des apps visibles
+     */
+    @Transactional(readOnly = true)
+    public Set<Long> numerosVisibles(Membre moi) {
+        Set<Long> numeros = new HashSet<>();
+        for (AppVisible visible : visibles(moi)) {
+            numeros.add(visible.app().getId());
+        }
+        return numeros;
     }
 
     /**
@@ -163,6 +190,7 @@ public class AccesStudioService {
      */
     @Transactional(readOnly = true)
     public List<LigneAcces> tableau(Membre admin, StudioApp app) {
+        verifierAdministrateur(admin);
         Map<Long, NiveauAcces> particuliers = new HashMap<>();
         for (StudioAcces a : acces.findByApp(app)) {
             particuliers.put(a.getMembre().getId(), a.getNiveau());
@@ -185,11 +213,20 @@ public class AccesStudioService {
      * @param admin  le proprietaire ou administrateur (deja verifie)
      * @param appId  le numero de l'app
      * @param niveau le nouveau niveau general
-     * @throws Introuvable si l'app n'est pas de son organisation
+     * @throws AccesRefuse  si la personne n'est pas administrateur
+     * @throws Introuvable  si l'app n'est pas de son organisation
+     * @throws ErreurMetier si aucun niveau n'est donne
      */
     @Transactional
     public void changerNiveauGeneral(Membre admin, Long appId, NiveauAcces niveau) {
-        StudioApp app = pourVoir(admin, appId);
+        verifierAdministrateur(admin);
+        StudioApp app = appDeSonOrganisation(admin, appId);
+        if (niveau == null) {
+            throw new ErreurMetier("Choisissez ce que peuvent faire les membres.");
+        }
+        if (niveau == app.getAccesMembres()) {
+            return; // rien ne change : rien a noter au journal
+        }
         app.setAccesMembres(niveau);
         journal.noter(admin.getOrganisation(), admin.getUtilisateur().getEmail(), "Accès Studio modifié",
                 app.getNom() + " : tous les membres → " + niveau.getLibelle());
@@ -203,13 +240,16 @@ public class AccesStudioService {
      * @param appId    le numero de l'app
      * @param membreId le numero du membre choisi
      * @param niveau   VOIR ou MODIFIER ; null pour retirer l'acces particulier
+     * @throws AccesRefuse  si la personne n'est pas administrateur
      * @throws Introuvable  si l'app ou le membre n'est pas de son organisation
      * @throws ErreurMetier si le membre est administrateur (il a deja tout),
-     *                      ou si le niveau demande est AUCUN
+     *                      si le niveau demande est AUCUN, ou si quelqu'un
+     *                      d'autre a change le meme acces au meme instant
      */
     @Transactional
     public void changerAccesParticulier(Membre admin, Long appId, Long membreId, NiveauAcces niveau) {
-        StudioApp app = pourVoir(admin, appId);
+        verifierAdministrateur(admin);
+        StudioApp app = appDeSonOrganisation(admin, appId);
         Membre membre = membres.findByIdAndOrganisation(membreId, admin.getOrganisation())
                 .orElseThrow(() -> new Introuvable("Ce membre n'est pas de votre organisation."));
         if (membre.peutAdministrer()) {
@@ -221,17 +261,56 @@ public class AccesStudioService {
             throw new ErreurMetier("Un accès particulier donne plus que le réglage général, jamais moins.");
         }
         StudioAcces existant = acces.findByAppAndMembre(app, membre).orElse(null);
+        NiveauAcces avant = existant == null ? null : existant.getNiveau();
+        if (avant == niveau) {
+            return; // rien ne change : rien a noter au journal
+        }
         if (niveau == null) {
-            if (existant != null) {
-                acces.delete(existant);
-            }
+            acces.delete(existant);
         } else if (existant == null) {
-            acces.save(new StudioAcces(app, membre, niveau));
+            try {
+                // saveAndFlush ecrit tout de suite : si un autre onglet vient de
+                // creer la meme ligne, la base refuse (contrainte uk_studio_acces)
+                // ICI, ou l'on peut l'attraper, et pas plus tard.
+                acces.saveAndFlush(new StudioAcces(app, membre, niveau));
+            } catch (DataIntegrityViolationException dejaCree) {
+                throw new ErreurMetier("Cet accès vient d'être modifié ailleurs. Rechargez la page et réessayez.");
+            }
         } else {
             existant.setNiveau(niveau);
         }
         journal.noter(admin.getOrganisation(), admin.getUtilisateur().getEmail(), "Accès Studio modifié",
                 app.getNom() + " : " + membre.getUtilisateur().getEmail() + " → "
                         + (niveau == null ? "réglage général" : niveau.getLibelle()));
+    }
+
+    // ============================================================= outils
+
+    /**
+     * Verifie que la personne est proprietaire ou administrateur. Les pages
+     * le verifient deja (Droits.administrateur) ; le service le reverifie pour
+     * qu'un futur appel oublie ne puisse pas changer les droits.
+     *
+     * @param admin la personne qui agit
+     * @throws AccesRefuse si elle n'est que simple membre
+     */
+    private static void verifierAdministrateur(Membre admin) {
+        if (!admin.peutAdministrer()) {
+            throw new AccesRefuse("Seuls les propriétaires et administrateurs règlent les accès.");
+        }
+    }
+
+    /**
+     * Une app de l'organisation de la personne (sans regarder ses droits :
+     * l'appelant est administrateur, il voit tout).
+     *
+     * @param admin la personne qui agit
+     * @param appId le numero de l'app
+     * @return l'app
+     * @throws Introuvable si elle n'est pas de son organisation
+     */
+    private StudioApp appDeSonOrganisation(Membre admin, Long appId) {
+        return apps.findByIdAndOrganisation(appId, admin.getOrganisation())
+                .orElseThrow(() -> new Introuvable(INTROUVABLE));
     }
 }

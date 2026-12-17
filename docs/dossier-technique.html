@@ -714,7 +714,8 @@ aux personnes choisies. Les règles sont dans <code>AccesStudioService</code> ; 
 <ul>
   <li><strong>Une app cachée répond « Introuvable »</strong>, exactement comme une app qui n'existe pas : on ne révèle pas son existence.</li>
   <li><strong>Le serveur vérifie toujours</strong> : cacher un bouton n'est qu'un confort. Chaque page du Studio passe par <code>AccesStudioService.pourVoir</code> (lire) ou <code>pourModifier</code> (ajouter, enregistrer, supprimer une fiche).</li>
-  <li><strong>Champ « lien » vers une app cachée :</strong> le titre de la fiche liée s'affiche (l'administrateur a choisi de relier les deux apps), mais il n'est pas cliquable.</li>
+  <li><strong>Champ « lien » vers une app cachée :</strong> rien ne fuit. La liste affiche « (app cachée) » au lieu du titre de la fiche liée (et la recherche ne le trouve pas) ; le formulaire ne propose aucune fiche de cette app, et le serveur garde la valeur existante même si on lui en envoie une autre.</li>
+  <li><strong>Double vérification :</strong> les pages ne laissent entrer que les administrateurs sur « Qui a accès », et <code>AccesStudioService</code> le revérifie lui-même. Deux réglages envoyés au même instant (deux onglets) donnent un message clair au lieu d'une erreur.</li>
   <li><strong>Retirer un membre</strong> de l'organisation efface ses accès particuliers ; supprimer une app efface les siens (la base s'en charge : <code>on delete cascade</code>).</li>
   <li>Chaque changement de droits est noté dans le <strong>journal</strong> (« Accès Studio modifié »).</li>
 </ul>
@@ -965,7 +966,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>ConnexionUniqueTest</code></td><td>la configuration OpenID Connect est publiée, une personne non connectée passe par la page de connexion, le code s'échange contre un badge avec l'adresse e-mail, une adresse non prouvée est signalée dans le badge, une adresse de retour inconnue et un mauvais secret sont refusés, la fin de session ne renvoie que vers Présences</td></tr>
     <tr><td><code>AnnuaireApiTest</code></td><td>seule Présences, avec son secret, lit l'annuaire ; sans identifiants ou avec un mauvais secret : 401 ; organisation inconnue : 404</td></tr>
     <tr><td><code>StudioTest</code></td><td>un membre remplit une fiche (affichage formaté), chaque règle de saisie a son message, un prêt pointe vers un matériel, la recherche, les pages s'affichent, un simple membre ne définit pas les champs, une autre organisation ne voit pas l'app</td></tr>
-    <tr><td><code>AccesStudioTest</code></td><td>par défaut tout membre modifie ; une app cachée est introuvable sauf pour le trésorier choisi ; en consultation, la fiche est grisée et l'envoi refusé ; un accès particulier ne donne que plus ; retirer un membre efface ses accès ; la page « Qui a accès » est réservée aux administrateurs</td></tr>
+    <tr><td><code>AccesStudioTest</code></td><td>par défaut tout membre modifie ; une app cachée est introuvable sauf pour le trésorier choisi ; en consultation, la fiche est grisée et l'envoi refusé ; un accès particulier ne donne que plus ; un lien vers une app cachée ne révèle aucune fiche ; retirer un membre efface ses accès ; la page « Qui a accès » et ses envois sont réservés aux administrateurs (403), une valeur inconnue donne 400, un membre d'une autre organisation est introuvable</td></tr>
   </tbody>
 </table></div>
 <p>

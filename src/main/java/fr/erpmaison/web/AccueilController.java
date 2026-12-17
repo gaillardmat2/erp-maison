@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -57,7 +56,7 @@ public class AccueilController {
         Membre moi = droits.membreCourantOuRien(compte);
         model.addAttribute("apps", moi == null ? List.of() : apps.appsDe(moi.getOrganisation()));
         // Seulement les apps du Studio que cette personne a le droit de voir.
-        model.addAttribute("appsStudio", moi == null ? List.of() : new ArrayList<>(acces.visibles(moi).keySet()));
+        model.addAttribute("appsStudio", moi == null ? List.of() : acces.visibles(moi).stream().map(AccesStudioService.AppVisible::app).toList());
         return "accueil";
     }
 
