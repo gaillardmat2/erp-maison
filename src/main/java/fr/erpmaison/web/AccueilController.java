@@ -4,6 +4,7 @@ import fr.erpmaison.domaine.Membre;
 import fr.erpmaison.securite.CompteConnecte;
 import fr.erpmaison.securite.Droits;
 import fr.erpmaison.service.AppService;
+import fr.erpmaison.service.StudioService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,16 +23,19 @@ public class AccueilController {
 
     private final Droits droits;
     private final AppService apps;
+    private final StudioService studio;
 
     /**
      * Constructeur appele par Spring, qui fournit lui-meme ses outils.
      *
      * @param droits pour retrouver la personne connectee et son organisation
      * @param apps   pour lire les apps du lanceur
+     * @param studio pour lire les apps creees avec le Studio
      */
-    public AccueilController(Droits droits, AppService apps) {
+    public AccueilController(Droits droits, AppService apps, StudioService studio) {
         this.droits = droits;
         this.apps = apps;
+        this.studio = studio;
     }
 
     /**
@@ -51,6 +55,7 @@ public class AccueilController {
         droits.utilisateur(compte);
         Membre moi = droits.membreCourantOuRien(compte);
         model.addAttribute("apps", moi == null ? List.of() : apps.appsDe(moi.getOrganisation()));
+        model.addAttribute("appsStudio", moi == null ? List.of() : studio.appsDe(moi.getOrganisation()));
         return "accueil";
     }
 

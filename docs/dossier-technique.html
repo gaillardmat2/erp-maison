@@ -41,7 +41,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 4 (annuaire partagé avec Présences) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étape 5 (le Studio) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -52,6 +52,7 @@
     <li><a href="#liens-email">Invitations et mot de passe oublié</a></li>
     <li><a href="#connexion-unique">Connexion unique avec Présences</a></li>
     <li><a href="#annuaire">L'annuaire partagé avec Présences</a></li>
+    <li><a href="#studio">Le Studio : des apps sans coder</a></li>
     <li><a href="#code">Où trouver quoi dans le code</a></li>
     <li><a href="#donnees">Les données</a></li>
     <li><a href="#isolation">L'isolation entre organisations</a></li>
@@ -579,15 +580,98 @@ Seule la lecture de l'API, protégée par le secret partagé, fournit des donné
 </section>
 
 <!-- ================================================================== -->
+<section id="studio">
+<h2>8. Le Studio : des apps sans coder</h2>
+<p>
+  Le Studio permet à une organisation de se faire ses propres apps, à l'écran : <em>Matériel</em>, <em>Prêts</em>,
+  <em>Certificats médicaux</em>… Une app a des <strong>champs</strong> (les colonnes) et des <strong>fiches</strong>
+  (les lignes). Les apps du Studio apparaissent en tuiles sur l'accueil, à côté de Présences.
+</p>
+<figure>
+<svg viewBox="0 0 900 400" role="img" aria-labelledby="f7t f7d">
+  <title id="f7t">Les fonctions du Studio et leurs liens</title>
+  <desc id="f7d">Un administrateur crée une app, puis lui ajoute des champs. Les membres créent des fiches, qui remplissent ces champs ; chaque valeur est vérifiée selon la sorte du champ. Un champ de sorte lien pointe vers une autre app : la fiche choisit alors une fiche de cette autre app. La liste des fiches affiche les quatre premiers champs et permet de chercher.</desc>
+  <defs><marker id="f7f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker></defs>
+  <text x="20" y="28" class="t" fill="#6d28d9">Administrateurs</text>
+  <rect x="20" y="40" width="200" height="70" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="120" y="68" text-anchor="middle" class="t">1. Créer l'app</text>
+  <text x="120" y="88" text-anchor="middle" class="s">nom, couleur de tuile</text>
+  <rect x="270" y="40" width="240" height="70" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="390" y="68" text-anchor="middle" class="t">2. Ajouter les champs</text>
+  <text x="390" y="88" text-anchor="middle" class="s">texte, date, choix, lien…</text>
+  <line x1="220" y1="75" x2="266" y2="75" stroke="#474b60" stroke-width="1.5" marker-end="url(#f7f)"/>
+
+  <text x="20" y="168" class="t" fill="#1e40af">Tous les membres</text>
+  <rect x="20" y="180" width="200" height="70" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="120" y="208" text-anchor="middle" class="t">3. Remplir une fiche</text>
+  <text x="120" y="228" text-anchor="middle" class="s">un champ de saisie par champ</text>
+  <rect x="270" y="180" width="240" height="70" rx="12" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="390" y="208" text-anchor="middle" class="t">4. Vérifier chaque valeur</text>
+  <text x="390" y="228" text-anchor="middle" class="s">StudioService.verifier</text>
+  <rect x="560" y="180" width="300" height="70" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="710" y="208" text-anchor="middle" class="t">5. Liste et recherche</text>
+  <text x="710" y="228" text-anchor="middle" class="s">4 premiers champs en colonnes</text>
+  <line x1="390" y1="110" x2="390" y2="176" stroke="#474b60" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#f7f)"/>
+  <text x="400" y="148" class="l">les champs donnent la forme du formulaire</text>
+  <line x1="220" y1="215" x2="266" y2="215" stroke="#474b60" stroke-width="1.5" marker-end="url(#f7f)"/>
+  <line x1="510" y1="215" x2="556" y2="215" stroke="#474b60" stroke-width="1.5" marker-end="url(#f7f)"/>
+
+  <rect x="20" y="300" width="400" height="70" rx="12" fill="#fff4e0" stroke="#d97706"/>
+  <text x="220" y="328" text-anchor="middle" class="t">Champ « lien » : Prêts → Matériel</text>
+  <text x="220" y="348" text-anchor="middle" class="s">la fiche d'un prêt choisit une fiche du matériel</text>
+  <line x1="120" y1="250" x2="120" y2="296" stroke="#474b60" stroke-width="1.5" marker-end="url(#f7f)"/>
+  <text x="470" y="330" class="l">La liste affiche le titre de la fiche liée (son premier champ),</text>
+  <text x="470" y="348" class="l">cliquable. Si elle est supprimée : « (fiche supprimée) ».</text>
+</svg>
+<figcaption>Figure 7 — Les administrateurs donnent la forme (app, champs) ; tous les membres remplissent les fiches.
+Toutes les règles sont dans <code>StudioService</code> ; les pages dans <code>StudioController</code> et <code>templates/studio/</code>.</figcaption>
+</figure>
+
+<h3>Comment les fiches sont rangées</h3>
+<p>
+  Trois tables (migration <code>V4__studio.sql</code>) : <code>studio_app</code>, <code>studio_champ</code> et
+  <code>studio_fiche</code>. Les valeurs d'une fiche sont rangées ensemble, en JSON, dans une seule colonne :
+  <code>{"12":"Ballon","13":"2026-12-16"}</code> (numéro du champ → valeur). Ajouter ou supprimer un champ ne change donc
+  aucune table : c'est ce qui permet de créer une app à l'écran. Un champ supprimé laisse ses valeurs dans les fiches,
+  mais elles ne s'affichent plus.
+</p>
+
+<h3>Les sortes de champs</h3>
+<div class="tableau"><table>
+  <thead><tr><th>Sorte</th><th>Saisie</th><th>Règle</th><th>Affichage</th></tr></thead>
+  <tbody>
+    <tr><td>Texte</td><td>une ligne</td><td>200 caractères au plus</td><td>tel quel</td></tr>
+    <tr><td>Long texte (notes)</td><td>zone de texte</td><td>4000 caractères au plus</td><td>tel quel</td></tr>
+    <tr><td>Nombre</td><td>clavier numérique</td><td>« 12,5 » ou « 1 000 » acceptés</td><td>virgule décimale</td></tr>
+    <tr><td>Date</td><td>calendrier</td><td>date valable</td><td>jj/mm/aaaa</td></tr>
+    <tr><td>Oui / non</td><td>case à cocher</td><td>—</td><td>Oui ou Non</td></tr>
+    <tr><td>Liste de choix</td><td>liste déroulante</td><td>une valeur de la liste</td><td>tel quel</td></tr>
+    <tr><td>E-mail</td><td>clavier e-mail</td><td>forme nom@domaine.be</td><td>cliquable (écrire)</td></tr>
+    <tr><td>Téléphone</td><td>clavier téléphone</td><td>chiffres, espaces, +</td><td>cliquable (appeler)</td></tr>
+    <tr><td>Lien vers une autre app</td><td>liste des fiches de l'app liée</td><td>la fiche doit exister</td><td>titre de la fiche, cliquable</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Les règles</h3>
+<ul>
+  <li><strong>Qui fait quoi :</strong> propriétaires et administrateurs créent et suppriment les apps, et définissent les champs ; <strong>tous les membres</strong> ajoutent, modifient et suppriment les fiches.</li>
+  <li><strong>Isolation :</strong> une app est toujours cherchée dans l'organisation de la personne connectée, un champ ou une fiche dans son app. Un numéro trafiqué donne « Introuvable ».</li>
+  <li><strong>Le premier champ est le titre</strong> de la fiche : c'est lui qu'affichent les liens et que suit le tri. Le bouton « ↑ Monter » change l'ordre.</li>
+  <li><strong>Supprimer une app</strong> supprime ses champs et ses fiches ; les champs « lien » qui pointaient vers elle restent, vides, avec la mention « app liée supprimée ».</li>
+  <li><strong>Erreur de saisie :</strong> le formulaire revient avec ce qui a été tapé et un message sous chaque champ fautif ; rien n'est enregistré.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
 <section id="code">
-<h2>8. Où trouver quoi dans le code</h2>
+<h2>9. Où trouver quoi dans le code</h2>
 <p>Tout le code Java est dans <code>src/main/java/fr/erpmaison/</code>, rangé par rôle :</p>
 <div class="tableau"><table>
   <thead><tr><th>Dossier</th><th>Rôle</th><th>Exemples</th></tr></thead>
   <tbody>
     <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
-    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, Demarrage</td></tr>
+    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, Demarrage</td></tr>
     <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ConfigApiApps, ClientsConnus, Droits, OrganisationCourante</td></tr>
     <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController (l'API des apps)</td></tr>
     <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
@@ -616,10 +700,10 @@ Seule la lecture de l'API, protégée par le secret partagé, fournit des donné
 
 <!-- ================================================================== -->
 <section id="donnees">
-<h2>9. Les données</h2>
+<h2>10. Les données</h2>
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
 PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
-<code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>. Six tables :</p>
+<code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>, l'étape 5 <code>V4__studio.sql</code>. Neuf tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
@@ -629,6 +713,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
     <tr><td><code>app_installee</code></td><td>nom, description, adresse, couleur</td><td>une organisation</td></tr>
     <tr><td><code>evenement_journal</code></td><td>auteur, action, détail, quand</td><td>une organisation (vide pour la plateforme)</td></tr>
     <tr><td><code>jeton_compte</code></td><td>type (INVITATION, REINITIALISATION), empreinte du jeton, date d'expiration, date d'usage, <code>par_email</code> (vrai si le lien est réellement parti par e-mail)</td><td>un utilisateur</td></tr>
+    <tr><td><code>studio_app</code>, <code>studio_champ</code>, <code>studio_fiche</code></td><td>les apps du Studio, leurs champs et leurs fiches (valeurs en JSON) — voir <a href="#studio">Le Studio</a></td><td>une organisation ; un champ « lien » désigne une autre app</td></tr>
   </tbody>
 </table></div>
 <div class="encadre attention">
@@ -645,7 +730,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="isolation">
-<h2>10. L'isolation entre organisations</h2>
+<h2>11. L'isolation entre organisations</h2>
 <p>Trois règles, appliquées partout :</p>
 <ol>
   <li><strong>Toute donnée d'une organisation porte <code>organisation_id</code>.</strong></li>
@@ -670,7 +755,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="droits">
-<h2>11. Les rôles et les droits</h2>
+<h2>12. Les rôles et les droits</h2>
 <div class="tableau"><table>
   <thead><tr><th>Peut…</th><th>Membre</th><th>Administrateur</th><th>Propriétaire</th><th>Super-admin</th></tr></thead>
   <tbody>
@@ -696,7 +781,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="erreurs">
-<h2>12. Quand quelque chose ne va pas</h2>
+<h2>13. Quand quelque chose ne va pas</h2>
 <p>Trois sortes d'erreurs, toutes dans le dossier <code>erreur</code> :</p>
 <div class="tableau"><table>
   <thead><tr><th>Classe</th><th>Quand</th><th>Code</th></tr></thead>
@@ -722,7 +807,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="affichage">
-<h2>13. Couleurs et affichage</h2>
+<h2>14. Couleurs et affichage</h2>
 <ul>
   <li><strong>Clair par défaut, sombre automatiquement</strong> si l'appareil est en mode sombre. Toutes les couleurs sont des variables en tête de <code>erp.css</code> ; ailleurs, la feuille ne lit que ces variables.</li>
   <li><strong>Les tuiles</strong> prennent leurs couleurs dans <code>Couleurs.java</code>, la même palette que Présences, assez franche pour un texte blanc dans les deux modes.</li>
@@ -734,7 +819,7 @@ PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L
 
 <!-- ================================================================== -->
 <section id="poste">
-<h2>14. Lancer l'ERP sur son poste</h2>
+<h2>15. Lancer l'ERP sur son poste</h2>
 <p>Il faut Java 21 et Maven (ou IntelliJ, qui contient Maven).</p>
 <pre><code>cd C:\Users\matthys.gaillard\Music\erp-maison
 mvn spring-boot:run</code></pre>
@@ -753,7 +838,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="deploiement">
-<h2>15. Mettre en ligne</h2>
+<h2>16. Mettre en ligne</h2>
 <h3>La base : Supabase</h3>
 <ol>
   <li>Créer un projet Supabase (région Europe).</li>
@@ -804,7 +889,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="tests">
-<h2>16. Tests et vérifications</h2>
+<h2>17. Tests et vérifications</h2>
 <p>
   GitHub Actions (<code>.github/workflows/build.yml</code>) compile et teste l'ERP à chaque poussée. Les tests
   démarrent l'ERP sur une base H2 avec les <strong>vraies migrations</strong> : une page cassée, une règle
@@ -818,6 +903,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>LiensParEmailTest</code></td><td>un lien ne sert qu'une fois, un lien périmé ne sert plus, un nouveau lien annule l'ancien, « mot de passe oublié » répond pareil avec ou sans compte, la réinitialisation change le mot de passe, un mot de passe trop court est refusé sans gâcher le lien, un compte jamais activé est réinvité par un autre club, seul un lien parti par e-mail prouve l'adresse</td></tr>
     <tr><td><code>ConnexionUniqueTest</code></td><td>la configuration OpenID Connect est publiée, une personne non connectée passe par la page de connexion, le code s'échange contre un badge avec l'adresse e-mail, une adresse non prouvée est signalée dans le badge, une adresse de retour inconnue et un mauvais secret sont refusés, la fin de session ne renvoie que vers Présences</td></tr>
     <tr><td><code>AnnuaireApiTest</code></td><td>seule Présences, avec son secret, lit l'annuaire ; sans identifiants ou avec un mauvais secret : 401 ; organisation inconnue : 404</td></tr>
+    <tr><td><code>StudioTest</code></td><td>un membre remplit une fiche (affichage formaté), chaque règle de saisie a son message, un prêt pointe vers un matériel, la recherche, les pages s'affichent, un simple membre ne définit pas les champs, une autre organisation ne voit pas l'app</td></tr>
   </tbody>
 </table></div>
 <p>
@@ -829,7 +915,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="feuille">
-<h2>17. Feuille de route</h2>
+<h2>18. Feuille de route</h2>
 <div class="tableau"><table>
   <thead><tr><th>Étape</th><th>Contenu</th><th>État</th></tr></thead>
   <tbody>
@@ -837,7 +923,7 @@ mvn spring-boot:run</code></pre>
     <tr><td>2. Invitations</td><td>invitation par e-mail, mot de passe oublié</td><td>livrée</td></tr>
     <tr><td>3. Connexion unique</td><td>« Se connecter avec l'ERP » dans Présences (OpenID Connect)</td><td>livrée</td></tr>
     <tr><td>4. Annuaire et API</td><td>un membre de l'ERP devient moniteur du club Présences relié</td><td>livrée</td></tr>
-    <tr><td>5. Studio</td><td>créer une app à l'écran : champs, liste, formulaire, droits</td><td>à venir</td></tr>
+    <tr><td>5. Studio</td><td>créer une app à l'écran : champs (9 sortes, dont le lien entre apps), liste, recherche, fiches</td><td>livrée</td></tr>
     <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires reliés au Studio</td><td>à venir</td></tr>
     <tr><td>7. Sites codés</td><td>brancher un site développé à part sur la connexion et l'API</td><td>à venir</td></tr>
     <tr><td>8. Plus tard</td><td>automatisations, tableau de bord, abonnements, domaines personnalisés</td><td>à venir</td></tr>
@@ -847,7 +933,13 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="historique">
-<h2>18. Historique des étapes</h2>
+<h2>19. Historique des étapes</h2>
+<h3>Étape 5 — le Studio (décembre 2026)</h3>
+<ul>
+  <li>Créer une app à l'écran : nom, couleur, champs de neuf sortes (texte, long texte, nombre, date, oui/non, liste de choix, e-mail, téléphone, lien vers une autre app).</li>
+  <li>Fiches : liste avec recherche, formulaire adapté à chaque sorte, messages d'erreur champ par champ ; tous les membres les remplissent.</li>
+  <li>Tuiles des apps du Studio sur l'accueil ; migration <code>V4__studio.sql</code>.</li>
+</ul>
 <h3>Étape 4 — annuaire partagé avec Présences (décembre 2026)</h3>
 <ul>
   <li>API pour les apps (<code>/api/annuaire/…</code>), protégée par l'identifiant et le secret de l'app.</li>

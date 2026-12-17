@@ -29,7 +29,19 @@
                 <span class="tuile-nom" th:text="${app.nom}">Présences</span>
                 <span class="tuile-texte" th:if="${app.description != null}" th:text="${app.description}">Description</span>
             </a>
-            <p th:if="${apps.isEmpty() and !moi.peutAdministrer()}" class="vide">
+            <!-- Les apps creees avec le Studio : elles s'ouvrent dans l'ERP meme. -->
+            <a th:each="app : ${appsStudio}" class="tuile" th:href="@{/studio/apps/{id}(id=${app.id})}"
+               th:style="'--couleur:' + ${app.couleur}">
+                <span class="tuile-initiale" aria-hidden="true" th:text="${#strings.substring(app.nom, 0, 1)}">M</span>
+                <span class="tuile-nom" th:text="${app.nom}">Matériel</span>
+                <span class="tuile-texte" th:if="${app.description != null}" th:text="${app.description}">Description</span>
+            </a>
+            <a class="tuile tuile-vide" th:href="@{/studio}">
+                <span class="tuile-initiale" aria-hidden="true">✦</span>
+                <span class="tuile-nom">Studio</span>
+                <span class="tuile-texte" th:text="${moi.peutAdministrer()} ? 'Créer une app sur mesure, sans coder' : 'Les apps faites sur mesure'">Créer une app</span>
+            </a>
+            <p th:if="${apps.isEmpty() and appsStudio.isEmpty() and !moi.peutAdministrer()}" class="vide">
                 Aucune app pour l'instant.
             </p>
             <a th:if="${apps.isEmpty() and moi.peutAdministrer()}" class="tuile tuile-vide" th:href="@{/apps}">

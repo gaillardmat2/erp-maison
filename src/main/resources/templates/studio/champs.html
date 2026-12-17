@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!--
+  Les champs d'une app du Studio (StudioController.champs), pour les
+  proprietaires et administrateurs : la liste (dans l'ordre, le premier sert de
+  titre aux fiches), et le formulaire pour en ajouter un. Les zones « Choix »
+  et « App liee » ne servent qu'aux sortes de champ qui les utilisent.
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Champs de ' + ${app.nom})}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <a th:href="@{/studio/apps/{id}(id=${app.id})}" class="retour" th:text="'← ' + ${app.nom}">← Matériel</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1 th:text="'Champs de ' + ${app.nom}">Champs</h1>
+    <p class="sous-titre">Le premier champ sert de titre aux fiches. Les quatre premiers sont les colonnes de la liste.</p>
+
+    <section class="carte">
+        <p th:if="${champs.isEmpty()}" class="vide">Aucun champ pour l'instant : ajoutez le premier ci-dessous.</p>
+        <div class="tableau-defilant" th:unless="${champs.isEmpty()}">
+            <table class="tableau-adaptatif">
+                <thead>
+                <tr><th scope="col">Nom</th><th scope="col">Sorte</th><th scope="col">Obligatoire</th><th scope="col"><span class="invisible">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="c, etat : ${champs}">
+                    <td th:text="${c.nom}">Nom</td>
+                    <td data-titre="Sorte">
+                        <span th:text="${c.type.libelle}">Texte</span>
+                        <span th:if="${c.type.name() == 'CHOIX'}" class="aide" th:text="'(' + ${#strings.listJoin(c.listeDesChoix(), ', ')} + ')'">(a, b)</span>
+                        <span th:if="${c.type.name() == 'LIEN' and c.appLiee == null}" class="etiquette etiquette-attente">app liée supprimée</span>
+                    </td>
+                    <td data-titre="Obligatoire" th:text="${c.obligatoire} ? 'Oui' : 'Non'">Non</td>
+                    <td class="actions">
+                        <form th:unless="${etat.first}" th:action="@{/studio/apps/{id}/champs/{c}/monter(id=${app.id}, c=${c.id})}" method="post">
+                            <button type="submit" class="bouton">↑ Monter</button>
+                        </form>
+                        <form th:action="@{/studio/apps/{id}/champs/{c}/suppression(id=${app.id}, c=${c.id})}" method="post"
+                              th:attr="data-confirmer='Supprimer le champ ' + ${c.nom} + ' ? Les valeurs déjà saisies ne s\'afficheront plus.'">
+                            <button type="submit" class="bouton bouton-danger">Supprimer</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="carte">
+        <h2>Ajouter un champ</h2>
+        <form th:action="@{/studio/apps/{id}/champs(id=${app.id})}" method="post" class="formulaire grille">
+            <div class="champ">
+                <label for="nom">Nom du champ</label>
+                <input type="text" id="nom" name="nom" maxlength="60" required placeholder="Date d'achat">
+            </div>
+            <div class="champ">
+                <label for="type">Sorte</label>
+                <select id="type" name="type" required>
+                    <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.libelle}">Texte</option>
+                </select>
+            </div>
+            <div class="champ champ-large">
+                <label class="case"><input type="checkbox" name="obligatoire" value="true"> Obligatoire</label>
+            </div>
+            <div class="champ champ-large">
+                <label for="choix">Choix possibles, un par ligne <span class="facultatif">(seulement pour « Liste de choix »)</span></label>
+                <textarea id="choix" name="choix" maxlength="2000" placeholder="Neuf&#10;Usé&#10;À remplacer"></textarea>
+            </div>
+            <div class="champ champ-large">
+                <label for="appLiee">App liée <span class="facultatif">(seulement pour « Lien vers une autre app »)</span></label>
+                <select id="appLiee" name="appLiee">
+                    <option value="">—</option>
+                    <option th:each="a : ${autresApps}" th:value="${a.id}" th:text="${a.nom}">Matériel</option>
+                </select>
+            </div>
+            <div class="champ champ-bouton">
+                <button type="submit" class="bouton bouton-principal">Ajouter le champ</button>
+            </div>
+        </form>
+    </section>
+
+    <p><a class="bouton" th:href="@{/studio/apps/{id}(id=${app.id})}">Voir les fiches</a></p>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

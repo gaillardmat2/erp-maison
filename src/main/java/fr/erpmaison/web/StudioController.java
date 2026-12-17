@@ -1,0 +1,328 @@
+package fr.erpmaison.web;
+
+import fr.erpmaison.domaine.Couleurs;
+import fr.erpmaison.domaine.Membre;
+import fr.erpmaison.domaine.StudioApp;
+import fr.erpmaison.domaine.TypeChamp;
+import fr.erpmaison.securite.CompteConnecte;
+import fr.erpmaison.securite.Droits;
+import fr.erpmaison.service.StudioService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Les pages du Studio (etape 5) : la liste des apps, la liste des fiches d'une
+ * app, une fiche, et les champs d'une app.
+ *
+ * <p>Qui peut quoi : tout membre de l'organisation voit les apps et ajoute,
+ * modifie ou supprime des fiches ({@link Droits#membre}) ; creer ou supprimer
+ * une app, et definir ses champs, est reserve aux proprietaires et
+ * administrateurs ({@link Droits#administrateur}). Les regles elles-memes sont
+ * dans {@link StudioService}.</p>
+ */
+@Controller
+@RequestMapping("/studio")
+public class StudioController {
+
+    private final Droits droits;
+    private final StudioService studio;
+
+    /**
+     * @param droits pour retrouver le membre connecte et verifier son role
+     * @param studio les regles du Studio
+     */
+    public StudioController(Droits droits, StudioService studio) {
+        this.droits = droits;
+        this.studio = studio;
+    }
+
+    // ================================================================ apps
+
+    /**
+     * La page d'accueil du Studio : les apps de l'organisation, et le
+     * formulaire de creation pour les administrateurs.
+     *
+     * @param compte la personne connectee
+     * @param model  le modele de la page
+     * @return le gabarit studio/apps.html
+     */
+    @GetMapping
+    public String apps(@AuthenticationPrincipal CompteConnecte compte, Model model) {
+        Membre moi = droits.membre(compte);
+        List<StudioApp> liste = studio.appsDe(moi.getOrganisation());
+        model.addAttribute("apps", liste);
+        model.addAttribute("couleurs", Couleurs.TOUTES);
+        return "studio/apps";
+    }
+
+    /**
+     * Cree une app, puis ouvre la page de ses champs.
+     *
+     * @param compte      la personne connectee (proprietaire ou administrateur)
+     * @param nom         le nom de l'app
+     * @param description sa description (facultative)
+     * @param couleur     la couleur de sa tuile
+     * @param flash       pour le message affiche ensuite
+     * @return la page des champs de la nouvelle app
+     */
+    @PostMapping("/apps")
+    public String creerApp(@AuthenticationPrincipal CompteConnecte compte, @RequestParam String nom,
+                           @RequestParam(required = false) String description,
+                           @RequestParam(required = false) String couleur, RedirectAttributes flash) {
+        StudioApp app = studio.creerApp(droits.administrateur(compte), nom, description, couleur);
+        flash.addFlashAttribute("info", "App « " + app.getNom() + " » créée. Ajoutez-lui ses champs.");
+        return "redirect:/studio/apps/" + app.getId() + "/champs";
+    }
+
+    /**
+     * Supprime une app et toutes ses fiches.
+     *
+     * @param compte la personne connectee (proprietaire ou administrateur)
+     * @param id     le numero de l'app
+     * @param flash  pour le message affiche ensuite
+     * @return la liste des apps
+     */
+    @PostMapping("/apps/{id}/suppression")
+    public String supprimerApp(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                               RedirectAttributes flash) {
+        studio.supprimerApp(droits.administrateur(compte), id);
+        flash.addFlashAttribute("info", "App supprimée, avec toutes ses fiches.");
+        return "redirect:/studio";
+    }
+
+    // ============================================================== fiches
+
+    /**
+     * La liste des fiches d'une app, avec la recherche.
+     *
+     * @param compte    la personne connectee
+     * @param id        le numero de l'app
+     * @param recherche le texte cherche (facultatif)
+     * @param model     le modele de la page
+     * @return le gabarit studio/app.html
+     */
+    @GetMapping("/apps/{id}")
+    public String app(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                      @RequestParam(name = "q", required = false) String recherche, Model model) {
+        Membre moi = droits.membre(compte);
+        StudioApp app = studio.app(moi, id);
+        model.addAttribute("app", app);
+        model.addAttribute("liste", studio.liste(app, recherche));
+        model.addAttribute("recherche", recherche == null ? "" : recherche);
+        return "studio/app";
+    }
+
+    /**
+     * Le formulaire d'une nouvelle fiche.
+     *
+     * @param compte la personne connectee
+     * @param id     le numero de l'app
+     * @param model  le modele de la page
+     * @return le gabarit studio/fiche.html
+     */
+    @GetMapping("/apps/{id}/fiches/nouvelle")
+    public String nouvelleFiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id, Model model) {
+        StudioApp app = studio.app(droits.membre(compte), id);
+        return afficherFiche(model, app, null, studio.formulaire(app, null));
+    }
+
+    /**
+     * Le formulaire d'une fiche existante.
+     *
+     * @param compte  la personne connectee
+     * @param id      le numero de l'app
+     * @param ficheId le numero de la fiche
+     * @param model   le modele de la page
+     * @return le gabarit studio/fiche.html
+     */
+    @GetMapping("/apps/{id}/fiches/{ficheId}")
+    public String fiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                        @PathVariable Long ficheId, Model model) {
+        StudioApp app = studio.app(droits.membre(compte), id);
+        return afficherFiche(model, app, ficheId, studio.formulaire(app, ficheId));
+    }
+
+    /**
+     * Enregistre une nouvelle fiche.
+     *
+     * @param compte la personne connectee
+     * @param id     le numero de l'app
+     * @param saisie ce que le formulaire envoie (« c12 » → valeur du champ 12)
+     * @param model  le modele, si le formulaire doit etre reaffiche avec des erreurs
+     * @param flash  pour le message affiche ensuite
+     * @return la liste des fiches, ou le formulaire avec les erreurs
+     */
+    @PostMapping("/apps/{id}/fiches")
+    public String creerFiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                             @RequestParam Map<String, String> saisie, Model model, RedirectAttributes flash) {
+        return enregistrer(compte, id, null, saisie, model, flash);
+    }
+
+    /**
+     * Enregistre les modifications d'une fiche.
+     *
+     * @param compte  la personne connectee
+     * @param id      le numero de l'app
+     * @param ficheId le numero de la fiche
+     * @param saisie  ce que le formulaire envoie
+     * @param model   le modele, si le formulaire doit etre reaffiche avec des erreurs
+     * @param flash   pour le message affiche ensuite
+     * @return la liste des fiches, ou le formulaire avec les erreurs
+     */
+    @PostMapping("/apps/{id}/fiches/{ficheId}")
+    public String modifierFiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                                @PathVariable Long ficheId, @RequestParam Map<String, String> saisie,
+                                Model model, RedirectAttributes flash) {
+        return enregistrer(compte, id, ficheId, saisie, model, flash);
+    }
+
+    /**
+     * Supprime une fiche.
+     *
+     * @param compte  la personne connectee
+     * @param id      le numero de l'app
+     * @param ficheId le numero de la fiche
+     * @param flash   pour le message affiche ensuite
+     * @return la liste des fiches
+     */
+    @PostMapping("/apps/{id}/fiches/{ficheId}/suppression")
+    public String supprimerFiche(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                                 @PathVariable Long ficheId, RedirectAttributes flash) {
+        Membre moi = droits.membre(compte);
+        studio.supprimerFiche(moi, studio.app(moi, id), ficheId);
+        flash.addFlashAttribute("info", "Fiche supprimée.");
+        return "redirect:/studio/apps/" + id;
+    }
+
+    // ============================================================== champs
+
+    /**
+     * La page des champs d'une app (administrateurs).
+     *
+     * @param compte la personne connectee (proprietaire ou administrateur)
+     * @param id     le numero de l'app
+     * @param model  le modele de la page
+     * @return le gabarit studio/champs.html
+     */
+    @GetMapping("/apps/{id}/champs")
+    public String champs(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id, Model model) {
+        Membre admin = droits.administrateur(compte);
+        StudioApp app = studio.app(admin, id);
+        model.addAttribute("app", app);
+        model.addAttribute("champs", studio.champsDe(app));
+        model.addAttribute("types", TypeChamp.values());
+        model.addAttribute("autresApps", studio.appsDe(admin.getOrganisation()));
+        return "studio/champs";
+    }
+
+    /**
+     * Ajoute un champ a une app.
+     *
+     * @param compte      la personne connectee (proprietaire ou administrateur)
+     * @param id          le numero de l'app
+     * @param nom         le nom du champ
+     * @param type        sa sorte
+     * @param obligatoire present si la case « obligatoire » est cochee
+     * @param choix       pour CHOIX, les valeurs permises (une par ligne)
+     * @param appLiee     pour LIEN, le numero de l'app liee
+     * @param flash       pour le message affiche ensuite
+     * @return la page des champs
+     */
+    @PostMapping("/apps/{id}/champs")
+    public String ajouterChamp(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                               @RequestParam String nom, @RequestParam TypeChamp type,
+                               @RequestParam(required = false) String obligatoire,
+                               @RequestParam(required = false) String choix,
+                               @RequestParam(required = false) Long appLiee, RedirectAttributes flash) {
+        studio.ajouterChamp(droits.administrateur(compte), id, nom, type, obligatoire != null, choix, appLiee);
+        flash.addFlashAttribute("info", "Champ « " + nom.trim() + " » ajouté.");
+        return "redirect:/studio/apps/" + id + "/champs";
+    }
+
+    /**
+     * Fait monter un champ d'une place.
+     *
+     * @param compte  la personne connectee (proprietaire ou administrateur)
+     * @param id      le numero de l'app
+     * @param champId le numero du champ
+     * @return la page des champs
+     */
+    @PostMapping("/apps/{id}/champs/{champId}/monter")
+    public String monterChamp(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                              @PathVariable Long champId) {
+        studio.monterChamp(droits.administrateur(compte), id, champId);
+        return "redirect:/studio/apps/" + id + "/champs";
+    }
+
+    /**
+     * Supprime un champ.
+     *
+     * @param compte  la personne connectee (proprietaire ou administrateur)
+     * @param id      le numero de l'app
+     * @param champId le numero du champ
+     * @param flash   pour le message affiche ensuite
+     * @return la page des champs
+     */
+    @PostMapping("/apps/{id}/champs/{champId}/suppression")
+    public String supprimerChamp(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
+                                 @PathVariable Long champId, RedirectAttributes flash) {
+        studio.supprimerChamp(droits.administrateur(compte), id, champId);
+        flash.addFlashAttribute("info", "Champ supprimé.");
+        return "redirect:/studio/apps/" + id + "/champs";
+    }
+
+    // ============================================================== outils
+
+    /**
+     * Enregistre une fiche ; en cas d'erreur de saisie, reaffiche le formulaire
+     * avec ce qui a ete tape et un message sous chaque champ fautif.
+     *
+     * @param compte  la personne connectee
+     * @param id      le numero de l'app
+     * @param ficheId le numero de la fiche, ou null pour une nouvelle
+     * @param saisie  ce que le formulaire envoie
+     * @param model   le modele, pour reafficher le formulaire
+     * @param flash   pour le message affiche apres l'enregistrement
+     * @return la liste des fiches, ou le formulaire
+     */
+    private String enregistrer(CompteConnecte compte, Long id, Long ficheId, Map<String, String> saisie,
+                               Model model, RedirectAttributes flash) {
+        Membre moi = droits.membre(compte);
+        StudioApp app = studio.app(moi, id);
+        try {
+            studio.enregistrer(moi, app, ficheId, saisie);
+        } catch (StudioService.SaisieInvalide erreurs) {
+            model.addAttribute("erreurTitre", "Fiche non enregistrée");
+            model.addAttribute("erreurMessage", erreurs.getMessage());
+            return afficherFiche(model, app, ficheId, erreurs.getChamps());
+        }
+        flash.addFlashAttribute("info", ficheId == null ? "Fiche ajoutée." : "Fiche enregistrée.");
+        return "redirect:/studio/apps/" + id;
+    }
+
+    /**
+     * Prepare le gabarit d'une fiche.
+     *
+     * @param model   le modele de la page
+     * @param app     l'app
+     * @param ficheId le numero de la fiche, ou null pour une nouvelle
+     * @param champs  le formulaire (valeurs, options, erreurs)
+     * @return le gabarit studio/fiche.html
+     */
+    private String afficherFiche(Model model, StudioApp app, Long ficheId, List<StudioService.ChampSaisi> champs) {
+        model.addAttribute("app", app);
+        model.addAttribute("ficheId", ficheId);
+        model.addAttribute("champs", champs);
+        return "studio/fiche";
+    }
+}

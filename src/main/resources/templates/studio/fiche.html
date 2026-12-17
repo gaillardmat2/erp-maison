@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!--
+  Une fiche d'une app du Studio (StudioController.nouvelleFiche / fiche) : un
+  champ de saisie par champ de l'app, adapte a sa sorte (date, case a cocher,
+  liste...). En cas d'erreur, le formulaire revient avec ce qui a ete tape et
+  un message sous chaque champ fautif. Le nom de chaque champ envoye est
+  « c » suivi du numero du champ (c12).
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete(${app.nom})}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu contenu-etroit">
+    <a th:href="@{/studio/apps/{id}(id=${app.id})}" class="retour" th:text="'← ' + ${app.nom}">← Matériel</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1 th:text="${ficheId == null} ? 'Nouvelle fiche' : 'Fiche n° ' + ${ficheId}">Nouvelle fiche</h1>
+
+    <section class="carte">
+        <form method="post" class="formulaire"
+              th:action="${ficheId == null} ? @{/studio/apps/{id}/fiches(id=${app.id})} : @{/studio/apps/{id}/fiches/{f}(id=${app.id}, f=${ficheId})}">
+            <div class="champ" th:each="cs : ${champs}" th:with="nom='c' + ${cs.champ.id}, type=${cs.champ.type.name()}">
+                <th:block th:if="${type != 'OUI_NON'}">
+                    <label th:for="${nom}">
+                        <span th:text="${cs.champ.nom}">Nom</span>
+                        <span th:unless="${cs.champ.obligatoire}" class="facultatif">(facultatif)</span>
+                    </label>
+                </th:block>
+
+                <input th:if="${type == 'TEXTE'}" type="text" th:id="${nom}" th:name="${nom}" maxlength="200"
+                       th:value="${cs.valeur}" th:required="${cs.champ.obligatoire}">
+                <textarea th:if="${type == 'NOTES'}" th:id="${nom}" th:name="${nom}" maxlength="4000"
+                          th:text="${cs.valeur}" th:required="${cs.champ.obligatoire}"></textarea>
+                <input th:if="${type == 'NOMBRE'}" type="text" inputmode="decimal" th:id="${nom}" th:name="${nom}"
+                       th:value="${cs.valeur == null} ? '' : ${#strings.replace(cs.valeur, '.', ',')}"
+                       th:required="${cs.champ.obligatoire}">
+                <input th:if="${type == 'DATE'}" type="date" th:id="${nom}" th:name="${nom}"
+                       th:value="${cs.valeur}" th:required="${cs.champ.obligatoire}">
+                <input th:if="${type == 'EMAIL'}" type="email" th:id="${nom}" th:name="${nom}" maxlength="160"
+                       th:value="${cs.valeur}" th:required="${cs.champ.obligatoire}">
+                <input th:if="${type == 'TELEPHONE'}" type="tel" th:id="${nom}" th:name="${nom}" maxlength="25"
+                       th:value="${cs.valeur}" th:required="${cs.champ.obligatoire}">
+                <label th:if="${type == 'OUI_NON'}" class="case">
+                    <input type="checkbox" th:id="${nom}" th:name="${nom}" value="true"
+                           th:checked="${cs.valeur == 'true'}">
+                    <span th:text="${cs.champ.nom}">Rendu</span>
+                </label>
+                <select th:if="${type == 'CHOIX' or type == 'LIEN'}" th:id="${nom}" th:name="${nom}"
+                        th:required="${cs.champ.obligatoire}">
+                    <option value="">—</option>
+                    <option th:each="o : ${cs.options}" th:value="${o.valeur}" th:text="${o.libelle}"
+                            th:selected="${o.valeur == cs.valeur}">Choix</option>
+                </select>
+                <span th:if="${type == 'LIEN' and cs.champ.appLiee == null}" class="aide">
+                    L'app liée à ce champ a été supprimée.
+                </span>
+
+                <span class="erreur-champ" th:if="${cs.erreur != null}" th:text="${cs.erreur}">Erreur</span>
+            </div>
+
+            <div class="boutons">
+                <button type="submit" class="bouton bouton-principal">Enregistrer</button>
+                <a class="bouton" th:href="@{/studio/apps/{id}(id=${app.id})}">Annuler</a>
+            </div>
+        </form>
+    </section>
+
+    <form th:if="${ficheId != null}" method="post"
+          th:action="@{/studio/apps/{id}/fiches/{f}/suppression(id=${app.id}, f=${ficheId})}"
+          data-confirmer="Supprimer cette fiche ? C'est définitif.">
+        <button type="submit" class="bouton bouton-danger">Supprimer la fiche</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

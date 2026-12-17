@@ -178,15 +178,20 @@ code { font-family: ui-monospace, Consolas, monospace; }
 .champ { display: flex; flex-direction: column; gap: 4px; min-width: 0; border: 0; padding: 0; margin: 0; }
 .champ-large { grid-column: 1 / -1; }
 .champ label, .champ legend { font-weight: 600; font-size: 14px; }
-input[type=text], input[type=email], input[type=password], input[type=url], select {
+input[type=text], input[type=email], input[type=password], input[type=url],
+input[type=date], input[type=tel], input[type=search], select, textarea {
     width: 100%; padding: 10px 12px; font: inherit;
     color: var(--texte); background: var(--surface);
     border: 1px solid var(--bordure-forte); border-radius: 10px;
 }
-input:focus, select:focus, button:focus-visible, a:focus-visible {
+textarea { min-height: 110px; resize: vertical; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
     outline: 3px solid var(--accent); outline-offset: 2px;
 }
 .erreur-champ { color: var(--danger); font-size: 14px; }
+/* Une case a cocher avec son texte sur la meme ligne (Studio : champ oui/non). */
+.case { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.case input { width: 22px; height: 22px; accent-color: var(--accent); }
 .en-ligne { display: inline-flex; gap: 6px; margin: 0; }
 .en-ligne select { width: auto; padding: 6px 10px; }
 
@@ -243,7 +248,16 @@ td .etiquette-attente { margin-top: 4px; }
     .tableau-adaptatif tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--bordure); }
     .tableau-adaptatif td { display: block; border: 0; padding: 3px 0; }
     .tableau-adaptatif td.actions { display: flex; flex-wrap: wrap; gap: 8px; text-align: left; padding-top: 8px; }
+    /* Sur la carte, chaque case rappelle le nom de sa colonne (attribut data-titre). */
+    .tableau-adaptatif td[data-titre]:not(:first-child)::before {
+        content: attr(data-titre) " : "; color: var(--texte-discret); font-weight: 400;
+    }
+    .tableau-adaptatif td:first-child { font-weight: 700; }
 }
+
+/* Studio : la barre de recherche et ses boutons, sur une ligne quand il y a la place. */
+.barre { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.barre input[type=search] { flex: 1 1 220px; width: auto; }
 
 .liste-apps { list-style: none; margin: 0; padding: 0; }
 .liste-apps li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--bordure); }

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!--
+  Les fiches d'une app du Studio (StudioController.app) : recherche, tableau
+  (les premiers champs en colonnes), et les actions. Chaque ligne ouvre sa fiche.
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete(${app.nom})}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <a th:href="@{/studio}" class="retour">← Studio</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <div class="titre-avec-action">
+        <h1 th:text="${app.nom}">Matériel</h1>
+        <a th:if="${!liste.colonnes.isEmpty()}" class="bouton bouton-principal"
+           th:href="@{/studio/apps/{id}/fiches/nouvelle(id=${app.id})}">+ Nouvelle fiche</a>
+    </div>
+    <p class="sous-titre" th:if="${app.description != null}" th:text="${app.description}">Description</p>
+
+    <!-- Une app sans champ ne peut pas avoir de fiche : on explique quoi faire. -->
+    <section class="carte" th:if="${liste.colonnes.isEmpty()}">
+        <p class="vide">Cette app n'a pas encore de champ.</p>
+        <p th:if="${moi.peutAdministrer()}">
+            <a th:href="@{/studio/apps/{id}/champs(id=${app.id})}">Ajouter ses champs</a>
+        </p>
+        <p th:unless="${moi.peutAdministrer()}" class="aide">Un administrateur doit d'abord lui ajouter des champs.</p>
+    </section>
+
+    <section class="carte" th:unless="${liste.colonnes.isEmpty()}">
+        <form th:action="@{/studio/apps/{id}(id=${app.id})}" method="get" class="barre" role="search">
+            <label for="q" class="invisible">Rechercher</label>
+            <input type="search" id="q" name="q" th:value="${recherche}" placeholder="Rechercher…">
+            <button type="submit" class="bouton">Rechercher</button>
+            <a th:if="${!recherche.isEmpty()}" th:href="@{/studio/apps/{id}(id=${app.id})}">Tout afficher</a>
+        </form>
+
+        <p class="aide" th:text="${liste.lignes.size()} + ' fiche(s) sur ' + ${liste.total}">3 fiches sur 3</p>
+        <p th:if="${liste.lignes.isEmpty()}" class="vide">Aucune fiche.</p>
+
+        <div class="tableau-defilant" th:unless="${liste.lignes.isEmpty()}">
+            <table class="tableau-adaptatif">
+                <thead>
+                <tr>
+                    <th scope="col" th:each="c : ${liste.colonnes}" th:text="${c.nom}">Nom</th>
+                    <th scope="col"><span class="invisible">Ouvrir</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="ligne : ${liste.lignes}">
+                    <td th:each="cellule, etat : ${ligne.cellules}" th:attr="data-titre=${liste.colonnes[etat.index].nom}">
+                        <a th:if="${cellule.lien != null}" th:href="${cellule.lien}" th:text="${cellule.texte}">lina@club.be</a>
+                        <span th:unless="${cellule.lien != null}" th:text="${cellule.texte}">Ballon</span>
+                    </td>
+                    <td class="actions">
+                        <a class="bouton" th:href="@{/studio/apps/{id}/fiches/{f}(id=${app.id}, f=${ligne.id})}">Ouvrir</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="carte" th:if="${moi.peutAdministrer()}">
+        <h2>Administration de l'app</h2>
+        <div class="boutons">
+            <a class="bouton" th:href="@{/studio/apps/{id}/champs(id=${app.id})}">Modifier les champs</a>
+            <form th:action="@{/studio/apps/{id}/suppression(id=${app.id})}" method="post"
+                  th:attr="data-confirmer='Supprimer l\'app ' + ${app.nom} + ' et TOUTES ses fiches ? C\'est définitif.'">
+                <button type="submit" class="bouton bouton-danger">Supprimer l'app</button>
+            </form>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>
