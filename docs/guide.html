@@ -33,6 +33,7 @@
   <li><a href="#membres">Gérer les membres</a></li>
   <li><a href="#apps">Gérer les apps</a></li>
   <li><a href="#studio">Le Studio : vos propres apps</a></li>
+  <li><a href="#site">Le site web du club</a></li>
   <li><a href="#journal">Le journal</a></li>
   <li><a href="#plateforme">La plateforme (super-administrateur)</a></li>
   <li><a href="#erreur">Si une fenêtre d'erreur s'ouvre</a></li>
@@ -60,7 +61,7 @@
 <h2>2. L'accueil et vos apps</h2>
 <p>L'accueil montre des <strong>tuiles de couleur</strong> :</p>
 <ul>
-  <li><strong>Vos apps</strong> : les apps de votre organisation (par exemple Présences, qui s'ouvre dans un nouvel onglet), celles créées avec le Studio, et la tuile <strong>Studio</strong>.</li>
+  <li><strong>Vos apps</strong> : les apps de votre organisation (par exemple Présences, qui s'ouvre dans un nouvel onglet), celles créées avec le Studio, la tuile <strong>Studio</strong> et, pour qui peut le modifier, la tuile <strong>Site web</strong>.</li>
   <li><strong>Gérer…</strong> : Membres, Apps et Journal, visibles seulement pour les propriétaires et les administrateurs.</li>
   <li><strong>Plateforme</strong> : Organisations, visible seulement pour le super-administrateur.</li>
 </ul>
@@ -151,13 +152,33 @@
 <div class="astuce">Supprimer une app supprime toutes ses fiches. Supprimer un champ cache ses valeurs, sans toucher au reste.</div>
 </section>
 
+<section id="site">
+<h2>8. Le site web du club</h2>
+<p>
+  Tuile <strong>Site web</strong> sur l'accueil (propriétaires, administrateurs et éditeurs choisis). Le site est public
+  à l'adresse affichée en haut de la page, par exemple <code>/s/aiki-jutsu-ciney</code>.
+</p>
+<ol>
+  <li><strong>Réglages</strong> : le titre, une phrase de présentation et la couleur du bandeau.</li>
+  <li><strong>Pages</strong> : « + Ajouter une page » (Horaires, Contact, Stages…). La première page est l'accueil ; « ↑ Monter » change l'ordre du menu.</li>
+  <li><strong>Blocs</strong> : « Modifier » une page, puis « Ajouter un bloc » — titre, texte, image, bouton, horaires, contact,
+    <strong>formulaire</strong> (chaque envoi devient une fiche d'une app du Studio, par exemple « Cours d'essai ») ou
+    <strong>liste</strong> (les fiches d'une app du Studio, par exemple les prochains stages). Remplissez ses cases puis « Enregistrer le bloc ».</li>
+  <li><strong>Images</strong> : envoyez-les dans la galerie (PNG, JPEG, GIF ou WebP, 2 Mo au plus), puis choisissez-les dans un bloc « Image ».</li>
+  <li><strong>Publier</strong> (administrateurs) : avant, seuls les éditeurs voient le site, en aperçu. « Voir le site ↗ » l'ouvre dans un nouvel onglet.</li>
+  <li><strong>Éditeurs</strong> (administrateurs) : « Choisir les éditeurs du site » permet de confier le site à un membre, par exemple le responsable communication.</li>
+</ol>
+<div class="astuce">Horaires : une ligne par cours, les colonnes séparées par une barre « | », par exemple
+<code>Lundi | 18h00-19h30 | Enfants</code>. Attention, un bloc « liste » rend publiques les premières colonnes de l'app choisie.</div>
+</section>
+
 <section id="journal">
-<h2>8. Le journal</h2>
+<h2>9. Le journal</h2>
 <p>Tuile <strong>Journal</strong> : les 200 dernières actions (qui, quoi, quand). Rien ne s'y efface.</p>
 </section>
 
 <section id="plateforme">
-<h2>9. La plateforme (super-administrateur)</h2>
+<h2>10. La plateforme (super-administrateur)</h2>
 <p>
   Tuile <strong>Organisations</strong> : créez une organisation en donnant son nom et son premier propriétaire, qui reçoit une invitation par e-mail.
   « Désactiver » la cache à ses membres sans rien effacer ; « Réactiver » la rend de nouveau visible.
@@ -166,7 +187,7 @@
 </section>
 
 <section id="erreur">
-<h2>10. Si une fenêtre d'erreur s'ouvre</h2>
+<h2>11. Si une fenêtre d'erreur s'ouvre</h2>
 <p>
   Elle explique pourquoi l'action n'a pas pu se faire (« Cette personne fait déjà partie de
   l'organisation »). Cliquez sur <strong>Compris</strong> : vous êtes toujours sur la page où vous étiez,

@@ -5,6 +5,7 @@ import fr.erpmaison.securite.CompteConnecte;
 import fr.erpmaison.securite.Droits;
 import fr.erpmaison.service.AppService;
 import fr.erpmaison.service.AccesStudioService;
+import fr.erpmaison.service.SiteService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -24,6 +25,7 @@ public class AccueilController {
     private final Droits droits;
     private final AppService apps;
     private final AccesStudioService acces;
+    private final SiteService sites;
 
     /**
      * Constructeur appele par Spring, qui fournit lui-meme ses outils.
@@ -31,11 +33,13 @@ public class AccueilController {
      * @param droits pour retrouver la personne connectee et son organisation
      * @param apps   pour lire les apps du lanceur
      * @param acces  pour lire les apps du Studio que la personne peut voir
+     * @param sites  pour savoir si la personne peut modifier le site
      */
-    public AccueilController(Droits droits, AppService apps, AccesStudioService acces) {
+    public AccueilController(Droits droits, AppService apps, AccesStudioService acces, SiteService sites) {
         this.droits = droits;
         this.apps = apps;
         this.acces = acces;
+        this.sites = sites;
     }
 
     /**
@@ -56,7 +60,10 @@ public class AccueilController {
         Membre moi = droits.membreCourantOuRien(compte);
         model.addAttribute("apps", moi == null ? List.of() : apps.appsDe(moi.getOrganisation()));
         // Seulement les apps du Studio que cette personne a le droit de voir.
-        model.addAttribute("appsStudio", moi == null ? List.of() : acces.visibles(moi).stream().map(AccesStudioService.AppVisible::app).toList());
+        model.addAttribute("appsStudio", moi == null ? List.of()
+                : acces.visibles(moi).stream().map(AccesStudioService.AppVisible::app).toList());
+        // La tuile « Site web » : pour les administrateurs et les editeurs choisis.
+        model.addAttribute("peutModifierSite", sites.peutModifier(moi));
         return "accueil";
     }
 

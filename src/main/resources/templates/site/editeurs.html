@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--
+  Les editeurs du site (SiteController.editeurs), pour les proprietaires et
+  administrateurs : chaque simple membre, avec un bouton pour en faire un
+  editeur du site ou le lui retirer. Variable : candidats (SiteService.Candidat).
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Éditeurs du site')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <a th:href="@{/site}" class="retour">← Site web</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1>Éditeurs du site</h1>
+    <p class="sous-titre">Les propriétaires et administrateurs modifient toujours le site. Choisissez en plus des membres, par exemple le responsable de la communication.</p>
+
+    <section class="carte">
+        <p th:if="${candidats.isEmpty()}" class="vide">L'organisation n'a pas encore de simple membre.</p>
+        <div class="tableau-defilant" th:unless="${candidats.isEmpty()}">
+            <table class="tableau-adaptatif">
+                <thead>
+                <tr><th scope="col">Membre</th><th scope="col">Éditeur du site</th><th scope="col"><span class="invisible">Action</span></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${candidats}">
+                    <td>
+                        <span th:text="${c.membre.utilisateur.nom}">Lina</span><br>
+                        <span class="aide" th:text="${c.membre.utilisateur.email}">lina@club.be</span>
+                    </td>
+                    <td data-titre="Éditeur du site">
+                        <span th:if="${c.editeur}" class="etiquette etiquette-ok">Oui</span>
+                        <span th:unless="${c.editeur}" class="etiquette">Non</span>
+                    </td>
+                    <td class="actions">
+                        <form th:action="@{/site/editeurs/{m}(m=${c.membre.id})}" method="post">
+                            <input type="hidden" name="editeur" th:value="${!c.editeur}">
+                            <button type="submit" class="bouton" th:classappend="${c.editeur} ? 'bouton-danger' : 'bouton-principal'"
+                                    th:text="${c.editeur} ? 'Retirer' : 'En faire un éditeur'">En faire un éditeur</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

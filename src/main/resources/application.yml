@@ -21,6 +21,14 @@ spring:
     locale-resolver: fixed
   thymeleaf:
     cache: false
+  # Les images envoyees pour les sites. La vraie limite (2 Mo) est verifiee
+  # par SiteService, qui explique le refus. Celle-ci est volontairement plus
+  # large : depassee, le serveur jetterait TOUT le formulaire, jeton de
+  # securite compris, et la personne verrait « acces refuse » sans comprendre.
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
 
 server:
   port: 8080

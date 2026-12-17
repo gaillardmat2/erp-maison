@@ -41,7 +41,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 5 (le Studio, avec les droits par app) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étape 6 (le site web à blocs) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -53,6 +53,7 @@
     <li><a href="#connexion-unique">Connexion unique avec Présences</a></li>
     <li><a href="#annuaire">L'annuaire partagé avec Présences</a></li>
     <li><a href="#studio">Le Studio : des apps sans coder</a></li>
+    <li><a href="#sites">Le site web du club</a></li>
     <li><a href="#code">Où trouver quoi dans le code</a></li>
     <li><a href="#donnees">Les données</a></li>
     <li><a href="#isolation">L'isolation entre organisations</a></li>
@@ -722,17 +723,108 @@ aux personnes choisies. Les règles sont dans <code>AccesStudioService</code> ; 
 </section>
 
 <!-- ================================================================== -->
+<section id="sites">
+<h2>9. Le site web du club : un éditeur à blocs</h2>
+<p>
+  Chaque organisation peut avoir <strong>un site public</strong>, visible de tous sans se connecter à l'adresse
+  <code>/s/&lt;slug de l'organisation&gt;</code> (par exemple <code>/s/aiki-jutsu-ciney</code>). On le construit à l'écran,
+  depuis la tuile <strong>Site web</strong> : des pages (Accueil, Horaires, Contact…) faites de <strong>blocs</strong>
+  posés les uns sous les autres.
+</p>
+<figure>
+<svg viewBox="0 0 900 430" role="img" aria-labelledby="f9t f9d">
+  <title id="f9t">Le site web : qui fait quoi, et ses liens avec le Studio</title>
+  <desc id="f9d">Les éditeurs, depuis la gestion du site, règlent le site, ajoutent des pages et remplissent chaque page de blocs ; ils envoient des images dans la galerie. Le visiteur ouvre l'adresse publique : le service public prépare la page et ses blocs. Un bloc formulaire crée une fiche dans une app du Studio ; un bloc liste affiche les fiches d'une app du Studio ; un bloc image affiche une image de la galerie.</desc>
+  <defs><marker id="f9f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker></defs>
+  <text x="20" y="26" class="t" fill="#6d28d9">Éditeurs (administrateurs + membres choisis) — /site</text>
+  <rect x="20" y="40" width="190" height="66" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="115" y="66" text-anchor="middle" class="t">1. Réglages</text>
+  <text x="115" y="86" text-anchor="middle" class="s">titre, couleur, publier</text>
+  <rect x="240" y="40" width="190" height="66" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="335" y="66" text-anchor="middle" class="t">2. Pages</text>
+  <text x="335" y="86" text-anchor="middle" class="s">menu, adresse, ordre</text>
+  <rect x="460" y="40" width="200" height="66" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="560" y="66" text-anchor="middle" class="t">3. Blocs d'une page</text>
+  <text x="560" y="86" text-anchor="middle" class="s">BlocsService, en JSON</text>
+  <rect x="690" y="40" width="190" height="66" rx="12" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="785" y="66" text-anchor="middle" class="t">Galerie d'images</text>
+  <text x="785" y="86" text-anchor="middle" class="s">gardées en base</text>
+  <line x1="210" y1="73" x2="236" y2="73" stroke="#474b60" stroke-width="1.5" marker-end="url(#f9f)"/>
+  <line x1="430" y1="73" x2="456" y2="73" stroke="#474b60" stroke-width="1.5" marker-end="url(#f9f)"/>
+
+  <text x="20" y="166" class="t" fill="#1e40af">Visiteur, sans compte — /s/club/horaires</text>
+  <rect x="20" y="180" width="260" height="70" rx="12" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="150" y="207" text-anchor="middle" class="t">SitePublicService.page</text>
+  <text x="150" y="227" text-anchor="middle" class="s">publié ? sinon « Introuvable »</text>
+  <rect x="330" y="180" width="330" height="70" rx="12" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="495" y="207" text-anchor="middle" class="t">Page affichée : bandeau, menu, blocs</text>
+  <text x="495" y="227" text-anchor="middle" class="s">gabarit public/page.html, couleur du club</text>
+  <line x1="280" y1="215" x2="326" y2="215" stroke="#474b60" stroke-width="1.5" marker-end="url(#f9f)"/>
+  <line x1="560" y1="106" x2="520" y2="176" stroke="#474b60" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#f9f)"/>
+  <line x1="785" y1="106" x2="640" y2="176" stroke="#474b60" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#f9f)"/>
+  <text x="690" y="150" class="l">bloc image</text>
+
+  <rect x="200" y="320" width="300" height="80" rx="12" fill="#fff4e0" stroke="#d97706"/>
+  <text x="350" y="346" text-anchor="middle" class="t">Bloc formulaire → Studio</text>
+  <text x="350" y="366" text-anchor="middle" class="s">chaque envoi = une fiche</text>
+  <text x="350" y="384" text-anchor="middle" class="s">(« Cours d'essai »), signée « site : … »</text>
+  <rect x="540" y="320" width="300" height="80" rx="12" fill="#fff4e0" stroke="#d97706"/>
+  <text x="690" y="346" text-anchor="middle" class="t">Bloc liste ← Studio</text>
+  <text x="690" y="366" text-anchor="middle" class="s">les fiches d'une app (stages…)</text>
+  <text x="690" y="384" text-anchor="middle" class="s">affichées publiquement</text>
+  <line x1="430" y1="250" x2="370" y2="316" stroke="#474b60" stroke-width="1.5" marker-end="url(#f9f)"/>
+  <line x1="660" y1="316" x2="580" y2="254" stroke="#474b60" stroke-width="1.5" marker-end="url(#f9f)"/>
+</svg>
+<figcaption>Figure 9 — Les éditeurs construisent le site dans l'ERP ; le visiteur ne voit que le résultat. Le site
+s'appuie sur le Studio : un formulaire remplit une app, une liste en affiche une. Classes : <code>SiteService</code>
+(site, pages, images, éditeurs), <code>BlocsService</code> (blocs), <code>SitePublicService</code> (pages publiques).</figcaption>
+</figure>
+
+<h3>Les blocs</h3>
+<div class="tableau"><table>
+  <thead><tr><th>Bloc</th><th>Cases</th><th>Ce que voit le visiteur</th></tr></thead>
+  <tbody>
+    <tr><td>Titre</td><td>texte</td><td>un grand titre souligné de la couleur du club</td></tr>
+    <tr><td>Texte</td><td>texte (une ligne vide sépare deux paragraphes)</td><td>des paragraphes</td></tr>
+    <tr><td>Image</td><td>image de la galerie, légende</td><td>la photo, coins arrondis</td></tr>
+    <tr><td>Bouton</td><td>texte, destination (une page du site, ou https://, mailto:, tel:)</td><td>un bouton de la couleur du club</td></tr>
+    <tr><td>Horaires</td><td>titre ; une ligne par cours « Lundi | 18h-19h30 | Enfants »</td><td>un tableau</td></tr>
+    <tr><td>Contact</td><td>adresse, téléphone, e-mail, lien « carte »</td><td>des liens pour appeler, écrire, voir la carte</td></tr>
+    <tr><td>Formulaire</td><td>app du Studio, titre, texte du bouton, message de remerciement</td><td>les champs de l'app ; chaque envoi devient une fiche</td></tr>
+    <tr><td>Liste</td><td>app du Studio, titre, nombre de fiches (1 à 50)</td><td>les premières colonnes des fiches</td></tr>
+  </tbody>
+</table></div>
+<p>
+  Les sortes de blocs et leurs cases sont décrites une seule fois, dans l'énumération <code>TypeBloc</code>.
+  L'éditeur (<code>site/page.html</code>) et la vérification (<code>BlocsService.verifier</code>) la lisent :
+  ajouter une case dans <code>TypeBloc</code> suffit pour qu'elle apparaisse à l'écran et soit vérifiée.
+  Comme les fiches du Studio, les blocs d'une page sont rangés ensemble en JSON (colonne <code>site_page.blocs</code>).
+</p>
+
+<h3>Les règles</h3>
+<ul>
+  <li><strong>Qui modifie :</strong> les propriétaires et administrateurs, plus des <strong>éditeurs choisis</strong> (page « Choisir les éditeurs du site »). Seuls les administrateurs publient le site et choisissent les éditeurs.</li>
+  <li><strong>Publication :</strong> tant que le site n'est pas publié, son adresse répond « Introuvable » à tout le monde, sauf à ses éditeurs connectés, qui le voient en <em>aperçu</em> (bandeau jaune, page non référencée par les moteurs de recherche).</li>
+  <li><strong>Pas de code glissé dans le site :</strong> tout texte tapé est affiché avec <code>th:text</code>, qui neutralise le HTML. Un bouton n'accepte que des adresses https://, http://, mailto:, tel: ou une page du site ; « javascript: » est refusé.</li>
+  <li><strong>Images :</strong> PNG, JPEG, GIF ou WebP, 2 Mo au plus (vérifié par <code>SiteService</code>, avec un message clair ; le serveur, lui, accepte jusqu'à 10 Mo pour pouvoir expliquer le refus), 60 par site. Le type est lu dans les premiers octets du fichier, pas dans son nom ; le SVG est refusé (il peut contenir du code). Les images sont gardées en base, car le disque du serveur Render est effacé à chaque redémarrage.</li>
+  <li><strong>Formulaires :</strong> mêmes vérifications que dans le Studio (un e-mail mal écrit revient avec un message sous le champ). Les champs « lien » n'y apparaissent pas. Contre les robots, une case invisible (« pot de miel ») : si elle est remplie, on dit merci sans rien enregistrer.</li>
+  <li><strong>Listes :</strong> les premières colonnes de l'app choisie deviennent publiques — l'éditeur en est prévenu. Un éditeur ne peut choisir qu'une app du Studio qu'il voit lui-même ; pour un formulaire, une app dont il peut lui-même ajouter les fiches (il n'ouvre pas au public plus qu'il ne peut faire).</li>
+  <li><strong>Adresses :</strong> celle d'une page vient de son titre à sa création (« Nos horaires » → <code>nos-horaires</code>) et ne change plus, même si on renomme la page : les liens déjà partagés restent bons.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
 <section id="code">
-<h2>9. Où trouver quoi dans le code</h2>
+<h2>10. Où trouver quoi dans le code</h2>
 <p>Tout le code Java est dans <code>src/main/java/fr/erpmaison/</code>, rangé par rôle :</p>
 <div class="tableau"><table>
   <thead><tr><th>Dossier</th><th>Rôle</th><th>Exemples</th></tr></thead>
   <tbody>
-    <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs</td></tr>
+    <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs, StudioApp…, Site, SitePage, SiteImage, SiteEditeur, TypeBloc</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
-    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, Demarrage</td></tr>
+    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, SiteService, BlocsService, SitePublicService, Demarrage</td></tr>
     <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ConfigApiApps, ClientsConnus, Droits, OrganisationCourante</td></tr>
-    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController (l'API des apps)</td></tr>
+    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, StudioController, SiteController, SitePublicController (le site public), ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController (l'API des apps)</td></tr>
     <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
   </tbody>
 </table></div>
@@ -759,11 +851,11 @@ aux personnes choisies. Les règles sont dans <code>AccesStudioService</code> ; 
 
 <!-- ================================================================== -->
 <section id="donnees">
-<h2>10. Les données</h2>
+<h2>11. Les données</h2>
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
 PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
 <code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>, l'étape 5 <code>V4__studio.sql</code>
-puis <code>V5__droits_studio.sql</code>. Dix tables :</p>
+puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>. Quatorze tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
@@ -774,6 +866,9 @@ puis <code>V5__droits_studio.sql</code>. Dix tables :</p>
     <tr><td><code>evenement_journal</code></td><td>auteur, action, détail, quand</td><td>une organisation (vide pour la plateforme)</td></tr>
     <tr><td><code>jeton_compte</code></td><td>type (INVITATION, REINITIALISATION), empreinte du jeton, date d'expiration, date d'usage, <code>par_email</code> (vrai si le lien est réellement parti par e-mail)</td><td>un utilisateur</td></tr>
     <tr><td><code>studio_app</code>, <code>studio_champ</code>, <code>studio_fiche</code></td><td>les apps du Studio (avec <code>acces_membres</code> : le niveau général des membres), leurs champs et leurs fiches (valeurs en JSON) — voir <a href="#studio">Le Studio</a></td><td>une organisation ; un champ « lien » désigne une autre app</td></tr>
+    <tr><td><code>site</code>, <code>site_page</code></td><td>le site (titre, couleur, publié) et ses pages (titre, adresse, ordre, blocs en JSON) — voir <a href="#sites">Le site web</a></td><td>une organisation (un site au plus) ; une page appartient à un site</td></tr>
+    <tr><td><code>site_image</code></td><td>les images envoyées : nom, type, taille, contenu (<code>bytea</code>)</td><td>un site</td></tr>
+    <tr><td><code>site_editeur</code></td><td>les membres choisis qui modifient le site</td><td>un site + un membre (unique ensemble)</td></tr>
     <tr><td><code>studio_acces</code></td><td>les accès particuliers : une personne choisie, son niveau (VOIR ou MODIFIER)</td><td>une app + un membre (unique ensemble)</td></tr>
   </tbody>
 </table></div>
@@ -791,7 +886,7 @@ puis <code>V5__droits_studio.sql</code>. Dix tables :</p>
 
 <!-- ================================================================== -->
 <section id="isolation">
-<h2>11. L'isolation entre organisations</h2>
+<h2>12. L'isolation entre organisations</h2>
 <p>Trois règles, appliquées partout :</p>
 <ol>
   <li><strong>Toute donnée d'une organisation porte <code>organisation_id</code>.</strong></li>
@@ -816,12 +911,14 @@ puis <code>V5__droits_studio.sql</code>. Dix tables :</p>
 
 <!-- ================================================================== -->
 <section id="droits">
-<h2>12. Les rôles et les droits</h2>
+<h2>13. Les rôles et les droits</h2>
 <div class="tableau"><table>
   <thead><tr><th>Peut…</th><th>Membre</th><th>Administrateur</th><th>Propriétaire</th><th>Super-admin</th></tr></thead>
   <tbody>
     <tr><td>ouvrir les apps de son organisation</td><td>oui</td><td>oui</td><td>oui</td><td>s'il est membre</td></tr>
     <tr><td>gérer les membres et les apps, lire le journal</td><td>—</td><td>oui</td><td>oui</td><td>s'il est administrateur</td></tr>
+    <tr><td>modifier le site web</td><td>s'il est éditeur choisi</td><td>oui</td><td>oui</td><td>s'il est administrateur</td></tr>
+    <tr><td>publier le site, choisir ses éditeurs</td><td>—</td><td>oui</td><td>oui</td><td>s'il est administrateur</td></tr>
     <tr><td>voir et modifier les fiches d'une app du Studio</td><td>selon l'app (<a href="#studio">figure 8</a>)</td><td>oui, toujours</td><td>oui, toujours</td><td>s'il est membre</td></tr>
     <tr><td>nommer, modifier ou retirer un propriétaire</td><td>—</td><td>—</td><td>oui</td><td>s'il est propriétaire</td></tr>
     <tr><td>créer et désactiver des organisations</td><td>—</td><td>—</td><td>—</td><td>oui</td></tr>
@@ -843,7 +940,7 @@ puis <code>V5__droits_studio.sql</code>. Dix tables :</p>
 
 <!-- ================================================================== -->
 <section id="erreurs">
-<h2>13. Quand quelque chose ne va pas</h2>
+<h2>14. Quand quelque chose ne va pas</h2>
 <p>Trois sortes d'erreurs, toutes dans le dossier <code>erreur</code> :</p>
 <div class="tableau"><table>
   <thead><tr><th>Classe</th><th>Quand</th><th>Code</th></tr></thead>
@@ -869,7 +966,7 @@ puis <code>V5__droits_studio.sql</code>. Dix tables :</p>
 
 <!-- ================================================================== -->
 <section id="affichage">
-<h2>14. Couleurs et affichage</h2>
+<h2>15. Couleurs et affichage</h2>
 <ul>
   <li><strong>Clair par défaut, sombre automatiquement</strong> si l'appareil est en mode sombre. Toutes les couleurs sont des variables en tête de <code>erp.css</code> ; ailleurs, la feuille ne lit que ces variables.</li>
   <li><strong>Les tuiles</strong> prennent leurs couleurs dans <code>Couleurs.java</code>, la même palette que Présences, assez franche pour un texte blanc dans les deux modes.</li>
@@ -881,7 +978,7 @@ puis <code>V5__droits_studio.sql</code>. Dix tables :</p>
 
 <!-- ================================================================== -->
 <section id="poste">
-<h2>15. Lancer l'ERP sur son poste</h2>
+<h2>16. Lancer l'ERP sur son poste</h2>
 <p>Il faut Java 21 et Maven (ou IntelliJ, qui contient Maven).</p>
 <pre><code>cd C:\Users\matthys.gaillard\Music\erp-maison
 mvn spring-boot:run</code></pre>
@@ -900,7 +997,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="deploiement">
-<h2>16. Mettre en ligne</h2>
+<h2>17. Mettre en ligne</h2>
 <h3>La base : Supabase</h3>
 <ol>
   <li>Créer un projet Supabase (région Europe).</li>
@@ -951,7 +1048,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="tests">
-<h2>17. Tests et vérifications</h2>
+<h2>18. Tests et vérifications</h2>
 <p>
   GitHub Actions (<code>.github/workflows/build.yml</code>) compile et teste l'ERP à chaque poussée. Les tests
   démarrent l'ERP sur une base H2 avec les <strong>vraies migrations</strong> : une page cassée, une règle
@@ -966,6 +1063,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>ConnexionUniqueTest</code></td><td>la configuration OpenID Connect est publiée, une personne non connectée passe par la page de connexion, le code s'échange contre un badge avec l'adresse e-mail, une adresse non prouvée est signalée dans le badge, une adresse de retour inconnue et un mauvais secret sont refusés, la fin de session ne renvoie que vers Présences</td></tr>
     <tr><td><code>AnnuaireApiTest</code></td><td>seule Présences, avec son secret, lit l'annuaire ; sans identifiants ou avec un mauvais secret : 401 ; organisation inconnue : 404</td></tr>
     <tr><td><code>StudioTest</code></td><td>un membre remplit une fiche (affichage formaté), chaque règle de saisie a son message, un prêt pointe vers un matériel, la recherche, les pages s'affichent, un simple membre ne définit pas les champs, une autre organisation ne voit pas l'app</td></tr>
+    <tr><td><code>SiteTest</code></td><td>le site est créé avec sa page d'accueil ; un simple membre ne le modifie pas, sauf éditeur choisi (qui ne publie pas) ; adresses des pages uniques ; chaque case des blocs est vérifiée (« javascript: » refusé) ; un formulaire exige le droit de modifier l'app ; une fausse image est refusée ; un site non publié est introuvable pour un visiteur mais visible en aperçu ; publié, le visiteur voit la page et l'image, un envoi incomplet revient avec son message, un robot est ignoré, un vrai envoi crée une fiche ; pages de gestion protégées</td></tr>
     <tr><td><code>AccesStudioTest</code></td><td>par défaut tout membre modifie ; une app cachée est introuvable sauf pour le trésorier choisi ; en consultation, la fiche est grisée et l'envoi refusé ; un accès particulier ne donne que plus ; un lien vers une app cachée ne révèle aucune fiche ; retirer un membre efface ses accès ; la page « Qui a accès » et ses envois sont réservés aux administrateurs (403), une valeur inconnue donne 400, un membre d'une autre organisation est introuvable</td></tr>
   </tbody>
 </table></div>
@@ -978,7 +1076,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="feuille">
-<h2>18. Feuille de route</h2>
+<h2>19. Feuille de route</h2>
 <div class="tableau"><table>
   <thead><tr><th>Étape</th><th>Contenu</th><th>État</th></tr></thead>
   <tbody>
@@ -987,7 +1085,7 @@ mvn spring-boot:run</code></pre>
     <tr><td>3. Connexion unique</td><td>« Se connecter avec l'ERP » dans Présences (OpenID Connect)</td><td>livrée</td></tr>
     <tr><td>4. Annuaire et API</td><td>un membre de l'ERP devient moniteur du club Présences relié</td><td>livrée</td></tr>
     <tr><td>5. Studio</td><td>créer une app à l'écran : champs (9 sortes, dont le lien entre apps), liste, recherche, fiches ; droits par app (voir / modifier, personnes choisies)</td><td>livrée</td></tr>
-    <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires reliés au Studio</td><td>à venir</td></tr>
+    <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires et listes reliés au Studio, images, éditeurs choisis</td><td>livrée</td></tr>
     <tr><td>7. Sites codés</td><td>brancher un site développé à part sur la connexion et l'API</td><td>à venir</td></tr>
     <tr><td>8. Plus tard</td><td>automatisations, tableau de bord, abonnements, domaines personnalisés</td><td>à venir</td></tr>
   </tbody>
@@ -996,7 +1094,14 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="historique">
-<h2>19. Historique des étapes</h2>
+<h2>20. Historique des étapes</h2>
+<h3>Étape 6 — le site web à blocs (décembre 2026)</h3>
+<ul>
+  <li>Un site public par organisation, à l'adresse <code>/s/&lt;slug&gt;</code> : pages avec menu, couleur du club, aperçu avant publication.</li>
+  <li>Huit sortes de blocs : titre, texte, image, bouton, horaires, contact, formulaire (crée une fiche du Studio), liste (affiche des fiches du Studio).</li>
+  <li>Galerie d'images gardées en base ; éditeurs choisis en plus des administrateurs ; migration <code>V6__sites.sql</code>.</li>
+  <li>Correctif des tests de connexion unique : ils échouaient sur GitHub depuis l'étape 3 (paramètres de la demande de code absents de l'adresse) ; l'ERP lui-même n'était pas en cause.</li>
+</ul>
 <h3>Étape 5 — le Studio (décembre 2026)</h3>
 <ul>
   <li>Droits par app : page « Qui a accès », réglage général (ne voit pas, consulte, modifie) et personnes choisies ; fiche en lecture seule ; migration <code>V5__droits_studio.sql</code>.</li>

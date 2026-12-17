@@ -44,6 +44,9 @@ public class ConfigSecurite {
                         // session (FinDeSessionController) aussi : elle traite les deux cas.
                         .requestMatchers("/invitation/**", "/mot-de-passe-oublie", "/fin-de-session",
                                 "/reinitialisation/**").permitAll()
+                        // Les sites publics des organisations (etape 6) : ouverts a tous.
+                        // SitePublicService refuse lui-meme un site non publie.
+                        .requestMatchers("/s/**").permitAll()
                         .requestMatchers("/organisations/**").hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(connexion -> connexion

@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -194,19 +196,22 @@ class ConnexionUniqueTest {
 
     /**
      * La demande de code que Presences fait ouvrir au navigateur.
-     * Les parametres sont passes un par un : MockMvc les encode lui-meme
-     * (une adresse deja encodee, avec %20, le serait deux fois).
+     *
+     * <p>Les parametres doivent etre DANS l'adresse (?response_type=code&amp;...),
+     * comme dans un vrai navigateur : le serveur d'autorisation de Spring les lit
+     * la, et pas ailleurs. Passes a part avec .param(), ils sont invisibles pour
+     * lui (« invalid_request : response_type »). L'adresse est donc fabriquee
+     * deja encodee, puis donnee a MockMvc sous forme d'URI, qu'il ne re-encode pas.</p>
      *
      * @param retour l'adresse ou l'ERP doit renvoyer la personne
      * @return la requete GET /oauth2/authorize, prete a etre envoyee
      */
     private static MockHttpServletRequestBuilder demandeDeCode(String retour) {
-        return get("/oauth2/authorize")
-                .param("response_type", "code")
-                .param("client_id", "presences")
-                .param("scope", "openid email profile")
-                .param("state", "etat-de-test")
-                .param("redirect_uri", retour);
+        String adresse = "/oauth2/authorize?response_type=code&client_id=presences"
+                + "&scope=" + URLEncoder.encode("openid email profile", StandardCharsets.UTF_8).replace("+", "%20")
+                + "&state=etat-de-test"
+                + "&redirect_uri=" + URLEncoder.encode(retour, StandardCharsets.UTF_8);
+        return get(URI.create(adresse));
     }
 
     /**

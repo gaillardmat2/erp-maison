@@ -4,7 +4,7 @@
   L'accueil (AccueilController.accueil) : le lanceur. Les tuiles des apps
   installees (variable apps, elles s'ouvrent dans un nouvel onglet), puis celles
   des apps du Studio (variable appsStudio, elles s'ouvrent dans l'ERP), la tuile
-  du Studio, et les raccourcis d'administration pour les proprietaires et
+  du Studio, la tuile du site web (peutModifierSite), et les raccourcis d'administration pour les proprietaires et
   administrateurs. moi est null si la personne n'a aucune organisation.
 -->
 <head th:replace="~{fragments/page :: tete('Accueil')}"></head>
@@ -47,6 +47,12 @@
                 <span class="tuile-initiale" aria-hidden="true">✦</span>
                 <span class="tuile-nom">Studio</span>
                 <span class="tuile-texte" th:text="${moi.peutAdministrer()} ? 'Créer une app sur mesure, sans coder' : 'Les apps faites sur mesure'">Créer une app</span>
+            </a>
+            <!-- Le site web public de l'organisation : administrateurs et editeurs choisis. -->
+            <a th:if="${peutModifierSite}" class="tuile tuile-vide" th:href="@{/site}">
+                <span class="tuile-initiale" aria-hidden="true">◎</span>
+                <span class="tuile-nom">Site web</span>
+                <span class="tuile-texte">Les pages publiques du club, faites avec des blocs</span>
             </a>
             <p th:if="${apps.isEmpty() and appsStudio.isEmpty() and !moi.peutAdministrer()}" class="vide">
                 Aucune app pour l'instant.

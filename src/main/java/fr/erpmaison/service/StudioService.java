@@ -377,7 +377,43 @@ public class StudioService {
      */
     @Transactional(readOnly = true)
     public Liste liste(Membre moi, StudioApp app, String recherche) {
-        Set<Long> appsVisibles = acces.numerosVisibles(moi);
+        return liste(app, recherche, acces.numerosVisibles(moi));
+    }
+
+    /**
+     * Les fiches d'une app pour un bloc « liste » d'un site public : les
+     * premieres colonnes, sans les champs « lien » (le public ne voit aucune
+     * autre app), limitees a un nombre de fiches.
+     *
+     * @param app    l'app (deja verifiee pour l'organisation du site)
+     * @param nombre combien de fiches au plus
+     * @return la liste prete a afficher
+     */
+    @Transactional(readOnly = true)
+    public Liste listePublique(StudioApp app, int nombre) {
+        Liste complete = liste(app, "", Set.of());
+        List<Integer> gardees = new ArrayList<>();
+        for (int i = 0; i < complete.colonnes().size(); i++) {
+            if (complete.colonnes().get(i).getType() != TypeChamp.LIEN) {
+                gardees.add(i);
+            }
+        }
+        List<StudioChamp> colonnes = gardees.stream().map(complete.colonnes()::get).toList();
+        List<Ligne> lignes = complete.lignes().stream().limit(Math.max(0, nombre))
+                .map(ligne -> new Ligne(ligne.id(), gardees.stream().map(ligne.cellules()::get).toList()))
+                .toList();
+        return new Liste(colonnes, lignes, complete.total());
+    }
+
+    /**
+     * La liste des fiches, pour qui voit les apps donnees.
+     *
+     * @param app          l'app
+     * @param recherche    le texte cherche (vide : tout)
+     * @param appsVisibles les numeros des apps visibles (pour les champs « lien »)
+     * @return la liste prete a afficher
+     */
+    private Liste liste(StudioApp app, String recherche, Set<Long> appsVisibles) {
         List<StudioChamp> tous = champs.findByAppOrderByOrdreAscIdAsc(app);
         List<StudioChamp> colonnes = tous.subList(0, Math.min(COLONNES_DANS_LA_LISTE, tous.size()));
         Map<Long, Map<String, String>> titresLies = titresDesFichesLiees(app.getOrganisation(), colonnes);
@@ -447,12 +483,61 @@ public class StudioService {
      */
     @Transactional
     public Long enregistrer(Membre moi, StudioApp app, Long ficheId, Map<String, String> saisie) {
+        return enregistrer(app, ficheId, saisie, moi.getUtilisateur().getEmail(), acces.numerosVisibles(moi));
+    }
+
+    /**
+     * Le formulaire d'une app du Studio pour un bloc « formulaire » d'un site
+     * public : tous les champs sauf les « liens » (le public ne voit aucune
+     * autre app ; a l'enregistrement, ils restent vides).
+     *
+     * @param app l'app (deja verifiee pour l'organisation du site)
+     * @return un element par champ, vide
+     */
+    @Transactional(readOnly = true)
+    public List<ChampSaisi> formulairePublic(StudioApp app) {
+        List<ChampSaisi> formulaire = new ArrayList<>();
+        for (StudioChamp champ : champs.findByAppOrderByOrdreAscIdAsc(app)) {
+            if (champ.getType() != TypeChamp.LIEN) { // le public ne voit aucune autre app
+                formulaire.add(champSaisi(app, champ, null, null, Set.of()));
+            }
+        }
+        return formulaire;
+    }
+
+    /**
+     * Enregistre une nouvelle fiche envoyee par le formulaire d'un site public.
+     * Memes verifications que pour un membre ; les champs « lien » restent vides.
+     *
+     * @param app     l'app qui recoit l'envoi (deja verifiee pour l'organisation du site)
+     * @param saisie  ce que le formulaire a envoye : « c12 » → valeur du champ 12
+     * @param auteur  ce qui est note comme auteur (« site : Cours d'essai »)
+     * @return le numero de la fiche creee
+     * @throws SaisieInvalide si une valeur ne respecte pas les regles de son champ
+     */
+    @Transactional
+    public Long enregistrerDepuisSite(StudioApp app, Map<String, String> saisie, String auteur) {
+        return enregistrer(app, null, saisie, auteur, Set.of());
+    }
+
+    /**
+     * Enregistre une fiche : le travail commun aux membres et aux sites.
+     *
+     * @param app          l'app
+     * @param ficheId      la fiche a modifier, ou null pour en creer une
+     * @param saisie       ce que le formulaire a envoye
+     * @param auteur       qui est note comme auteur
+     * @param appsVisibles les apps visibles par l'auteur : un champ « lien »
+     *                     vers une autre app n'est pas touche
+     * @return le numero de la fiche enregistree
+     */
+    private Long enregistrer(StudioApp app, Long ficheId, Map<String, String> saisie, String auteur,
+                             Set<Long> appsVisibles) {
         StudioFiche existante = ficheId == null ? null : fiche(app, ficheId);
         // On part des valeurs existantes : celles d'un champ supprime restent en place.
         Map<String, String> valeurs = existante == null ? new LinkedHashMap<>() : new LinkedHashMap<>(lire(existante));
         List<StudioChamp> sesChamps = champs.findByAppOrderByOrdreAscIdAsc(app);
         Map<Long, String> erreurs = new HashMap<>();
-        Set<Long> appsVisibles = acces.numerosVisibles(moi);
         for (StudioChamp champ : sesChamps) {
             if (lienCache(champ, appsVisibles)) {
                 continue; // champ cache a cette personne : on garde la valeur existante
@@ -476,7 +561,6 @@ public class StudioService {
             throw new SaisieInvalide(reaffichage(app, sesChamps, saisie, Map.of(), valeurs, appsVisibles),
                     "Cette fiche est trop longue : raccourcissez les textes.");
         }
-        String auteur = moi.getUtilisateur().getEmail();
         if (existante == null) {
             return fiches.save(new StudioFiche(app, enJson, auteur)).getId();
         }

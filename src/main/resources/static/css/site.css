@@ -1,0 +1,166 @@
+/*
+  Le style des sites publics des organisations (gabarit public/page.html).
+  Une seule couleur est choisie par l'organisation : --couleur, posee sur
+  <body>. Tout le reste en decoule : bandeau, boutons, liseres des cartes.
+  La mise en page s'adapte d'elle-meme a l'ecran : telephone, Fold ouvert,
+  ordinateur.
+*/
+
+:root {
+    --fond: #f6f7fb;
+    --surface: #ffffff;
+    --texte: #1b1d2a;
+    --texte-second: #4a4f66;
+    --bordure: #e3e6f0;
+    --danger: #c62828;
+    --succes: #15803d;
+    --police: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: var(--police);
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--texte);
+    /* Un voile tres leger de la couleur du club derriere toute la page. */
+    background: var(--fond) linear-gradient(180deg, color-mix(in srgb, var(--couleur) 7%, var(--fond)) 0%, var(--fond) 420px) no-repeat;
+}
+
+a { color: var(--couleur); }
+a:focus-visible, button:focus-visible, input:focus, select:focus, textarea:focus {
+    outline: 3px solid var(--couleur); outline-offset: 2px;
+}
+
+/* ------------------------------------------------------ apercu et bandeau */
+
+.apercu {
+    margin: 0; padding: 10px 16px; text-align: center;
+    background: #fff4d6; color: #7a4a00; font-weight: 600;
+}
+
+.bandeau {
+    /* Un degrade de la couleur du club vers une teinte plus profonde. */
+    background: linear-gradient(135deg, var(--couleur), color-mix(in srgb, var(--couleur) 70%, #000));
+    color: #ffffff;
+    padding: 32px 16px 0;
+}
+.bandeau-dedans { max-width: 960px; margin: 0 auto; }
+.bandeau-titre {
+    display: inline-block; color: #ffffff; text-decoration: none;
+    font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -0.01em;
+}
+.bandeau-phrase { margin: 6px 0 0; font-size: 18px; color: rgba(255, 255, 255, 0.9); }
+
+/* Le menu : des onglets qui defilent sur un petit ecran au lieu de se serrer. */
+.menu {
+    display: flex; gap: 6px; margin-top: 24px; overflow-x: auto;
+    scrollbar-width: none;
+}
+.menu a {
+    flex: none; padding: 10px 16px; border-radius: 12px 12px 0 0;
+    color: #ffffff; text-decoration: none; font-weight: 600;
+    background: rgba(255, 255, 255, 0.14);
+}
+.menu a:hover { background: rgba(255, 255, 255, 0.26); }
+.menu a.actif { background: var(--fond); color: var(--couleur); }
+
+/* -------------------------------------------------------------- la page */
+
+.page { max-width: 960px; margin: 0 auto; padding: 28px 16px 48px; }
+.bloc { margin: 0 0 24px; }
+
+.bloc-titre {
+    font-size: clamp(24px, 4vw, 32px); line-height: 1.25; margin-top: 12px;
+    /* Un petit trait de couleur sous chaque titre. */
+    padding-bottom: 8px;
+    background: linear-gradient(var(--couleur), var(--couleur)) left bottom / 64px 4px no-repeat;
+}
+.bloc-texte p { margin: 0 0 14px; max-width: 72ch; color: var(--texte-second); }
+
+.bloc-image { margin-left: 0; margin-right: 0; }
+.bloc-image img {
+    display: block; width: 100%; max-height: 520px; object-fit: cover;
+    border-radius: 18px; box-shadow: 0 12px 30px rgba(31, 27, 74, 0.16);
+}
+.bloc-image figcaption { margin-top: 8px; color: var(--texte-second); font-size: 15px; text-align: center; }
+
+.bouton-site {
+    display: inline-block; padding: 13px 26px; border: 0; border-radius: 999px;
+    background: var(--couleur); color: #ffffff; font: inherit; font-weight: 700;
+    text-decoration: none; cursor: pointer;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--couleur) 40%, transparent);
+}
+.bouton-site:hover { filter: brightness(1.08); }
+
+/* Les cartes (horaires, contact, formulaire, liste) : liseré de couleur en haut. */
+.carte-site {
+    background: var(--surface); border-radius: 18px; padding: 22px;
+    border-top: 6px solid var(--couleur);
+    box-shadow: 0 8px 24px rgba(31, 27, 74, 0.08);
+}
+.carte-site h2 { margin: 0 0 14px; font-size: 22px; }
+
+.horaires { width: 100%; border-collapse: collapse; }
+.horaires td { padding: 10px 8px; border-bottom: 1px solid var(--bordure); }
+.horaires tr:last-child td { border-bottom: 0; }
+.horaires td.jour { font-weight: 700; color: var(--couleur); white-space: nowrap; }
+
+.contact { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.contact a {
+    display: inline-block; padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 600;
+    background: color-mix(in srgb, var(--couleur) 12%, #ffffff);
+}
+
+/* ------------------------------------------------------- le formulaire */
+
+.formulaire-site { display: grid; gap: 14px; }
+/* Sur un grand ecran (Fold ouvert, ordinateur) : deux champs par ligne. */
+@media (min-width: 720px) {
+    .formulaire-site { grid-template-columns: 1fr 1fr; }
+    .formulaire-site .bouton-site { grid-column: 1 / -1; justify-self: start; }
+}
+.champ-site { display: flex; flex-direction: column; gap: 4px; }
+.champ-site label { font-weight: 600; font-size: 15px; }
+.champ-site input[type=text], .champ-site input[type=email], .champ-site input[type=tel],
+.champ-site input[type=date], .champ-site select, .champ-site textarea {
+    width: 100%; padding: 11px 13px; font: inherit; color: var(--texte);
+    background: #ffffff; border: 1px solid #c9cedf; border-radius: 12px;
+}
+.champ-site textarea { min-height: 120px; resize: vertical; }
+.case-site { display: flex; align-items: center; gap: 10px; }
+.case-site input { width: 22px; height: 22px; accent-color: var(--couleur); }
+.facultatif { color: var(--texte-second); font-weight: 400; }
+.erreur-site { color: var(--danger); font-size: 14px; }
+.merci { padding: 12px 14px; border-radius: 12px; background: #e8f7ee; color: var(--succes); font-weight: 700; }
+.refus { padding: 12px 14px; border-radius: 12px; background: #fdeced; color: var(--danger); font-weight: 700; }
+
+/* La case piege pour les robots : hors de l'ecran, invisible pour un humain. */
+.pot-de-miel { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* ------------------------------------------------------------ la liste */
+
+.defilant { overflow-x: auto; }
+.liste-site { width: 100%; border-collapse: collapse; }
+.liste-site th {
+    text-align: left; font-size: 13px; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--texte-second); padding: 8px; border-bottom: 2px solid var(--couleur);
+}
+.liste-site td { padding: 10px 8px; border-bottom: 1px solid var(--bordure); }
+/* Sur un telephone : chaque fiche devient une petite carte. */
+@media (max-width: 600px) {
+    .liste-site thead { display: none; }
+    .liste-site tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--bordure); }
+    .liste-site td { display: block; border: 0; padding: 2px 0; }
+    .liste-site td:first-child { font-weight: 700; }
+    .liste-site td:not(:first-child)::before { content: attr(data-titre) " : "; color: var(--texte-second); }
+}
+
+.vide-site { color: var(--texte-second); }
+
+.pied-site {
+    max-width: 960px; margin: 0 auto; padding: 20px 16px 32px;
+    color: var(--texte-second); font-size: 14px; border-top: 1px solid var(--bordure);
+}

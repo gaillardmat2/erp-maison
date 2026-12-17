@@ -123,6 +123,7 @@ code { font-family: ui-monospace, Consolas, monospace; }
 
 .contenu { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .contenu-etroit { max-width: 640px; }
+.contenu-moyen { max-width: 820px; }
 .sous-titre { color: var(--texte-discret); margin: 0 0 16px; }
 .retour { display: inline-block; margin-bottom: 6px; text-decoration: none; font-weight: 600; }
 .titre-avec-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
@@ -184,7 +185,7 @@ code { font-family: ui-monospace, Consolas, monospace; }
 .champ-large { grid-column: 1 / -1; }
 .champ label, .champ legend { font-weight: 600; font-size: 14px; }
 input[type=text], input[type=email], input[type=password], input[type=url],
-input[type=date], input[type=tel], input[type=search], select, textarea {
+input[type=date], input[type=tel], input[type=search], input[type=number], select, textarea {
     width: 100%; padding: 10px 12px; font: inherit;
     color: var(--texte); background: var(--surface);
     border: 1px solid var(--bordure-forte); border-radius: 10px;
@@ -315,3 +316,28 @@ td .etiquette-attente { margin-top: 4px; }
     .entete, .retour, .bouton, form { display: none !important; }
     body { background: #ffffff; color: #000000; }
 }
+
+/* ------------------------------------------------- le site web (etape 6) */
+
+/* La galerie d'images : des vignettes, autant par ligne que l'ecran en permet. */
+.galerie {
+    list-style: none; margin: 12px 0 0; padding: 0;
+    display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+.galerie li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.galerie img {
+    width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+    border-radius: 10px; border: 1px solid var(--bordure); background: var(--surface-douce);
+}
+.galerie-nom { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+input[type=file] { max-width: 100%; font: inherit; }
+.barre.ajout { margin-top: 14px; }
+.barre.ajout input[type=text] { flex: 1 1 220px; width: auto; }
+
+/* L'editeur de page : un bloc = une carte, avec son lisere de couleur. */
+.bloc-editeur { border-left: 5px solid var(--accent); scroll-margin-top: 12px; }
+.bloc-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.bloc-entete h2 { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.boutons-compacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.boutons-compacts form { margin: 0; }
+

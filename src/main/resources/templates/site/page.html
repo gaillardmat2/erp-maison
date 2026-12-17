@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!--
+  L'editeur d'une page du site (SiteController.editeur) : le titre de la page,
+  puis ses blocs, chacun avec son propre formulaire. Les cases de chaque bloc
+  viennent de TypeBloc (c.nom, c.libelle, c.sorte, c.obligatoire) : ajouter
+  une case dans TypeBloc la fait apparaitre ici sans toucher a ce gabarit.
+  Variables : page, site, blocs (BlocsService.Bloc), types, galerie, pages,
+  appsStudio (AccesStudioService.AppVisible), refus (bloc refuse a reafficher
+  avec ce qui a ete tape et ses erreurs, ou null).
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete(${page.titre} + ' · Site')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu contenu-moyen" th:with="adresse='/s/' + ${site.organisation.slug}">
+    <a th:href="@{/site}" class="retour">← Site web</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <div class="titre-avec-action">
+        <h1 th:text="${page.titre}">Accueil</h1>
+        <a class="bouton" th:href="${adresse} + '/' + ${page.chemin}" target="_blank" rel="noopener">Voir la page ↗</a>
+    </div>
+
+    <section class="carte">
+        <form th:action="@{/site/pages/{id}/reglages(id=${page.id})}" method="post" class="formulaire grille">
+            <div class="champ">
+                <label for="titre">Titre de la page</label>
+                <input type="text" id="titre" name="titre" maxlength="60" required th:value="${page.titre}">
+            </div>
+            <div class="champ">
+                <label class="case">
+                    <input type="checkbox" name="dansMenu" value="true" th:checked="${page.dansMenu}">
+                    <span>Dans le menu du site</span>
+                </label>
+            </div>
+            <div class="champ champ-bouton">
+                <button type="submit" class="bouton">Enregistrer</button>
+            </div>
+        </form>
+        <p class="aide">Adresse de la page : <code th:text="${adresse} + '/' + ${page.chemin}">/s/club/accueil</code> (elle ne change pas si vous renommez la page).</p>
+    </section>
+
+    <!-- Les pages du site, proposees dans la case « Vers » des boutons. -->
+    <datalist id="pages-du-site">
+        <option th:each="p : ${pages}" th:value="${p.chemin}" th:text="${p.titre}">accueil</option>
+    </datalist>
+
+    <p th:if="${blocs.isEmpty()}" class="vide">Cette page est vide : ajoutez un premier bloc ci-dessous.</p>
+
+    <section th:each="b, etat : ${blocs}" class="carte bloc-editeur" th:id="'bloc-' + ${etat.index}"
+             th:with="enErreur=${refus != null and refus.index == etat.index}">
+        <div class="bloc-entete">
+            <h2>
+                <span th:text="${etat.count} + '. ' + ${b.type.libelle}">1. Titre</span>
+                <span th:unless="${b.complet()}" class="etiquette etiquette-attente">à remplir</span>
+            </h2>
+            <div class="boutons-compacts">
+                <form th:unless="${etat.first}" th:action="@{/site/pages/{id}/blocs/{i}/monter(id=${page.id}, i=${etat.index})}" method="post">
+                    <button type="submit" class="bouton">↑ Monter</button>
+                </form>
+                <form th:action="@{/site/pages/{id}/blocs/{i}/suppression(id=${page.id}, i=${etat.index})}" method="post"
+                      data-confirmer="Supprimer ce bloc ?">
+                    <button type="submit" class="bouton bouton-danger">Supprimer</button>
+                </form>
+            </div>
+        </div>
+        <p class="aide" th:text="${b.type.aide}">Un grand titre de section</p>
+        <p th:if="${b.type.name() == 'LISTE'}" class="message message-provisoire">
+            Les premières colonnes de l'app choisie seront visibles de tous les visiteurs du site.
+        </p>
+
+        <form th:action="@{/site/pages/{id}/blocs/{i}(id=${page.id}, i=${etat.index})}" method="post" class="formulaire">
+            <div class="champ" th:each="c : ${b.type.cases}"
+                 th:with="nom='b' + ${etat.index} + '-' + ${c.nom}, s=${c.sorte.name()},
+                          v=${enErreur} ? ${refus.saisie[c.nom]} : ${b.valeur(c.nom)},
+                          err=${enErreur} ? ${refus.erreurs[c.nom]} : null">
+                <th:block th:if="${s != 'CASE'}">
+                    <label th:for="${nom}">
+                        <span th:text="${c.libelle}">Titre</span>
+                        <span th:unless="${c.obligatoire}" class="facultatif">(facultatif)</span>
+                    </label>
+                </th:block>
+
+                <input th:if="${s == 'LIGNE'}" type="text" th:id="${nom}" th:name="${c.nom}" maxlength="200" th:value="${v}">
+                <textarea th:if="${s == 'ZONE'}" th:id="${nom}" th:name="${c.nom}" maxlength="4000" th:text="${v}"></textarea>
+                <input th:if="${s == 'TELEPHONE'}" type="tel" th:id="${nom}" th:name="${c.nom}" maxlength="25" th:value="${v}">
+                <input th:if="${s == 'EMAIL'}" type="email" th:id="${nom}" th:name="${c.nom}" maxlength="160" th:value="${v}">
+                <input th:if="${s == 'NOMBRE'}" type="number" min="1" max="50" th:id="${nom}" th:name="${c.nom}" th:value="${v}" placeholder="10">
+                <input th:if="${s == 'LIEN'}" type="text" th:id="${nom}" th:name="${c.nom}" maxlength="300" th:value="${v}"
+                       list="pages-du-site" placeholder="contact, ou https://…">
+                <label th:if="${s == 'CASE'}" class="case">
+                    <input type="checkbox" th:id="${nom}" th:name="${c.nom}" value="true" th:checked="${v == 'true'}">
+                    <span th:text="${c.libelle}">Case</span>
+                </label>
+                <select th:if="${s == 'IMAGE'}" th:id="${nom}" th:name="${c.nom}">
+                    <option value="">—</option>
+                    <option th:each="img : ${galerie}" th:value="${img.id}" th:text="${img.nom}"
+                            th:selected="${'' + img.id == v}">photo.jpg</option>
+                </select>
+                <select th:if="${s == 'APP'}" th:id="${nom}" th:name="${c.nom}">
+                    <option value="">—</option>
+                    <option th:each="a : ${appsStudio}" th:value="${a.app.id}" th:text="${a.app.nom}"
+                            th:selected="${'' + a.app.id == v}">Cours d'essai</option>
+                </select>
+
+                <span class="erreur-champ" th:if="${err != null}" th:text="${err}">Erreur</span>
+            </div>
+            <p th:if="${b.type.name() == 'IMAGE' and galerie.isEmpty()}" class="aide">
+                La galerie est vide : <a th:href="@{/site#galerie}">envoyez d'abord une image</a>.
+            </p>
+            <p th:if="${(b.type.name() == 'FORMULAIRE' or b.type.name() == 'LISTE') and appsStudio.isEmpty()}" class="aide">
+                Aucune app du Studio : <a th:href="@{/studio}">créez-en une</a> (par exemple « Cours d'essai »).
+            </p>
+            <div class="boutons">
+                <button type="submit" class="bouton bouton-principal">Enregistrer le bloc</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="carte">
+        <h2>Ajouter un bloc</h2>
+        <form th:action="@{/site/pages/{id}/blocs(id=${page.id})}" method="post" class="barre">
+            <label for="type" class="invisible">Sorte de bloc</label>
+            <select id="type" name="type">
+                <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.libelle} + ' — ' + ${t.aide}">Titre</option>
+            </select>
+            <button type="submit" class="bouton bouton-principal">+ Ajouter</button>
+        </form>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

@@ -11,6 +11,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -100,6 +101,22 @@ public class GestionErreurs {
         }
         return repondre("Action impossible ici", "Cette adresse s'utilise depuis un bouton de l'écran, pas directement.",
                 HttpStatus.METHOD_NOT_ALLOWED, requete, flash);
+    }
+
+    /**
+     * Un fichier envoye enorme (plus de 10 Mo, reglage spring.servlet.multipart
+     * dans application.yml) : Spring le refuse avant meme d'appeler la page.
+     * Reponse 400 avec une explication. (Entre 2 et 10 Mo, c'est SiteService
+     * qui refuse, avec son propre message.)
+     *
+     * @param requete la requete refusee
+     * @param flash   pour le message, si l'on renvoie vers la page precedente
+     * @return la page precedente avec la fenetre d'erreur, ou la page d'erreur
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ModelAndView fichierTropLourd(HttpServletRequest requete, RedirectAttributes flash) {
+        return repondre("Fichier trop lourd", "Ce fichier est bien trop lourd : une image fait 2 Mo au plus.",
+                HttpStatus.BAD_REQUEST, requete, flash);
     }
 
     /**

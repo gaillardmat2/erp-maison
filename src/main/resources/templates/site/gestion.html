@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!--
+  La gestion du site (SiteController.gestion), pour les administrateurs et les
+  editeurs choisis : publication (administrateurs), reglages, pages et galerie
+  d'images. Variables : site, pages (dans l'ordre du menu, la premiere est
+  l'accueil), galerie (SiteImageDepot.Resume : id, nom, taille), couleurs.
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Site web')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu" th:with="adresse='/s/' + ${site.organisation.slug}">
+    <a th:href="@{/}" class="retour">← Accueil</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <div class="titre-avec-action">
+        <h1>Site web</h1>
+        <a class="bouton bouton-principal" th:href="${adresse}" target="_blank" rel="noopener">Voir le site ↗</a>
+    </div>
+    <p class="sous-titre">
+        <span th:if="${site.publie}" class="etiquette etiquette-ok">En ligne</span>
+        <span th:unless="${site.publie}" class="etiquette etiquette-attente">Aperçu : seuls les éditeurs le voient</span>
+        Adresse : <code th:text="${adresse}">/s/club</code>
+    </p>
+
+    <section class="carte" th:if="${moi.peutAdministrer()}">
+        <h2>Publication</h2>
+        <form th:action="@{/site/publication}" method="post" class="barre">
+            <input type="hidden" name="publie" th:value="${!site.publie}">
+            <button type="submit" class="bouton" th:classappend="${site.publie} ? '' : 'bouton-principal'"
+                    th:text="${site.publie} ? 'Retirer le site (aperçu seulement)' : 'Publier le site'">Publier le site</button>
+        </form>
+        <p class="aide">Une fois publié, tout le monde peut voir le site, sans se connecter.</p>
+        <p><a th:href="@{/site/editeurs}">Choisir les éditeurs du site</a></p>
+    </section>
+
+    <section class="carte">
+        <h2>Réglages</h2>
+        <form th:action="@{/site/reglages}" method="post" class="formulaire grille">
+            <div class="champ">
+                <label for="titre">Titre du site</label>
+                <input type="text" id="titre" name="titre" maxlength="80" required th:value="${site.titre}">
+            </div>
+            <div class="champ">
+                <label for="description">Présentation <span class="facultatif">(facultatif)</span></label>
+                <input type="text" id="description" name="description" maxlength="200" th:value="${site.description}"
+                       placeholder="Club d'aiki-jutsu à Ciney, enfants et adultes">
+            </div>
+            <fieldset class="champ champ-large">
+                <legend>Couleur du bandeau</legend>
+                <div class="nuancier">
+                    <label th:each="c, etat : ${couleurs}" class="nuance" th:style="'--couleur:' + ${c}">
+                        <input type="radio" name="couleur" th:value="${c}" th:checked="${c == site.couleur}">
+                        <span class="invisible" th:text="'Couleur ' + ${etat.count}">Couleur 1</span>
+                    </label>
+                </div>
+            </fieldset>
+            <div class="champ champ-bouton">
+                <button type="submit" class="bouton bouton-principal">Enregistrer</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="carte">
+        <h2>Pages</h2>
+        <p class="aide">La première page est l'accueil du site. « ↑ Monter » change l'ordre du menu.</p>
+        <div class="tableau-defilant">
+            <table class="tableau-adaptatif">
+                <thead>
+                <tr><th scope="col">Page</th><th scope="col">Adresse</th><th scope="col">Menu</th><th scope="col"><span class="invisible">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="p, etat : ${pages}">
+                    <td>
+                        <a th:href="@{/site/pages/{id}(id=${p.id})}" th:text="${p.titre}">Accueil</a>
+                        <span th:if="${etat.first}" class="etiquette">accueil</span>
+                    </td>
+                    <td data-titre="Adresse"><code th:text="${adresse} + '/' + ${p.chemin}">/s/club/accueil</code></td>
+                    <td data-titre="Menu" th:text="${p.dansMenu} ? 'Oui' : 'Non'">Oui</td>
+                    <td class="actions">
+                        <a class="bouton" th:href="@{/site/pages/{id}(id=${p.id})}">Modifier</a>
+                        <form th:unless="${etat.first}" th:action="@{/site/pages/{id}/monter(id=${p.id})}" method="post">
+                            <button type="submit" class="bouton">↑ Monter</button>
+                        </form>
+                        <form th:if="${pages.size() > 1}" th:action="@{/site/pages/{id}/suppression(id=${p.id})}" method="post"
+                              th:attr="data-confirmer='Supprimer la page ' + ${p.titre} + ' et tout son contenu ?'">
+                            <button type="submit" class="bouton bouton-danger">Supprimer</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <form th:action="@{/site/pages}" method="post" class="barre ajout">
+            <label for="titre-page" class="invisible">Titre de la nouvelle page</label>
+            <input type="text" id="titre-page" name="titre" maxlength="60" required placeholder="Horaires, Contact, Stages…">
+            <button type="submit" class="bouton bouton-principal">+ Ajouter une page</button>
+        </form>
+    </section>
+
+    <section class="carte" id="galerie">
+        <h2>Images</h2>
+        <form th:action="@{/site/images}" method="post" enctype="multipart/form-data" class="barre">
+            <label for="fichier" class="invisible">Image à envoyer</label>
+            <input type="file" id="fichier" name="fichier" accept="image/png,image/jpeg,image/gif,image/webp" required>
+            <button type="submit" class="bouton bouton-principal">Envoyer</button>
+        </form>
+        <p class="aide">PNG, JPEG, GIF ou WebP, 2 Mo au plus. Ensuite, ajoutez un bloc « Image » à une page.</p>
+        <p th:if="${galerie.isEmpty()}" class="vide">Aucune image pour l'instant.</p>
+        <ul class="galerie" th:unless="${galerie.isEmpty()}">
+            <li th:each="img : ${galerie}">
+                <img th:src="${adresse} + '/images/' + ${img.id}" th:alt="${img.nom}" loading="lazy">
+                <span class="galerie-nom" th:text="${img.nom}">photo.jpg</span>
+                <span class="aide" th:text="${img.taille / 1024} + ' Ko'">120 Ko</span>
+                <form th:action="@{/site/images/{id}/suppression(id=${img.id})}" method="post"
+                      data-confirmer="Supprimer cette image ? Les blocs qui l'affichent n'afficheront plus rien.">
+                    <button type="submit" class="bouton bouton-danger">Supprimer</button>
+                </form>
+            </li>
+        </ul>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>
