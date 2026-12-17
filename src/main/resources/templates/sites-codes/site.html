@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!--
+  Un site code (SitesCodesController.site), pour les proprietaires et
+  administrateurs : sa cle (montree UNE fois, juste apres l'inscription ou un
+  changement : variable flash cleSecrete), ce qu'il faut donner au developpeur,
+  ses reglages, et ses droits app par app.
+  Variables : site (SiteCode), droitsApps (SiteCodeService.DroitApp), adresseErp.
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete(${site.nom} + ' · Sites codés')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu contenu-moyen">
+    <a th:href="@{/sites-codes}" class="retour">← Sites codés</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1 th:text="${site.nom}">Site du club</h1>
+
+    <section class="carte cle-secrete" th:if="${cleSecrete != null}">
+        <h2>Clé secrète</h2>
+        <p><strong>Copiez-la maintenant</strong> et transmettez-la au développeur du site : elle ne sera plus jamais affichée.
+            L'ERP n'en garde qu'une empreinte.</p>
+        <label for="cle" class="invisible">Clé secrète</label>
+        <input type="text" id="cle" class="lien-a-copier" readonly data-copier th:value="${cleSecrete}">
+    </section>
+
+    <section class="carte">
+        <h2>Pour le développeur du site</h2>
+        <dl class="fiche">
+            <dt>Identifiant (client_id)</dt>
+            <dd><code th:text="${site.clientId}">site-abc</code></dd>
+            <dt>Émetteur (issuer)</dt>
+            <dd><code th:text="${adresseErp}">https://erp.exemple.be</code></dd>
+            <dt>Découverte OpenID</dt>
+            <dd><code th:text="${adresseErp} + '/.well-known/openid-configuration'">…</code></dd>
+            <dt>API du Studio</dt>
+            <dd><code th:text="${adresseErp} + '/api/studio/apps/{numéro}/fiches'">…</code></dd>
+            <dt>Annuaire</dt>
+            <dd><code th:text="${adresseErp} + '/api/annuaire/organisations/' + ${site.organisation.slug} + '/membres'">…</code></dd>
+        </dl>
+        <p class="aide">L'API s'appelle depuis le serveur du site, jamais depuis le navigateur du visiteur :
+            la clé secrète ne doit pas être visible dans les pages. Tout est expliqué, avec des exemples, dans le
+            <a href="/docs/dossier-technique.html#sites-codes" target="_blank" rel="noopener">dossier technique</a>.</p>
+    </section>
+
+    <section class="carte">
+        <h2>Réglages</h2>
+        <form th:action="@{/sites-codes/{id}/reglages(id=${site.id})}" method="post" class="formulaire">
+            <div class="champ">
+                <label for="nom">Nom du site</label>
+                <input type="text" id="nom" name="nom" maxlength="80" required th:value="${site.nom}">
+            </div>
+            <div class="champ">
+                <label for="adresseRetour">Adresse de retour après la connexion des membres <span class="facultatif">(vide : pas de connexion)</span></label>
+                <input type="text" id="adresseRetour" name="adresseRetour" maxlength="300" th:value="${site.adresseRetour}"
+                       placeholder="https://club.exemple.be/login/oauth2/code/erp">
+            </div>
+            <div class="champ">
+                <label for="pageDeconnexion">Page après la déconnexion <span class="facultatif">(facultatif)</span></label>
+                <input type="text" id="pageDeconnexion" name="pageDeconnexion" maxlength="300" th:value="${site.pageDeconnexion}"
+                       placeholder="https://club.exemple.be/">
+            </div>
+            <div class="champ">
+                <label class="case">
+                    <input type="checkbox" name="annuaire" value="true" th:checked="${site.annuaire}">
+                    <span>Peut lire l'annuaire des membres (noms, e-mails, rôles)</span>
+                </label>
+            </div>
+            <div class="boutons">
+                <button type="submit" class="bouton bouton-principal">Enregistrer</button>
+            </div>
+        </form>
+        <p class="aide">Seuls les membres de l'organisation peuvent se connecter sur ce site.
+            Pour un essai sur un ordinateur, l'adresse peut commencer par http://127.0.0.1.</p>
+    </section>
+
+    <section class="carte" id="apps">
+        <h2>Apps du Studio permises</h2>
+        <p th:if="${droitsApps.isEmpty()}" class="vide">L'organisation n'a pas encore d'app du Studio.</p>
+        <div class="tableau-defilant" th:unless="${droitsApps.isEmpty()}">
+            <table class="tableau-adaptatif">
+                <thead>
+                <tr><th scope="col">App</th><th scope="col">Numéro</th><th scope="col">Droits</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="d : ${droitsApps}">
+                    <td th:text="${d.app.nom}">Stages</td>
+                    <td data-titre="Numéro"><code th:text="${d.app.id}">12</code></td>
+                    <td data-titre="Droits">
+                        <form th:action="@{/sites-codes/{id}/apps/{a}(id=${site.id}, a=${d.app.id})}" method="post" class="barre">
+                            <label class="case"><input type="checkbox" name="lire" value="true" th:checked="${d.lire}"><span>Lire</span></label>
+                            <label class="case"><input type="checkbox" name="ecrire" value="true" th:checked="${d.ecrire}"><span>Créer des fiches</span></label>
+                            <button type="submit" class="bouton">Enregistrer</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="aide">« Lire » donne toutes les fiches de l'app au site (hors champs « lien »). « Créer des fiches » sert aux
+            formulaires du site : inscription, demande de cours d'essai…</p>
+    </section>
+
+    <section class="carte">
+        <h2>Sécurité</h2>
+        <div class="boutons">
+            <form th:action="@{/sites-codes/{id}/cle(id=${site.id})}" method="post"
+                  data-confirmer="Créer une nouvelle clé ? L'ancienne cessera aussitôt de fonctionner.">
+                <button type="submit" class="bouton">Nouvelle clé secrète</button>
+            </form>
+            <form th:action="@{/sites-codes/{id}/suppression(id=${site.id})}" method="post"
+                  th:attr="data-confirmer='Désinscrire ' + ${site.nom} + ' ? Il n\'aura plus aucun accès à l\'ERP.'">
+                <button type="submit" class="bouton bouton-danger">Désinscrire le site</button>
+            </form>
+        </div>
+        <p class="aide">Clé perdue ou divulguée : créez-en une nouvelle et transmettez-la au développeur.</p>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

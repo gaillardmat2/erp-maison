@@ -5,7 +5,11 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import fr.erpmaison.depot.MembreDepot;
+import fr.erpmaison.depot.SiteCodeDepot;
 import fr.erpmaison.depot.UtilisateurDepot;
+import fr.erpmaison.domaine.Membre;
+import fr.erpmaison.domaine.SiteCode;
 import fr.erpmaison.domaine.Utilisateur;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -14,6 +18,9 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.oidc.endpoint.OidcParameterNames;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.authorization.config.annotation.web.configuration.OAuth2AuthorizationServerConfiguration;
@@ -30,6 +37,7 @@ import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -134,27 +142,46 @@ public class ConfigConnexionUnique {
      * e-mail (toujours), « email_verified » (true seulement si l'adresse est
      * prouvee) et le nom de la personne. Presences retrouve le moniteur grace
      * a l'adresse e-mail, et refuse la connexion si email_verified vaut false.
-     * Seul le badge d'identite (id_token) est complete ; le jeton d'acces ne
-     * change pas.
+     *
+     * <p>Pour un site code (etape 7), la personne doit etre membre de
+     * l'organisation qui a inscrit le site : sinon, aucun jeton n'est remis.
+     * Le refus arrive au moment ou le site echange son code contre le badge
+     * (erreur « invalid_grant ») : c'est au site d'afficher un message. Son badge recoit en plus
+     * « organisation » (le slug du club) et « role » (PROPRIETAIRE, ADMIN ou
+     * MEMBRE), pour que le site sache ce qu'il peut lui montrer.</p>
      *
      * @param utilisateurs les comptes de l'ERP
+     * @param sitesCodes   les sites codes inscrits
+     * @param membres      les membres des organisations
      * @return la fonction que Spring appelle au moment de fabriquer chaque jeton
      */
     @Bean
-    public OAuth2TokenCustomizer<JwtEncodingContext> contenuDuBadge(UtilisateurDepot utilisateurs) {
+    public OAuth2TokenCustomizer<JwtEncodingContext> contenuDuBadge(UtilisateurDepot utilisateurs,
+                                                                    SiteCodeDepot sitesCodes, MembreDepot membres) {
         return contexte -> {
-            if (!OidcParameterNames.ID_TOKEN.equals(contexte.getTokenType().getValue())) {
-                return;
+            Optional<Utilisateur> personne = utilisateurs.findByEmail(contexte.getPrincipal().getName())
+                    .filter(Utilisateur::isActif);
+            Optional<SiteCode> site = sitesCodes.findByClientId(contexte.getRegisteredClient().getClientId());
+            Optional<Membre> membre = Optional.empty();
+            if (site.isPresent()) {
+                // Un site code ne recoit que les membres de son organisation.
+                membre = personne.flatMap(u -> membres.findByOrganisationAndUtilisateur(site.get().getOrganisation(), u));
+                if (membre.isEmpty()) {
+                    throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
+                            "Cette personne n'est pas membre de l'organisation de ce site.", null));
+                }
             }
-            // Un compte desactive n'obtient pas de badge, meme si sa session ERP est encore ouverte.
-            utilisateurs.findByEmail(contexte.getPrincipal().getName())
-                    .filter(Utilisateur::isActif)
-                    .ifPresent(utilisateur -> {
+            if (!OidcParameterNames.ID_TOKEN.equals(contexte.getTokenType().getValue())) {
+                return; // le jeton d'acces ne change pas
+            }
+            personne.ifPresent(utilisateur -> {
                 contexte.getClaims().claim("email", utilisateur.getEmail());
-                // Les apps ne doivent faire confiance qu'a une adresse prouvee :
-                // voir Utilisateur.emailVerifie et la migration V3.
                 contexte.getClaims().claim("email_verified", utilisateur.isEmailVerifie());
                 contexte.getClaims().claim("name", utilisateur.getNom());
+            });
+            membre.ifPresent(m -> {
+                contexte.getClaims().claim("organisation", site.get().getOrganisation().getSlug());
+                contexte.getClaims().claim("role", m.getRole().name());
             });
         };
     }

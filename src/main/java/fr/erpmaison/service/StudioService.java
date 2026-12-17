@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.text.Collator;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -639,6 +640,44 @@ public class StudioService {
         fiches.delete(fiche);
         journal.noter(moi.getOrganisation(), moi.getUtilisateur().getEmail(), "Fiche supprimée",
                 app.getNom() + " : " + titre);
+    }
+
+    /**
+     * Une fiche telle que l'API la donne aux sites codes : ses valeurs brutes,
+     * comme elles sont enregistrees (dates « 2026-12-16 », nombres « 12.5 »,
+     * oui/non « true »), rangees par cle de champ (« c12 »).
+     *
+     * @param id      le numero de la fiche
+     * @param creeLe  le moment de sa creation
+     * @param valeurs cle du champ (« c12 ») → valeur ; un champ vide n'y est pas
+     */
+    public record FicheBrute(Long id, Instant creeLe, Map<String, String> valeurs) {
+    }
+
+    /**
+     * Les fiches d'une app pour l'API des sites codes, sans les champs
+     * « lien » (un site code ne voit que les apps qui lui sont permises).
+     *
+     * @param app l'app (droit de lecture deja verifie)
+     * @return ses fiches, de la plus ancienne a la plus recente
+     */
+    @Transactional(readOnly = true)
+    public List<FicheBrute> fichesBrutes(StudioApp app) {
+        List<StudioChamp> sesChamps = champs.findByAppOrderByOrdreAscIdAsc(app).stream()
+                .filter(champ -> champ.getType() != TypeChamp.LIEN).toList();
+        List<FicheBrute> resultat = new ArrayList<>();
+        for (StudioFiche fiche : fiches.findByAppOrderByIdAsc(app)) {
+            Map<String, String> valeurs = lire(fiche);
+            Map<String, String> brutes = new LinkedHashMap<>();
+            for (StudioChamp champ : sesChamps) {
+                String valeur = valeurs.get(cle(champ));
+                if (valeur != null) {
+                    brutes.put("c" + champ.getId(), valeur);
+                }
+            }
+            resultat.add(new FicheBrute(fiche.getId(), fiche.getCreeLe(), brutes));
+        }
+        return resultat;
     }
 
     /**

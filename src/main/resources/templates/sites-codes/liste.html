@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!--
+  Les sites codes de l'organisation (SitesCodesController.liste), pour les
+  proprietaires et administrateurs : la liste, et le formulaire d'inscription.
+  Variable : sites (SiteCode).
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Sites codés')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <a th:href="@{/}" class="retour">← Accueil</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1>Sites codés</h1>
+    <p class="sous-titre">
+        Un site développé à part (par un développeur, en code) peut se brancher sur l'ERP :
+        faire se connecter les membres, lire ou remplir des apps du Studio, lire l'annuaire.
+    </p>
+
+    <section class="carte">
+        <p th:if="${sites.isEmpty()}" class="vide">Aucun site codé inscrit pour l'instant.</p>
+        <div class="tableau-defilant" th:unless="${sites.isEmpty()}">
+            <table class="tableau-adaptatif">
+                <thead>
+                <tr><th scope="col">Site</th><th scope="col">Identifiant</th><th scope="col">Connexion des membres</th><th scope="col"><span class="invisible">Action</span></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${sites}">
+                    <td><a th:href="@{/sites-codes/{id}(id=${s.id})}" th:text="${s.nom}">Site du club</a></td>
+                    <td data-titre="Identifiant"><code th:text="${s.clientId}">site-abc</code></td>
+                    <td data-titre="Connexion des membres">
+                        <span th:if="${s.adresseRetour != null}" class="etiquette etiquette-ok">Oui</span>
+                        <span th:unless="${s.adresseRetour != null}" class="etiquette">Non</span>
+                    </td>
+                    <td class="actions"><a class="bouton" th:href="@{/sites-codes/{id}(id=${s.id})}">Gérer</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="carte">
+        <h2>Inscrire un site</h2>
+        <form th:action="@{/sites-codes}" method="post" class="barre ajout">
+            <label for="nom" class="invisible">Nom du site</label>
+            <input type="text" id="nom" name="nom" maxlength="80" required placeholder="Site du club, Espace membres…">
+            <button type="submit" class="bouton bouton-principal">Inscrire</button>
+        </form>
+        <p class="aide">Le site recevra un identifiant et une clé secrète, à transmettre à son développeur.</p>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+</body>
+</html>

@@ -32,6 +32,7 @@
   .t { font-size: 15px; font-weight: 600; }
   .s { font-size: 12.5px; fill: #474b60; }
   .l { font-size: 12px; fill: #646a82; }
+  .halo { paint-order: stroke; stroke: #ffffff; stroke-width: 4px; }
   @media print { h2 { break-before: page; } figure { break-inside: avoid; } nav.sommaire ol { columns: 1; } }
 </style>
 </head>
@@ -41,7 +42,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 6 (le site web à blocs) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étape 7 (les sites codés) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -54,6 +55,7 @@
     <li><a href="#annuaire">L'annuaire partagé avec Présences</a></li>
     <li><a href="#studio">Le Studio : des apps sans coder</a></li>
     <li><a href="#sites">Le site web du club</a></li>
+    <li><a href="#sites-codes">Brancher un site codé</a></li>
     <li><a href="#code">Où trouver quoi dans le code</a></li>
     <li><a href="#donnees">Les données</a></li>
     <li><a href="#isolation">L'isolation entre organisations</a></li>
@@ -814,17 +816,141 @@ s'appuie sur le Studio : un formulaire remplit une app, une liste en affiche une
 </section>
 
 <!-- ================================================================== -->
+<section id="sites-codes">
+<h2>10. Brancher un site codé</h2>
+<p>
+  Un <strong>site codé</strong> est un site développé à part, en code (Spring Boot, PHP, Node, Python…), hébergé ailleurs.
+  Un administrateur l'inscrit dans l'ERP (tuile <strong>Sites codés</strong>) ; le site reçoit un <strong>identifiant</strong>
+  (<code>site-k3x9…</code>) et une <strong>clé secrète</strong>, montrée une seule fois (l'ERP n'en garde qu'une empreinte BCrypt).
+  Avec eux, et selon ce que l'administrateur a permis, il peut :
+</p>
+<ul>
+  <li><strong>faire se connecter les membres du club</strong> (« Se connecter avec l'ERP », OpenID Connect, comme Présences) ;</li>
+  <li><strong>lire</strong> les fiches d'apps du Studio et/ou <strong>en créer</strong>, app par app ;</li>
+  <li><strong>lire l'annuaire</strong> des membres de son club.</li>
+</ul>
+<figure>
+<svg viewBox="0 0 900 400" role="img" aria-labelledby="f10t f10d">
+  <title id="f10t">Un site codé branché sur l'ERP</title>
+  <desc id="f10d">Le site codé tient son identifiant et sa clé secrète sur son serveur. Pour la connexion des membres, le navigateur du visiteur passe par la page de connexion de l'ERP puis revient sur le site avec un code ; le serveur du site échange ce code contre un badge, que l'ERP ne remet qu'à un membre du club. Pour les données, le serveur du site appelle l'API de l'ERP avec son identifiant et sa clé : apps du Studio permises et annuaire.</desc>
+  <defs><marker id="f10f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker></defs>
+  <rect x="20" y="30" width="250" height="150" rx="14" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="145" y="58" text-anchor="middle" class="t">Serveur du site codé</text>
+  <text x="145" y="82" text-anchor="middle" class="s">identifiant + clé secrète</text>
+  <text x="145" y="100" text-anchor="middle" class="s">(jamais dans les pages)</text>
+  <text x="145" y="130" text-anchor="middle" class="s">club.exemple.be</text>
+  <rect x="20" y="250" width="250" height="110" rx="14" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="145" y="280" text-anchor="middle" class="t">Navigateur du membre</text>
+  <text x="145" y="304" text-anchor="middle" class="s">clique « Se connecter</text>
+  <text x="145" y="322" text-anchor="middle" class="s">avec l'ERP »</text>
+
+  <rect x="600" y="30" width="280" height="330" rx="14" fill="#f3ebff" stroke="#7c3aed"/>
+  <text x="740" y="58" text-anchor="middle" class="t">ERP</text>
+  <rect x="620" y="80" width="240" height="56" rx="10" fill="#ffffff" stroke="#7c3aed"/>
+  <text x="740" y="103" text-anchor="middle" class="t">Connexion unique</text>
+  <text x="740" y="122" text-anchor="middle" class="s">/oauth2/… (ClientsConnus)</text>
+  <rect x="620" y="160" width="240" height="70" rx="10" fill="#ffffff" stroke="#7c3aed"/>
+  <text x="740" y="185" text-anchor="middle" class="t">Badge (id_token)</text>
+  <text x="740" y="204" text-anchor="middle" class="s">membre du club ? sinon refus</text>
+  <text x="740" y="221" text-anchor="middle" class="s">+ organisation, role</text>
+  <rect x="620" y="254" width="240" height="86" rx="10" fill="#ffffff" stroke="#7c3aed"/>
+  <text x="740" y="279" text-anchor="middle" class="t">API (HTTP Basic)</text>
+  <text x="740" y="298" text-anchor="middle" class="s">/api/studio/apps/{n}/fiches</text>
+  <text x="740" y="316" text-anchor="middle" class="s">/api/annuaire/…</text>
+  <text x="740" y="333" text-anchor="middle" class="s">selon les droits permis</text>
+
+  <line x1="270" y1="300" x2="616" y2="112" stroke="#2563eb" stroke-width="1.5" marker-end="url(#f10f)"/>
+  <text x="300" y="268" class="l halo" fill="#1e40af">1. connexion sur l'ERP</text>
+  <line x1="616" y1="124" x2="274" y2="320" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#f10f)"/>
+  <text x="505" y="214" class="l halo" fill="#1e40af">2. retour avec un code</text>
+  <line x1="270" y1="120" x2="616" y2="190" stroke="#15803d" stroke-width="1.5" marker-end="url(#f10f)"/>
+  <text x="300" y="112" class="l halo" fill="#14532d">3. code + clé → badge</text>
+  <line x1="270" y1="160" x2="616" y2="290" stroke="#15803d" stroke-width="1.5" marker-end="url(#f10f)"/>
+  <text x="335" y="206" class="l halo" fill="#14532d">4. données (clé)</text>
+</svg>
+<figcaption>Figure 10 — La clé secrète ne quitte jamais le serveur du site : seul le code (étape 2) passe par le
+navigateur. L'ERP ne remet un badge qu'à un membre du club qui a inscrit le site. Classes :
+<code>SiteCodeService</code>, <code>ClientsConnus</code>, <code>ConfigConnexionUnique</code>, <code>StudioApiController</code>.</figcaption>
+</figure>
+
+<h3>1. Inscrire le site (administrateur)</h3>
+<ol>
+  <li>Tuile <strong>Sites codés</strong> → nom du site → <strong>Inscrire</strong>. Copier aussitôt la clé secrète affichée.</li>
+  <li>Pour la connexion des membres : renseigner l'<strong>adresse de retour</strong> (en <code>https://</code> ; pour un essai
+    sur un ordinateur, <code>http://127.0.0.1:…</code> — l'ERP refuse le mot « localhost » dans une adresse de retour).</li>
+  <li>Cocher les <strong>apps du Studio</strong> permises : « Lire » et/ou « Créer des fiches ». Noter leur <strong>numéro</strong>.</li>
+  <li>Cocher « annuaire » si le site doit lire la liste des membres.</li>
+</ol>
+
+<h3>2. Connexion des membres (développeur)</h3>
+<p>N'importe quelle bibliothèque OpenID Connect convient : elle lit tout à l'adresse de découverte
+<code>https://&lt;erp&gt;/.well-known/openid-configuration</code>. Avec Spring Boot, comme Présences :</p>
+<pre><code>spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          erp:
+            client-id: site-k3x9q2...
+            client-secret: ${ERP_CLE_SECRETE}
+            scope: openid, email, profile
+            redirect-uri: "{baseUrl}/login/oauth2/code/erp"
+        provider:
+          erp:
+            issuer-uri: https://&lt;adresse de l'ERP&gt;</code></pre>
+<p>Le badge (id_token) contient <code>email</code>, <code>email_verified</code>, <code>name</code>, et pour un site codé
+<code>organisation</code> (le slug du club) et <code>role</code> (<code>PROPRIETAIRE</code>, <code>ADMIN</code> ou <code>MEMBRE</code>).
+Une personne qui n'est pas membre du club n'obtient <strong>aucun</strong> badge : l'échange du code échoue
+(<code>invalid_grant</code>), et c'est au site d'afficher « réservé aux membres ».</p>
+
+<h3>3. API du Studio et annuaire (développeur)</h3>
+<div class="encadre attention">
+  La clé secrète est un mot de passe : l'API s'appelle <strong>depuis le serveur du site</strong>, jamais depuis du
+  JavaScript exécuté dans le navigateur du visiteur, où n'importe qui pourrait la lire.
+</div>
+<pre><code># Lire les champs et les fiches de l'app 12
+curl -u site-k3x9q2...:CLE https://&lt;erp&gt;/api/studio/apps/12/fiches
+
+# Créer une fiche dans l'app 15 (les clés « c… » sont données par la lecture, ou affichées dans l'ERP)
+curl -u site-k3x9q2...:CLE -H "Content-Type: application/json" \
+     -d '{"c40": "Léa Dupont", "c41": "lea@exemple.be"}' \
+     https://&lt;erp&gt;/api/studio/apps/15/fiches
+
+# L'annuaire du club (si permis)
+curl -u site-k3x9q2...:CLE https://&lt;erp&gt;/api/annuaire/organisations/&lt;slug&gt;/membres</code></pre>
+<div class="tableau"><table>
+  <thead><tr><th>Appel</th><th>Réponse</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET …/fiches</code> (droit « lire »)</td><td>200 : <code>{"app":{"id","nom"}, "champs":[{"cle":"c40","nom","type","obligatoire","choix"}], "fiches":[{"id","creeLe","valeurs":{"c40":"…"}}]}</code> ; valeurs brutes : dates <code>2026-12-16</code>, nombres <code>12.5</code>, oui/non <code>true</code> ; les champs « lien » ne sont pas donnés</td></tr>
+    <tr><td><code>POST …/fiches</code> (droit « créer »)</td><td>201 : <code>{"id": 87}</code> ; 400 si une valeur ne convient pas : <code>{"erreur","message","champs":{"c41":"Adresse e-mail invalide…"}}</code> (mêmes règles que dans l'ERP)</td></tr>
+    <tr><td>app non permise, d'un autre club, inexistante</td><td>404 (sans dire laquelle des trois)</td></tr>
+    <tr><td>mauvaise clé</td><td>401</td></tr>
+  </tbody>
+</table></div>
+<p>Toutes les erreurs de l'API sont en JSON (<code>ErreursApi</code>). Une fiche créée par un site codé porte l'auteur
+« site codé : &lt;nom du site&gt; ».</p>
+
+<h3>Les règles</h3>
+<ul>
+  <li><strong>Isolation :</strong> un site codé n'accède qu'aux apps de <em>son</em> organisation que l'administrateur a cochées, et qu'à l'annuaire de son club. Présences, elle, n'a pas accès au Studio.</li>
+  <li><strong>Clé :</strong> 32 octets tirés au hasard, montrée une fois, gardée chiffrée (BCrypt). « Nouvelle clé secrète » invalide aussitôt l'ancienne ; « Désinscrire » coupe tout accès. Les sites d'une organisation désactivée ne fonctionnent plus.</li>
+  <li><strong>Adresses :</strong> analysées en entier : <code>https://</code> obligatoire (sauf <code>http://127.0.0.1</code>), pas d'« identifiant@ » devant le nom du serveur, pas de « # ».</li>
+  <li>Chaque inscription, changement de réglage, de droits ou de clé est noté dans le journal.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
 <section id="code">
-<h2>10. Où trouver quoi dans le code</h2>
+<h2>11. Où trouver quoi dans le code</h2>
 <p>Tout le code Java est dans <code>src/main/java/fr/erpmaison/</code>, rangé par rôle :</p>
 <div class="tableau"><table>
   <thead><tr><th>Dossier</th><th>Rôle</th><th>Exemples</th></tr></thead>
   <tbody>
-    <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs, StudioApp…, Site, SitePage, SiteImage, SiteEditeur, TypeBloc</td></tr>
+    <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs, StudioApp…, Site, SitePage, SiteImage, SiteEditeur, TypeBloc, SiteCode, SiteCodeApp</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
-    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, SiteService, BlocsService, SitePublicService, Demarrage</td></tr>
+    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, SiteService, BlocsService, SitePublicService, SiteCodeService, Demarrage</td></tr>
     <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ConfigApiApps, ClientsConnus, Droits, OrganisationCourante</td></tr>
-    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, StudioController, SiteController, SitePublicController (le site public), ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController (l'API des apps)</td></tr>
+    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, StudioController, SiteController, SitePublicController (le site public), SitesCodesController, ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController, StudioApiController, ErreursApi (l'API des apps et des sites codés, en JSON)</td></tr>
     <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
   </tbody>
 </table></div>
@@ -851,11 +977,11 @@ s'appuie sur le Studio : un formulaire remplit une app, une liste en affiche une
 
 <!-- ================================================================== -->
 <section id="donnees">
-<h2>11. Les données</h2>
+<h2>12. Les données</h2>
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
 PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
 <code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>, l'étape 5 <code>V4__studio.sql</code>
-puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>. Quatorze tables :</p>
+puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, l'étape 7 <code>V7__sites_codes.sql</code>. Seize tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
@@ -869,6 +995,8 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>. 
     <tr><td><code>site</code>, <code>site_page</code></td><td>le site (titre, couleur, publié) et ses pages (titre, adresse, ordre, blocs en JSON) — voir <a href="#sites">Le site web</a></td><td>une organisation (un site au plus) ; une page appartient à un site</td></tr>
     <tr><td><code>site_image</code></td><td>les images envoyées : nom, type, taille, contenu (<code>bytea</code>)</td><td>un site</td></tr>
     <tr><td><code>site_editeur</code></td><td>les membres choisis qui modifient le site</td><td>un site + un membre (unique ensemble)</td></tr>
+    <tr><td><code>site_code</code></td><td>les sites codés : nom, identifiant, empreinte de la clé, adresse de retour, page après déconnexion, droit à l'annuaire — voir <a href="#sites-codes">Brancher un site codé</a></td><td>une organisation</td></tr>
+    <tr><td><code>site_code_app</code></td><td>ce qu'un site codé peut faire dans une app du Studio : lire, créer</td><td>un site codé + une app (unique ensemble)</td></tr>
     <tr><td><code>studio_acces</code></td><td>les accès particuliers : une personne choisie, son niveau (VOIR ou MODIFIER)</td><td>une app + un membre (unique ensemble)</td></tr>
   </tbody>
 </table></div>
@@ -886,7 +1014,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>. 
 
 <!-- ================================================================== -->
 <section id="isolation">
-<h2>12. L'isolation entre organisations</h2>
+<h2>13. L'isolation entre organisations</h2>
 <p>Trois règles, appliquées partout :</p>
 <ol>
   <li><strong>Toute donnée d'une organisation porte <code>organisation_id</code>.</strong></li>
@@ -911,13 +1039,14 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>. 
 
 <!-- ================================================================== -->
 <section id="droits">
-<h2>13. Les rôles et les droits</h2>
+<h2>14. Les rôles et les droits</h2>
 <div class="tableau"><table>
   <thead><tr><th>Peut…</th><th>Membre</th><th>Administrateur</th><th>Propriétaire</th><th>Super-admin</th></tr></thead>
   <tbody>
     <tr><td>ouvrir les apps de son organisation</td><td>oui</td><td>oui</td><td>oui</td><td>s'il est membre</td></tr>
     <tr><td>gérer les membres et les apps, lire le journal</td><td>—</td><td>oui</td><td>oui</td><td>s'il est administrateur</td></tr>
     <tr><td>modifier le site web</td><td>s'il est éditeur choisi</td><td>oui</td><td>oui</td><td>s'il est administrateur</td></tr>
+    <tr><td>inscrire des sites codés et régler leurs droits</td><td>—</td><td>oui</td><td>oui</td><td>s'il est administrateur</td></tr>
     <tr><td>publier le site, choisir ses éditeurs</td><td>—</td><td>oui</td><td>oui</td><td>s'il est administrateur</td></tr>
     <tr><td>voir et modifier les fiches d'une app du Studio</td><td>selon l'app (<a href="#studio">figure 8</a>)</td><td>oui, toujours</td><td>oui, toujours</td><td>s'il est membre</td></tr>
     <tr><td>nommer, modifier ou retirer un propriétaire</td><td>—</td><td>—</td><td>oui</td><td>s'il est propriétaire</td></tr>
@@ -940,7 +1069,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>. 
 
 <!-- ================================================================== -->
 <section id="erreurs">
-<h2>14. Quand quelque chose ne va pas</h2>
+<h2>15. Quand quelque chose ne va pas</h2>
 <p>Trois sortes d'erreurs, toutes dans le dossier <code>erreur</code> :</p>
 <div class="tableau"><table>
   <thead><tr><th>Classe</th><th>Quand</th><th>Code</th></tr></thead>
@@ -966,7 +1095,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>. 
 
 <!-- ================================================================== -->
 <section id="affichage">
-<h2>15. Couleurs et affichage</h2>
+<h2>16. Couleurs et affichage</h2>
 <ul>
   <li><strong>Clair par défaut, sombre automatiquement</strong> si l'appareil est en mode sombre. Toutes les couleurs sont des variables en tête de <code>erp.css</code> ; ailleurs, la feuille ne lit que ces variables.</li>
   <li><strong>Les tuiles</strong> prennent leurs couleurs dans <code>Couleurs.java</code>, la même palette que Présences, assez franche pour un texte blanc dans les deux modes.</li>
@@ -978,7 +1107,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>. 
 
 <!-- ================================================================== -->
 <section id="poste">
-<h2>16. Lancer l'ERP sur son poste</h2>
+<h2>17. Lancer l'ERP sur son poste</h2>
 <p>Il faut Java 21 et Maven (ou IntelliJ, qui contient Maven).</p>
 <pre><code>cd C:\Users\matthys.gaillard\Music\erp-maison
 mvn spring-boot:run</code></pre>
@@ -997,7 +1126,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="deploiement">
-<h2>17. Mettre en ligne</h2>
+<h2>18. Mettre en ligne</h2>
 <h3>La base : Supabase</h3>
 <ol>
   <li>Créer un projet Supabase (région Europe).</li>
@@ -1048,7 +1177,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="tests">
-<h2>18. Tests et vérifications</h2>
+<h2>19. Tests et vérifications</h2>
 <p>
   GitHub Actions (<code>.github/workflows/build.yml</code>) compile et teste l'ERP à chaque poussée. Les tests
   démarrent l'ERP sur une base H2 avec les <strong>vraies migrations</strong> : une page cassée, une règle
@@ -1063,6 +1192,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>ConnexionUniqueTest</code></td><td>la configuration OpenID Connect est publiée, une personne non connectée passe par la page de connexion, le code s'échange contre un badge avec l'adresse e-mail, une adresse non prouvée est signalée dans le badge, une adresse de retour inconnue et un mauvais secret sont refusés, la fin de session ne renvoie que vers Présences</td></tr>
     <tr><td><code>AnnuaireApiTest</code></td><td>seule Présences, avec son secret, lit l'annuaire ; sans identifiants ou avec un mauvais secret : 401 ; organisation inconnue : 404</td></tr>
     <tr><td><code>StudioTest</code></td><td>un membre remplit une fiche (affichage formaté), chaque règle de saisie a son message, un prêt pointe vers un matériel, la recherche, les pages s'affichent, un simple membre ne définit pas les champs, une autre organisation ne voit pas l'app</td></tr>
+    <tr><td><code>SiteCodeTest</code></td><td>les adresses sont analysées (http, localhost, « identifiant@ », « # » refusés) ; l'API du Studio respecte les droits (404 sans droit, 401 mauvaise clé, lecture, création, refus détaillé en JSON) ; un autre club ne peut pas permettre une app de ce club ; annuaire seulement si permis et seulement son club ; une nouvelle clé remplace l'ancienne et n'apparaît pas dans le texte du résultat ; un membre du club se connecte et reçoit organisation et role, une personne d'un autre club n'obtient rien ; pages réservées aux administrateurs</td></tr>
     <tr><td><code>SiteTest</code></td><td>le site est créé avec sa page d'accueil ; un simple membre ne le modifie pas, sauf éditeur choisi (qui ne publie pas) ; adresses des pages uniques ; chaque case des blocs est vérifiée (« javascript: » refusé) ; un formulaire exige le droit de modifier l'app ; une fausse image est refusée ; un site non publié est introuvable pour un visiteur mais visible en aperçu ; publié, le visiteur voit la page et l'image, un envoi incomplet revient avec son message, un robot est ignoré, un vrai envoi crée une fiche ; pages de gestion protégées</td></tr>
     <tr><td><code>AccesStudioTest</code></td><td>par défaut tout membre modifie ; une app cachée est introuvable sauf pour le trésorier choisi ; en consultation, la fiche est grisée et l'envoi refusé ; un accès particulier ne donne que plus ; un lien vers une app cachée ne révèle aucune fiche ; retirer un membre efface ses accès ; la page « Qui a accès » et ses envois sont réservés aux administrateurs (403), une valeur inconnue donne 400, un membre d'une autre organisation est introuvable</td></tr>
   </tbody>
@@ -1076,7 +1206,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="feuille">
-<h2>19. Feuille de route</h2>
+<h2>20. Feuille de route</h2>
 <div class="tableau"><table>
   <thead><tr><th>Étape</th><th>Contenu</th><th>État</th></tr></thead>
   <tbody>
@@ -1086,7 +1216,7 @@ mvn spring-boot:run</code></pre>
     <tr><td>4. Annuaire et API</td><td>un membre de l'ERP devient moniteur du club Présences relié</td><td>livrée</td></tr>
     <tr><td>5. Studio</td><td>créer une app à l'écran : champs (9 sortes, dont le lien entre apps), liste, recherche, fiches ; droits par app (voir / modifier, personnes choisies)</td><td>livrée</td></tr>
     <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires et listes reliés au Studio, images, éditeurs choisis</td><td>livrée</td></tr>
-    <tr><td>7. Sites codés</td><td>brancher un site développé à part sur la connexion et l'API</td><td>à venir</td></tr>
+    <tr><td>7. Sites codés</td><td>brancher un site développé à part : connexion des membres, API du Studio (lire, créer), annuaire</td><td>livrée</td></tr>
     <tr><td>8. Plus tard</td><td>automatisations, tableau de bord, abonnements, domaines personnalisés</td><td>à venir</td></tr>
   </tbody>
 </table></div>
@@ -1094,7 +1224,13 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="historique">
-<h2>20. Historique des étapes</h2>
+<h2>21. Historique des étapes</h2>
+<h3>Étape 7 — les sites codés (décembre 2026)</h3>
+<ul>
+  <li>Page « Sites codés » : inscription, clé secrète montrée une fois, adresse de retour, apps du Studio permises (lire, créer), annuaire.</li>
+  <li>Connexion unique ouverte aux sites codés, réservée aux membres du club, badge avec <code>organisation</code> et <code>role</code>.</li>
+  <li>API du Studio en JSON (<code>/api/studio/apps/{n}/fiches</code>) et annuaire restreint au club ; migration <code>V7__sites_codes.sql</code>.</li>
+</ul>
 <h3>Étape 6 — le site web à blocs (décembre 2026)</h3>
 <ul>
   <li>Un site public par organisation, à l'adresse <code>/s/&lt;slug&gt;</code> : pages avec menu, couleur du club, aperçu avant publication.</li>

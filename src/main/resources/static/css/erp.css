@@ -341,3 +341,10 @@ input[type=file] { max-width: 100%; font: inherit; }
 .boutons-compacts { display: flex; flex-wrap: wrap; gap: 8px; }
 .boutons-compacts form { margin: 0; }
 
+/* -------------------------------------------- les sites codes (etape 7) */
+
+/* La cle secrete, montree une seule fois : on ne peut pas la manquer. */
+.cle-secrete { border: 2px solid var(--avertissement-texte); background: var(--avertissement-doux); }
+.cle-secrete .lien-a-copier { width: 100%; }
+.fiche dd { margin: 0; overflow-wrap: anywhere; }
+

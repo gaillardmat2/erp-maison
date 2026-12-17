@@ -4,11 +4,12 @@ Plateforme d'apps et de sites pour plusieurs organisations (clubs, associations,
 entreprises), dans l'esprit d'Odoo. L'app [Présences](https://github.com/gaillardmat2/presence-app)
 s'y branche.
 
-**État : étape 6.** Organisations, comptes, membres et rôles, lanceur d'apps, journal (étape 1) ;
+**État : étape 7.** Organisations, comptes, membres et rôles, lanceur d'apps, journal (étape 1) ;
 invitations par e-mail et mot de passe oublié (étape 2) ; connexion unique : « Se connecter avec
 l'ERP » dans Présences, en OpenID Connect (étape 3) ; annuaire partagé avec Présences (étape 4) ;
 le Studio, pour créer des apps sans coder, avec des droits par app : qui voit, qui modifie (étape 5) ;
-le site web public du club, fait avec un éditeur à blocs, relié au Studio (étape 6).
+le site web public du club, fait avec un éditeur à blocs, relié au Studio (étape 6) ;
+les sites codés, branchés sur la connexion unique et l'API (étape 7).
 
 Chaque fonction du code est commentée (ce qu'elle fait, ses paramètres, ce qu'elle renvoie), pour qu'un
 développeur débutant puisse s'y retrouver.

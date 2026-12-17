@@ -1,5 +1,7 @@
 package fr.erpmaison.securite;
 
+import fr.erpmaison.depot.SiteCodeDepot;
+import fr.erpmaison.domaine.SiteCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
@@ -17,10 +19,15 @@ import java.util.Optional;
 /**
  * Les applications autorisees a utiliser la connexion unique de l'ERP.
  *
- * <p>Pour l'instant, une seule : Presences. Elle n'est enregistree que si ses
- * deux reglages sont renseignes (variables ERP_PRESENCES_ADRESSE et
- * ERP_PRESENCES_SECRET) ; sinon, la connexion unique ne connait aucune app et
- * refuse toute demande.</p>
+ * <p>Deux sortes d'apps :</p>
+ * <ul>
+ *   <li>Presences, gardee en memoire. Elle n'est enregistree que si ses deux
+ *       reglages sont renseignes (variables ERP_PRESENCES_ADRESSE et
+ *       ERP_PRESENCES_SECRET) ;</li>
+ *   <li>les sites codes (etape 7), inscrits par les administrateurs des
+ *       organisations et lus en base (table site_code) a chaque demande : un
+ *       site desinscrit ou une cle changee comptent aussitot.</li>
+ * </ul>
  *
  * <p>Une app est reconnue par deux choses :</p>
  * <ul>
@@ -42,6 +49,9 @@ public class ClientsConnus implements RegisteredClientRepository {
     /** Pour chaque app connue, sa page de connexion (ou l'on revient apres la fin de session). */
     private final Map<String, String> pagesDeConnexion = new HashMap<>();
 
+    /** Les sites codes inscrits par les organisations. */
+    private final SiteCodeDepot sitesCodes;
+
     /**
      * Enregistre Presences si ses deux reglages sont renseignes.
      *
@@ -49,10 +59,12 @@ public class ClientsConnus implements RegisteredClientRepository {
      *                         (« https://presences-78m8.onrender.com »), vide si non configuree
      * @param secret           le secret partage avec Presences, vide si non configure
      * @param chiffreur        chiffre le secret avant de le garder en memoire, comme un mot de passe
+     * @param sitesCodes       les sites codes inscrits en base
      */
     public ClientsConnus(@Value("${erp.presences.adresse:}") String adressePresences,
                          @Value("${erp.presences.secret:}") String secret,
-                         PasswordEncoder chiffreur) {
+                         PasswordEncoder chiffreur, SiteCodeDepot sitesCodes) {
+        this.sitesCodes = sitesCodes;
         if (!adressePresences.isBlank() && !secret.isBlank()) {
             // Espaces autour retires : un retour a la ligne colle avec l'adresse
             // fausserait l'adresse de retour de la connexion unique.
@@ -88,7 +100,13 @@ public class ClientsConnus implements RegisteredClientRepository {
      * @return l'adresse de sa page de connexion, ou vide si l'app est inconnue
      */
     public Optional<String> pageDeConnexion(String clientId) {
-        return Optional.ofNullable(clientId == null ? null : pagesDeConnexion.get(clientId));
+        if (clientId == null) {
+            return Optional.empty();
+        }
+        if (pagesDeConnexion.containsKey(clientId)) {
+            return Optional.of(pagesDeConnexion.get(clientId));
+        }
+        return sitesCodes.findByClientId(clientId).map(SiteCode::getPageDeconnexion);
     }
 
     /**
@@ -104,23 +122,66 @@ public class ClientsConnus implements RegisteredClientRepository {
     /**
      * Cherche une app par son identifiant interne.
      *
-     * @param id l'identifiant interne de l'app
+     * @param id l'identifiant interne de l'app (le meme que celui qu'elle presente)
      * @return l'app, ou null si elle est inconnue
      */
     @Override
     public RegisteredClient findById(String id) {
-        return clients.get(id);
+        return findByClientId(id);
     }
 
     /**
      * Cherche une app par l'identifiant qu'elle presente a l'ERP. Ici, les deux
      * identifiants sont les memes.
      *
-     * @param clientId l'identifiant presente par l'app (« presences »)
+     * @param clientId l'identifiant presente par l'app (« presences », « site-k3x9... »)
      * @return l'app, ou null si elle est inconnue
      */
     @Override
     public RegisteredClient findByClientId(String clientId) {
-        return clients.get(clientId);
+        if (clientId == null) {
+            return null;
+        }
+        RegisteredClient enMemoire = clients.get(clientId);
+        if (enMemoire != null) {
+            return enMemoire;
+        }
+        return sitesCodes.findByClientId(clientId)
+                // Le site d'une organisation desactivee ne fonctionne plus.
+                .filter(site -> site.getOrganisation().isActive())
+                .map(ClientsConnus::client).orElse(null);
+    }
+
+    /**
+     * Decrit un site code a Spring Authorization Server. Avec une adresse de
+     * retour, il peut faire se connecter les membres (« code d'autorisation »,
+     * comme Presences) ; sans, il ne sert qu'a l'API (HTTP Basic), et toute
+     * demande de connexion est refusee.
+     *
+     * @param site le site code
+     * @return sa description pour la connexion unique
+     */
+    private static RegisteredClient client(SiteCode site) {
+        RegisteredClient.Builder description = RegisteredClient.withId(site.getClientId())
+                .clientId(site.getClientId())
+                .clientName(site.getNom())
+                // Deja chiffre avec BCrypt a l'inscription (SiteCodeService).
+                .clientSecret(site.getSecretChiffre())
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
+                .clientSettings(ClientSettings.builder().requireAuthorizationConsent(false).build());
+        if (site.getAdresseRetour() != null) {
+            description.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                    .redirectUri(site.getAdresseRetour())
+                    .scope(OidcScopes.OPENID)
+                    .scope(OidcScopes.PROFILE)
+                    .scope(OidcScopes.EMAIL);
+        } else {
+            // Spring demande au moins une sorte d'acces. Celle-ci (« rafraichir
+            // un jeton ») ne donne rien : sans connexion, aucun jeton n'a jamais
+            // ete remis a ce site. Il ne se sert que de l'API (HTTP Basic).
+            description.authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN);
+        }
+        return description.build();
     }
 }
