@@ -96,6 +96,9 @@ public class AccesStudioService {
         if (moi.peutAdministrer()) {
             return NiveauAcces.MODIFIER;
         }
+        if (app.isBrouillon()) {
+            return NiveauAcces.AUCUN; // un brouillon de l'Atelier IA n'est ouvert qu'aux administrateurs
+        }
         NiveauAcces particulier = acces.findByAppAndMembre(app, moi).map(StudioAcces::getNiveau).orElse(null);
         return app.getAccesMembres().auMoins(particulier);
     }
@@ -106,7 +109,7 @@ public class AccesStudioService {
      *
      * @param moi le membre connecte
      * @return les apps visibles avec le niveau de la personne, dans l'ordre
-     *         des noms ; les apps cachees n'y sont pas
+     *         des noms ; les apps cachees et les brouillons de l'Atelier IA n'y sont pas
      */
     @Transactional(readOnly = true)
     public List<AppVisible> visibles(Membre moi) {
@@ -117,7 +120,7 @@ public class AccesStudioService {
             }
         }
         List<AppVisible> resultat = new ArrayList<>();
-        for (StudioApp app : apps.findByOrganisationOrderByNomAsc(moi.getOrganisation())) {
+        for (StudioApp app : apps.findByOrganisationAndBrouillonFalseOrderByNomAsc(moi.getOrganisation())) {
             NiveauAcces niveau = moi.peutAdministrer() ? NiveauAcces.MODIFIER
                     : app.getAccesMembres().auMoins(particuliers.get(app.getId()));
             if (niveau.peutVoir()) {

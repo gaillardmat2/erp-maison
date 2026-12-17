@@ -231,7 +231,7 @@ public class SiteCodeService {
             existants.put(droit.getApp().getId(), droit);
         }
         List<DroitApp> lignes = new ArrayList<>();
-        for (StudioApp app : apps.findByOrganisationOrderByNomAsc(admin.getOrganisation())) {
+        for (StudioApp app : apps.findByOrganisationAndBrouillonFalseOrderByNomAsc(admin.getOrganisation())) {
             SiteCodeApp droit = existants.get(app.getId());
             lignes.add(new DroitApp(app, droit != null && droit.isLire(), droit != null && droit.isEcrire()));
         }
@@ -293,6 +293,7 @@ public class SiteCodeService {
     @Transactional(readOnly = true)
     public StudioApp appPermise(SiteCode site, Long appId, boolean ecrire) {
         return apps.findByIdAndOrganisation(appId, site.getOrganisation())
+                .filter(app -> !app.isBrouillon()) // un brouillon de l'Atelier IA n'est ouvert a aucun site
                 .flatMap(app -> droits.findBySiteCodeAndApp(site, app))
                 .filter(droit -> ecrire ? droit.isEcrire() : droit.isLire())
                 .map(SiteCodeApp::getApp)

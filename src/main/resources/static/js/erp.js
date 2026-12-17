@@ -17,12 +17,24 @@
   5. data-montrer-si : une zone qui ne s'affiche que pour un choix precis
      d'une liste (Studio : « Choix possibles » seulement pour une liste de choix).
 
+  Et, tout en haut (0) : dans le cadre d'apercu de l'Atelier IA, la page ne
+  montre que l'app. Les vues du Studio et l'Atelier IA ont leurs propres
+  modules (studio-*.js, atelier.js).
+
 */
 // Tout le script est enferme dans une fonction qui s'execute aussitot :
 // ses variables ne debordent pas sur le reste de la page. « use strict »
 // fait signaler par le navigateur certaines erreurs qu'il tolererait sinon.
 (function () {
     'use strict';
+
+    // 0. Dans le cadre d'apercu de l'Atelier IA (la page est affichee dans une
+    //    autre page, une « iframe ») : la classe mode-apercu masque l'en-tete,
+    //    le lien de retour et l'administration (voir erp.css), pour ne montrer que l'app.
+
+    if (window.self !== window.top) {
+        document.documentElement.classList.add('mode-apercu');
+    }
 
     // 1. data-envoi-auto : pour chaque liste deroulante marquee, quand le
     //    choix change, on envoie le formulaire qui la contient (s'il y en a un).

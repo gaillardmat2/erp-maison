@@ -14,12 +14,12 @@ import java.util.Optional;
 public interface StudioAppDepot extends JpaRepository<StudioApp, Long> {
 
     /**
-     * Les apps du Studio d'une organisation.
+     * Les apps publiees d'une organisation (sans les brouillons de l'Atelier IA).
      *
      * @param organisation l'organisation
-     * @return ses apps, par nom de A a Z
+     * @return ses apps publiees, par nom
      */
-    List<StudioApp> findByOrganisationOrderByNomAsc(Organisation organisation);
+    List<StudioApp> findByOrganisationAndBrouillonFalseOrderByNomAsc(Organisation organisation);
 
     /**
      * Une app, seulement si elle appartient a cette organisation.

@@ -63,6 +63,14 @@ public class StudioApp {
     @Column(nullable = false, length = 12)
     private VueApp vue = VueApp.GRILLE;
 
+    /**
+     * true pendant que l'app est construite dans l'Atelier IA : elle n'apparait
+     * alors nulle part (Studio, accueil, sites) et seuls les proprietaires et
+     * administrateurs peuvent l'ouvrir, pour l'apercevoir.
+     */
+    @Column(nullable = false)
+    private boolean brouillon;
+
     /** Pour JPA. */
     protected StudioApp() {
     }
@@ -140,5 +148,39 @@ public class StudioApp {
      */
     public void setAccesMembres(NiveauAcces accesMembres) {
         this.accesMembres = accesMembres;
+    }
+
+    /** @return true si l'app est encore un brouillon de l'Atelier IA */
+    public boolean isBrouillon() {
+        return brouillon;
+    }
+
+    /**
+     * Met l'app en brouillon (Atelier IA) ou la publie.
+     *
+     * @param brouillon true pour un brouillon, false pour une app normale
+     */
+    public void setBrouillon(boolean brouillon) {
+        this.brouillon = brouillon;
+    }
+
+    /**
+     * Change le nom et la description (Atelier IA : Claude peut renommer son brouillon).
+     *
+     * @param nom         le nouveau nom (deja verifie : 1 a 80 caracteres)
+     * @param description la nouvelle description, ou null
+     */
+    public void renommer(String nom, String description) {
+        this.nom = nom;
+        this.description = description;
+    }
+
+    /**
+     * Change la couleur de la tuile.
+     *
+     * @param couleur la couleur (deja verifiee, « #2563EB »)
+     */
+    public void setCouleur(String couleur) {
+        this.couleur = couleur;
     }
 }

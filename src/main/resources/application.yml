@@ -65,3 +65,9 @@ erp:
     brevo-cle: ${BREVO_API_KEY:}
     expediteur: ${ERP_COURRIEL_EXPEDITEUR:}
     nom-expediteur: ${ERP_COURRIEL_NOM:ERP maison}
+  # L'Atelier IA (etape 8e) : creer une app du Studio en discutant avec Claude.
+  # Sans cle, l'Atelier explique comment l'activer et n'envoie rien. La cle se
+  # cree sur console.anthropic.com (usage paye a la demande).
+  ia:
+    cle: ${ANTHROPIC_API_KEY:}
+    modele: ${ERP_IA_MODELE:claude-sonnet-5-5}

@@ -192,14 +192,14 @@ public class StudioService {
     // ================================================================ apps
 
     /**
-     * Les apps du Studio d'une organisation.
+     * Les apps du Studio d'une organisation, sans les brouillons de l'Atelier IA.
      *
      * @param organisation l'organisation
-     * @return ses apps, par nom
+     * @return ses apps publiees, par nom
      */
     @Transactional(readOnly = true)
     public List<StudioApp> appsDe(Organisation organisation) {
-        return apps.findByOrganisationOrderByNomAsc(organisation);
+        return apps.findByOrganisationAndBrouillonFalseOrderByNomAsc(organisation);
     }
 
     /**
@@ -347,7 +347,11 @@ public class StudioService {
             if (appLieeId == null) {
                 throw new ErreurMetier("Choisissez l'app vers laquelle ce champ pointe.");
             }
-            lien = app(admin, appLieeId).getId();
+            StudioApp cible = app(admin, appLieeId);
+            if (cible.isBrouillon()) {
+                throw new ErreurMetier("Cette app est encore un brouillon de l'Atelier IA : publiez-la d'abord.");
+            }
+            lien = cible.getId();
         }
         List<StudioChamp> existants = champs.findByAppOrderByOrdreAscIdAsc(app);
         int ordre = existants.isEmpty() ? 1 : existants.get(existants.size() - 1).getOrdre() + 1;

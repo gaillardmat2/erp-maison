@@ -17,6 +17,9 @@
            th:href="@{/studio/apps/{id}/fiches/nouvelle(id=${app.id})}">+ Nouvelle fiche</a>
     </div>
     <p class="sous-titre" th:if="${app.description != null}" th:text="${app.description}">Description</p>
+    <p class="message message-provisoire" th:if="${app.brouillon}">
+        Brouillon de l'Atelier IA : seuls les administrateurs le voient, jusqu'à sa publication.
+    </p>
     <p class="message message-info" th:unless="${peutModifier}">
         Vous pouvez consulter les fiches de cette app, mais pas les modifier.
     </p>
@@ -30,7 +33,7 @@
     </nav>
 </th:block>
 
-<section th:fragment="admin" class="carte" th:if="${moi.peutAdministrer()}">
+<section th:fragment="admin" class="carte admin-app" th:if="${moi.peutAdministrer()}">
     <h2>Administration de l'app</h2>
     <form th:action="@{/studio/apps/{id}/vue(id=${app.id})}" method="post" class="barre">
         <label for="vue-principale">Vue principale</label>

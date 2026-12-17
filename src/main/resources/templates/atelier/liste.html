@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!--
+  L'accueil de l'Atelier IA (AtelierIaController.accueil) : decrire l'app voulue
+  pour commencer une conversation avec Claude, et retrouver les conversations
+  en cours. Reserve aux proprietaires et administrateurs.
+  Variables : conversations (les siennes), configure (false : pas de cle d'API,
+  on explique comment l'ajouter et le formulaire est desactive).
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Atelier IA')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu">
+    <a th:href="@{/studio}" class="retour">← Studio</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <h1><span aria-hidden="true">✨</span> Atelier IA</h1>
+    <p class="sous-titre">Décrivez l'app dont le club a besoin : Claude la construit sous vos yeux, vous l'ajustez en discutant, puis vous la publiez.</p>
+
+    <section class="carte message-provisoire" th:unless="${configure}">
+        <h2>L'IA n'est pas encore activée</h2>
+        <p>
+            Pour l'activer, la personne qui gère le serveur ajoute une clé d'API d'Anthropic
+            dans Render (onglet <strong>Environment</strong>), sous le nom <code>ANTHROPIC_API_KEY</code>.
+            La clé se crée sur <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> ;
+            l'usage est payé à la demande (quelques centimes par app créée).
+        </p>
+    </section>
+
+    <section class="carte atelier-depart">
+        <h2>Nouvelle app</h2>
+        <form th:action="@{/atelier}" method="post" class="formulaire">
+            <div class="champ">
+                <label for="demande">Que voulez-vous suivre ?</label>
+                <textarea id="demande" name="demande" rows="4" maxlength="4000" required th:disabled="${!configure}"
+                          placeholder="Par exemple : le matériel prêté aux élèves, avec qui l'a emprunté et quand il doit revenir."></textarea>
+            </div>
+            <div class="idees" aria-label="Idées">
+                <button type="button" class="idee" data-idee="Le matériel du club prêté aux élèves : qui l'a, depuis quand, et son état.">🎒 Matériel prêté</button>
+                <button type="button" class="idee" data-idee="Les stages d'été : dates, lieu, moniteur responsable et nombre de places.">📅 Stages d'été</button>
+                <button type="button" class="idee" data-idee="Les contacts des parents, avec leur téléphone et leur e-mail, pour les joindre vite.">👪 Contacts des parents</button>
+                <button type="button" class="idee" data-idee="Les cotisations : qui a payé, combien, et quand.">💶 Cotisations</button>
+            </div>
+            <div class="champ champ-bouton">
+                <button type="submit" class="bouton bouton-principal" th:disabled="${!configure}">✨ Construire avec Claude</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="carte" th:unless="${conversations.isEmpty()}">
+        <h2>Vos conversations</h2>
+        <ul class="liste-simple atelier-conversations">
+            <li th:each="c : ${conversations}">
+                <a th:href="@{/atelier/{id}(id=${c.id})}" th:text="${c.titre}">Le matériel prêté</a>
+                <span th:if="${c.terminee}" class="etiquette etiquette-ok">Publiée</span>
+                <span th:if="${!c.terminee and c.app != null}" class="etiquette">Brouillon</span>
+                <span class="aide" th:text="${@dates.texte(c.modifieLe)}">17/12/2026 14:30</span>
+            </li>
+        </ul>
+    </section>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+<script type="module" th:src="@{/js/atelier.js}"></script>
+</body>
+</html>

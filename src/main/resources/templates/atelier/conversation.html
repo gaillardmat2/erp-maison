@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!--
+  Une conversation de l'Atelier IA (AtelierIaController.conversation) : les
+  bulles a gauche, l'aperçu de l'app a droite (sur telephone : deux onglets).
+  Le script atelier.js envoie les messages en JSON a /atelier/{id}/messages,
+  puis redessine les bulles et recharge l'aperçu.
+  L'aperçu est la vraie page de l'app (/studio/apps/{n}) dans un cadre (iframe) :
+  erp.js y masque l'en-tete et l'administration (classe mode-apercu).
+  Variables : conversation, etat (bulles, appId, terminee), configure, aEnvoyer
+  (le premier message, a envoyer des l'ouverture ; vient de la page precedente).
+-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Atelier IA')}"></head>
+<body>
+<header th:replace="~{fragments/page :: entete}"></header>
+<main class="contenu contenu-large">
+    <a th:href="@{/atelier}" class="retour">← Atelier IA</a>
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <div class="titre-avec-action">
+        <h1 class="atelier-titre" th:text="${conversation.titre}">Le matériel prêté</h1>
+        <div class="boutons">
+            <form id="atelier-publier" th:action="@{/atelier/{id}/publication(id=${conversation.id})}" method="post"
+                  th:hidden="${etat.appId == null or etat.terminee}">
+                <label class="case-a-cocher" title="Sinon, les fiches inventées par Claude sont effacées à la publication">
+                    <input type="checkbox" name="garderExemples"> Garder les fiches d'exemple
+                </label>
+                <button type="submit" class="bouton bouton-principal">✓ Publier l'app</button>
+            </form>
+            <form th:action="@{/atelier/{id}/abandon(id=${conversation.id})}" method="post"
+                  th:attr="data-confirmer=${etat.terminee} ? 'Effacer cette conversation ? L\'app publiée reste dans le Studio.' : 'Abandonner ? La conversation et l\'app en brouillon seront effacées.'">
+                <button type="submit" class="bouton" th:text="${etat.terminee} ? 'Effacer la conversation' : 'Abandonner'">Abandonner</button>
+            </form>
+        </div>
+    </div>
+
+    <p class="message message-info" th:if="${etat.terminee}">
+        Cette app est publiée.
+        <a th:href="@{/studio/apps/{id}(id=${etat.appId})}">Ouvrir l'app</a> ·
+        <a th:href="@{/atelier}">Créer une autre app</a>
+    </p>
+
+    <nav class="onglets atelier-onglets" aria-label="Affichage">
+        <button type="button" class="actif" data-montrer="chat">💬 Conversation</button>
+        <button type="button" data-montrer="apercu">👁 Aperçu</button>
+    </nav>
+
+    <div id="atelier" class="atelier" data-montre="chat"
+         th:attr="data-conversation=${conversation.id}, data-app=${etat.appId}, data-a-envoyer=${aEnvoyer},
+                  data-terminee=${etat.terminee}, data-csrf=${_csrf.token}, data-csrf-entete=${_csrf.headerName}">
+        <section class="atelier-chat carte" aria-label="Conversation avec Claude">
+            <ol id="atelier-bulles" class="bulles" aria-live="polite">
+                <li th:each="b : ${etat.bulles}" th:class="'bulle bulle-' + ${b.auteur}" th:text="${b.texte}">Bonjour</li>
+                <li th:if="${etat.bulles.isEmpty() and aEnvoyer == null}" class="bulle bulle-claude">
+                    Bonjour ! Décrivez l'app que vous voulez, je la construis tout de suite.
+                </li>
+            </ol>
+            <form id="atelier-formulaire" class="atelier-formulaire" th:unless="${etat.terminee}">
+                <div class="idees" aria-label="Suggestions">
+                    <button type="button" class="idee" data-envoyer="Ajoute un champ pour des remarques.">+ Remarques</button>
+                    <button type="button" class="idee" data-envoyer="Montre-la plutôt en calendrier.">📅 En calendrier</button>
+                    <button type="button" class="idee" data-envoyer="Montre-la plutôt en cartes, avec les boutons pour contacter.">🪪 En cartes</button>
+                    <button type="button" class="idee" data-envoyer="Ajoute quelques fiches d'exemple en plus.">+ Exemples</button>
+                </div>
+                <label for="atelier-texte" class="invisible">Votre message</label>
+                <div class="atelier-saisie">
+                    <textarea id="atelier-texte" rows="2" maxlength="4000" th:disabled="${!configure}"
+                              placeholder="Demandez un changement… (Entrée pour envoyer)"></textarea>
+                    <button type="submit" class="bouton bouton-principal" th:disabled="${!configure}">Envoyer</button>
+                </div>
+                <p class="aide" th:unless="${configure}">L'IA n'est pas activée (clé ANTHROPIC_API_KEY absente).</p>
+            </form>
+        </section>
+
+        <section class="atelier-apercu carte" aria-label="Aperçu de l'app">
+            <div class="atelier-apercu-barre">
+                <strong>Aperçu</strong>
+                <a id="atelier-ouvrir" target="_blank" rel="noopener" th:hidden="${etat.appId == null}"
+                   th:href="${etat.appId == null} ? '#' : @{/studio/apps/{id}(id=${etat.appId})}">Ouvrir en grand ↗</a>
+            </div>
+            <iframe id="atelier-cadre" title="Aperçu de l'app" th:hidden="${etat.appId == null}"
+                    th:src="${etat.appId == null} ? 'about:blank' : @{/studio/apps/{id}(id=${etat.appId})}"></iframe>
+            <p id="atelier-attente" class="vide atelier-attente" th:hidden="${etat.appId != null}">
+                L'aperçu de votre app apparaîtra ici dès que Claude l'aura créée.
+            </p>
+        </section>
+    </div>
+</main>
+<th:block th:replace="~{fragments/page :: scripts}"></th:block>
+<script type="module" th:src="@{/js/atelier.js}"></script>
+</body>
+</html>

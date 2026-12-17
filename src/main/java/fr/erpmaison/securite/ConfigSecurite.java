@@ -68,7 +68,11 @@ public class ConfigSecurite {
                         .logoutSuccessHandler((requete, reponse, authentification) -> reponse.sendRedirect(
                                 clients.pageDeConnexion(requete.getParameter("app"))
                                         .orElse(requete.getContextPath() + "/connexion?sortie"))))
-                .exceptionHandling(refus -> refus.accessDeniedPage("/acces-refuse"));
+                .exceptionHandling(refus -> refus.accessDeniedPage("/acces-refuse"))
+                // Par defaut, aucune page de l'ERP ne peut etre affichee dans un cadre (iframe),
+                // pour empecher un autre site de la pieger. On l'autorise pour l'ERP lui-meme
+                // (« sameOrigin ») : l'Atelier IA montre l'aperçu de l'app dans un cadre.
+                .headers(entetes -> entetes.frameOptions(cadres -> cadres.sameOrigin()));
         return http.build();
     }
 

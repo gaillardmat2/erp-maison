@@ -271,7 +271,9 @@ public class SitePublicService {
      */
     private Optional<StudioApp> appDuSite(Site site, String numero) {
         try {
-            return apps.findByIdAndOrganisation(Long.valueOf(numero), site.getOrganisation());
+            // Un brouillon de l'Atelier IA ne s'affiche jamais sur un site public.
+            return apps.findByIdAndOrganisation(Long.valueOf(numero), site.getOrganisation())
+                    .filter(app -> !app.isBrouillon());
         } catch (NumberFormatException pasUnNumero) {
             return Optional.empty();
         }

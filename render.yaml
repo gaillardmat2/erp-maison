@@ -61,3 +61,9 @@ services:
       # service Presences. A saisir dans les deux tableaux de bord.
       - key: ERP_PRESENCES_SECRET
         sync: false
+
+      # L'Atelier IA (etape 8e) : la cle d'API d'Anthropic, creee sur
+      # console.anthropic.com (usage paye a la demande, quelques centimes par
+      # app). Sans elle, l'ERP fonctionne : l'Atelier explique comment l'activer.
+      - key: ANTHROPIC_API_KEY
+        sync: false

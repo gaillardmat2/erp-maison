@@ -36,6 +36,14 @@
         </p>
     </section>
 
+    <a th:if="${moi.peutAdministrer()}" class="carte carte-ia" th:href="@{/atelier}">
+        <span class="carte-ia-icone" aria-hidden="true">✨</span>
+        <span>
+            <strong>Créer une app avec l'IA</strong>
+            <span class="aide">Décrivez ce que vous voulez suivre : Claude construit l'app et vous la montre à chaque étape.</span>
+        </span>
+    </a>
+
     <section class="carte" th:if="${moi.peutAdministrer()}">
         <h2>Créer une app</h2>
         <form th:action="@{/studio/apps}" method="post" class="formulaire grille">

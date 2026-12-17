@@ -42,7 +42,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 8 en cours (les vues des apps) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étape 8 en cours (vues des apps, Atelier IA) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -56,6 +56,7 @@
     <li><a href="#studio">Le Studio : des apps sans coder</a></li>
     <li><a href="#sites">Le site web du club</a></li>
     <li><a href="#sites-codes">Brancher un site codé</a></li>
+    <li><a href="#atelier-ia">L'Atelier IA : créer une app en discutant</a></li>
     <li><a href="#code">Où trouver quoi dans le code</a></li>
     <li><a href="#donnees">Les données</a></li>
     <li><a href="#isolation">L'isolation entre organisations</a></li>
@@ -965,17 +966,119 @@ curl -u site-k3x9q2...:CLE https://&lt;erp&gt;/api/annuaire/organisations/&lt;sl
 </section>
 
 <!-- ================================================================== -->
+<section id="atelier-ia">
+<h2>11. L'Atelier IA : créer une app en discutant</h2>
+<p>
+  L'<strong>Atelier IA</strong> (<code>/atelier</code>, carte « Créer une app avec l'IA » du Studio) permet à un propriétaire
+  ou un administrateur de décrire en français l'app dont le club a besoin. <strong>Claude</strong> (l'IA d'Anthropic) la
+  construit pas à pas : nom, champs, vue principale, quelques fiches d'exemple. L'écran ressemble à une messagerie :
+  la conversation à gauche, l'<strong>aperçu</strong> de l'app à droite (sur téléphone : deux onglets), rechargé après
+  chaque réponse. Quand l'app convient, « Publier » la met à disposition du club.
+</p>
+<figure>
+<svg viewBox="0 0 900 430" role="img" aria-labelledby="f11t f11d">
+  <title id="f11t">Un échange dans l'Atelier IA</title>
+  <desc id="f11d">La page envoie le message à l'ERP. L'ERP envoie à Claude la conversation, les consignes et la liste des outils. Claude répond en demandant des outils ; l'ERP les vérifie et les exécute sur l'app en brouillon, puis renvoie les résultats à Claude, qui continue ou écrit sa réponse finale. La page affiche la réponse et recharge l'aperçu, qui est la vraie page de l'app en brouillon.</desc>
+  <defs><marker id="f11f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker></defs>
+  <rect x="20" y="30" width="240" height="160" rx="14" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="140" y="58" text-anchor="middle" class="t">Page de l'Atelier</text>
+  <text x="140" y="84" text-anchor="middle" class="s">💬 la conversation</text>
+  <text x="140" y="104" text-anchor="middle" class="s">👁 l'aperçu (cadre)</text>
+  <text x="140" y="130" text-anchor="middle" class="s">atelier.js</text>
+  <rect x="330" y="30" width="250" height="160" rx="14" fill="#efebff" stroke="#6c47ff"/>
+  <text x="455" y="58" text-anchor="middle" class="t">ERP (AtelierIaService)</text>
+  <text x="455" y="84" text-anchor="middle" class="s">garde la conversation</text>
+  <text x="455" y="104" text-anchor="middle" class="s">appelle Claude</text>
+  <text x="455" y="124" text-anchor="middle" class="s">exécute les outils</text>
+  <text x="455" y="144" text-anchor="middle" class="s">(OutilsStudioIa)</text>
+  <rect x="650" y="30" width="230" height="160" rx="14" fill="#fdf2f8" stroke="#db2777"/>
+  <text x="765" y="58" text-anchor="middle" class="t">Claude (Anthropic)</text>
+  <text x="765" y="84" text-anchor="middle" class="s">lit la demande</text>
+  <text x="765" y="104" text-anchor="middle" class="s">demande des outils</text>
+  <text x="765" y="124" text-anchor="middle" class="s">puis répond</text>
+  <rect x="330" y="270" width="250" height="130" rx="14" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="455" y="298" text-anchor="middle" class="t">App en brouillon</text>
+  <text x="455" y="322" text-anchor="middle" class="s">champs, vue, fiches d'exemple</text>
+  <text x="455" y="342" text-anchor="middle" class="s">cachée aux membres</text>
+  <text x="455" y="362" text-anchor="middle" class="s">jusqu'à « Publier »</text>
+  <line x1="260" y1="80" x2="328" y2="80" stroke="#474b60" stroke-width="2" marker-end="url(#f11f)"/>
+  <text x="294" y="70" text-anchor="middle" class="s halo">① message</text>
+  <line x1="580" y1="80" x2="648" y2="80" stroke="#474b60" stroke-width="2" marker-end="url(#f11f)"/>
+  <text x="614" y="70" text-anchor="middle" class="s halo">②</text>
+  <line x1="648" y1="140" x2="582" y2="140" stroke="#474b60" stroke-width="2" marker-end="url(#f11f)"/>
+  <text x="614" y="160" text-anchor="middle" class="s halo">③ outils</text>
+  <line x1="455" y1="190" x2="455" y2="268" stroke="#474b60" stroke-width="2" marker-end="url(#f11f)"/>
+  <text x="470" y="234" class="s halo">④ vérifie puis modifie</text>
+  <line x1="328" y1="150" x2="262" y2="150" stroke="#474b60" stroke-width="2" marker-end="url(#f11f)"/>
+  <text x="294" y="170" text-anchor="middle" class="s halo">⑤ réponse</text>
+  <path d="M140 190 C140 300 250 335 328 335" fill="none" stroke="#474b60" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#f11f)"/>
+  <text x="150" y="300" class="s halo">⑥ l'aperçu recharge l'app</text>
+  <text x="765" y="225" text-anchor="middle" class="s">② et ③ se répètent</text>
+  <text x="765" y="243" text-anchor="middle" class="s">jusqu'à 10 fois</text>
+</svg>
+<figcaption>Figure 11 — Un message dans l'Atelier IA : ① la page envoie le message ; ② l'ERP l'envoie à Claude avec les consignes et la liste des outils ; ③ Claude demande des outils ; ④ l'ERP vérifie chaque demande et modifie l'app en brouillon (ou renvoie un refus à corriger) ; Claude continue, puis ⑤ écrit sa réponse ; ⑥ la page recharge l'aperçu.</figcaption>
+</figure>
+<h3>Les outils de Claude</h3>
+<p>
+  Claude ne touche <strong>jamais</strong> la base lui-même : il <em>demande</em> un outil, avec des paramètres en JSON, et
+  c'est l'ERP (<code>OutilsStudioIa</code>) qui vérifie la demande avec les règles du Studio, puis l'exécute. Une demande
+  fautive (une date fausse, un nom trop long) renvoie un message à Claude, qui corrige ; rien n'est modifié.
+</p>
+<div class="tableau"><table>
+  <thead><tr><th>Outil</th><th>Ce qu'il fait</th></tr></thead>
+  <tbody>
+    <tr><td><code>nommer_app</code></td><td>crée l'app en brouillon (ou la renomme), avec sa couleur</td></tr>
+    <tr><td><code>definir_champs</code></td><td>remplace tous les champs (20 au plus) ; efface les fiches d'exemple</td></tr>
+    <tr><td><code>choisir_vue</code></td><td>tableur, calendrier (s'il y a une date), cartes ou liste</td></tr>
+    <tr><td><code>ajouter_fiches</code></td><td>des fiches d'exemple fictives (15 par appel, 50 au plus), toutes vérifiées avant d'en ajouter une seule</td></tr>
+    <tr><td><code>vider_fiches</code></td><td>efface les fiches d'exemple</td></tr>
+    <tr><td><code>lister_apps</code></td><td>les noms et champs des autres apps du club (jamais le contenu de leurs fiches)</td></tr>
+  </tbody>
+</table></div>
+<h3>Garde-fous</h3>
+<ul>
+  <li><strong>Brouillon</strong> : l'app existe vraiment (c'est ce qui permet l'aperçu avec ses vraies vues), mais
+    <code>studio_app.brouillon</code> la cache partout (Studio, accueil, sites, sites codés) ; seuls les administrateurs
+    l'ouvrent. À la publication, les fiches d'exemple sont effacées, sauf si on coche « Garder les fiches d'exemple ».</li>
+  <li><strong>Une conversation par personne</strong> : seul son auteur l'ouvre, et seulement s'il est encore administrateur.</li>
+  <li><strong>Pas de transaction pendant l'attente</strong> : <code>AtelierIaService.envoyer</code> n'est pas
+    transactionnel (attendre Claude peut prendre 30 secondes) ; chaque outil a sa propre transaction.</li>
+  <li><strong>Limites</strong> : 10 allers-retours et 2 min 30 par message, une seule réponse à la fois par conversation,
+    200 000 caractères par conversation ; une réponse coupée (trop longue) n'est pas exécutée.</li>
+  <li><strong>Pannes</strong> : si Claude ne répond plus, ce qui est déjà fait est gardé, avec le message ; la page relit
+    la conversation et le montre.</li>
+  <li><strong>Aperçu</strong> : la vraie page de l'app dans un cadre (<code>iframe</code>) ; <code>erp.js</code> y masque
+    l'en-tête. Les cadres ne sont permis que pour l'ERP lui-même (<code>X-Frame-Options: SAMEORIGIN</code>).</li>
+</ul>
+<h3>Configuration et coût</h3>
+<p>
+  La clé d'API se crée sur <a href="https://console.anthropic.com">console.anthropic.com</a> et se met dans Render
+  (variable <code>ANTHROPIC_API_KEY</code>) ; le modèle se change avec <code>ERP_IA_MODELE</code> (par défaut
+  <code>claude-sonnet-5-5</code>). L'usage est payé à la demande, de l'ordre de quelques centimes par app. Sans clé,
+  l'Atelier explique comment l'activer et n'envoie rien. Pourquoi pas l'abonnement Claude de la personne ? Anthropic
+  n'autorise pas une app extérieure à s'en servir ; la voie permise est l'inverse — l'ERP devient un
+  <strong>connecteur</strong> ajouté au compte Claude (prochaine étape).
+</p>
+<p>
+  L'appel à l'API se fait sans bibliothèque (<code>ClientClaudeHttp</code> : le client HTTP de Java et Jackson). Dans les
+  tests, un faux Claude (<code>ClientClaude</code> est une interface) renvoie des réponses écrites d'avance : aucun appel
+  réel, aucun frais. Table <code>atelier_ia</code> : la conversation (messages en JSON, tels que l'API les attend),
+  son auteur et son app ; migration <code>V9__atelier_ia.sql</code>.
+</p>
+</section>
+
+<!-- ================================================================== -->
 <section id="code">
-<h2>11. Où trouver quoi dans le code</h2>
+<h2>12. Où trouver quoi dans le code</h2>
 <p>Tout le code Java est dans <code>src/main/java/fr/erpmaison/</code>, rangé par rôle :</p>
 <div class="tableau"><table>
   <thead><tr><th>Dossier</th><th>Rôle</th><th>Exemples</th></tr></thead>
   <tbody>
-    <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs, StudioApp…, Site, SitePage, SiteImage, SiteEditeur, TypeBloc, SiteCode, SiteCodeApp</td></tr>
+    <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs, StudioApp…, Site, SitePage, SiteImage, SiteEditeur, TypeBloc, SiteCode, SiteCodeApp, ConversationIa</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
-    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, SiteService, BlocsService, SitePublicService, SiteCodeService, GrilleService, Demarrage</td></tr>
+    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, SiteService, BlocsService, SitePublicService, SiteCodeService, GrilleService, AtelierIaService, OutilsStudioIa, ClientClaude / ClientClaudeHttp (l'appel à Claude), Demarrage</td></tr>
     <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ConfigApiApps, ClientsConnus, Droits, OrganisationCourante</td></tr>
-    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, StudioController, SiteController, SitePublicController (le site public), SitesCodesController, StudioVuesController (le JSON des vues), ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController, StudioApiController, ErreursApi (l'API des apps et des sites codés, en JSON)</td></tr>
+    <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, StudioController, SiteController, SitePublicController (le site public), SitesCodesController, StudioVuesController (le JSON des vues), AtelierIaController (l'Atelier IA), ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController, StudioApiController, ErreursApi (l'API des apps et des sites codés, en JSON)</td></tr>
     <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
   </tbody>
 </table></div>
@@ -1002,11 +1105,11 @@ curl -u site-k3x9q2...:CLE https://&lt;erp&gt;/api/annuaire/organisations/&lt;sl
 
 <!-- ================================================================== -->
 <section id="donnees">
-<h2>12. Les données</h2>
+<h2>13. Les données</h2>
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
 PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
 <code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>, l'étape 5 <code>V4__studio.sql</code>
-puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, l'étape 7 <code>V7__sites_codes.sql</code>, l'étape 8 <code>V8__vues_studio.sql</code> (colonne <code>studio_app.vue</code>). Seize tables :</p>
+puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, l'étape 7 <code>V7__sites_codes.sql</code>, l'étape 8 <code>V8__vues_studio.sql</code> (colonne <code>studio_app.vue</code>) et <code>V9__atelier_ia.sql</code> (colonne <code>studio_app.brouillon</code>, table <code>atelier_ia</code>). Dix-sept tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
@@ -1016,6 +1119,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, 
     <tr><td><code>app_installee</code></td><td>nom, description, adresse, couleur</td><td>une organisation</td></tr>
     <tr><td><code>evenement_journal</code></td><td>auteur, action, détail, quand</td><td>une organisation (vide pour la plateforme)</td></tr>
     <tr><td><code>jeton_compte</code></td><td>type (INVITATION, REINITIALISATION), empreinte du jeton, date d'expiration, date d'usage, <code>par_email</code> (vrai si le lien est réellement parti par e-mail)</td><td>un utilisateur</td></tr>
+    <tr><td><code>atelier_ia</code></td><td>les conversations de l'Atelier IA (messages en JSON) — voir <a href="#atelier-ia">L'Atelier IA</a></td><td>une organisation, un membre (effacée avec lui), une app (mise à vide si l'app est supprimée)</td></tr>
     <tr><td><code>studio_app</code>, <code>studio_champ</code>, <code>studio_fiche</code></td><td>les apps du Studio (avec <code>acces_membres</code> : le niveau général des membres), leurs champs et leurs fiches (valeurs en JSON) — voir <a href="#studio">Le Studio</a></td><td>une organisation ; un champ « lien » désigne une autre app</td></tr>
     <tr><td><code>site</code>, <code>site_page</code></td><td>le site (titre, couleur, publié) et ses pages (titre, adresse, ordre, blocs en JSON) — voir <a href="#sites">Le site web</a></td><td>une organisation (un site au plus) ; une page appartient à un site</td></tr>
     <tr><td><code>site_image</code></td><td>les images envoyées : nom, type, taille, contenu (<code>bytea</code>)</td><td>un site</td></tr>
@@ -1039,7 +1143,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, 
 
 <!-- ================================================================== -->
 <section id="isolation">
-<h2>13. L'isolation entre organisations</h2>
+<h2>14. L'isolation entre organisations</h2>
 <p>Trois règles, appliquées partout :</p>
 <ol>
   <li><strong>Toute donnée d'une organisation porte <code>organisation_id</code>.</strong></li>
@@ -1064,7 +1168,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, 
 
 <!-- ================================================================== -->
 <section id="droits">
-<h2>14. Les rôles et les droits</h2>
+<h2>15. Les rôles et les droits</h2>
 <div class="tableau"><table>
   <thead><tr><th>Peut…</th><th>Membre</th><th>Administrateur</th><th>Propriétaire</th><th>Super-admin</th></tr></thead>
   <tbody>
@@ -1094,7 +1198,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, 
 
 <!-- ================================================================== -->
 <section id="erreurs">
-<h2>15. Quand quelque chose ne va pas</h2>
+<h2>16. Quand quelque chose ne va pas</h2>
 <p>Trois sortes d'erreurs, toutes dans le dossier <code>erreur</code> :</p>
 <div class="tableau"><table>
   <thead><tr><th>Classe</th><th>Quand</th><th>Code</th></tr></thead>
@@ -1120,7 +1224,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, 
 
 <!-- ================================================================== -->
 <section id="affichage">
-<h2>16. Couleurs et affichage</h2>
+<h2>17. Couleurs et affichage</h2>
 <ul>
   <li><strong>Clair par défaut, sombre automatiquement</strong> si l'appareil est en mode sombre. Toutes les couleurs sont des variables en tête de <code>erp.css</code> ; ailleurs, la feuille ne lit que ces variables.</li>
   <li><strong>Les tuiles</strong> prennent leurs couleurs dans <code>Couleurs.java</code>, la même palette que Présences, assez franche pour un texte blanc dans les deux modes.</li>
@@ -1132,7 +1236,7 @@ puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, 
 
 <!-- ================================================================== -->
 <section id="poste">
-<h2>17. Lancer l'ERP sur son poste</h2>
+<h2>18. Lancer l'ERP sur son poste</h2>
 <p>Il faut Java 21 et Maven (ou IntelliJ, qui contient Maven).</p>
 <pre><code>cd C:\Users\matthys.gaillard\Music\erp-maison
 mvn spring-boot:run</code></pre>
@@ -1151,7 +1255,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="deploiement">
-<h2>18. Mettre en ligne</h2>
+<h2>19. Mettre en ligne</h2>
 <h3>La base : Supabase</h3>
 <ol>
   <li>Créer un projet Supabase (région Europe).</li>
@@ -1172,6 +1276,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>ERP_ADMIN_EMAIL</code>, <code>ERP_ADMIN_MOT_DE_PASSE</code></td><td>le premier super-administrateur (utilisés seulement s'il n'en existe aucun)</td></tr>
     <tr><td><code>ERP_ADRESSE_PUBLIQUE</code></td><td>l'adresse du service affichée par Render (<code>https://erp-maison….onrender.com</code>) : elle construit les liens des e-mails</td></tr>
     <tr><td><code>ERP_PRESENCES_ADRESSE</code>, <code>ERP_PRESENCES_SECRET</code></td><td>la connexion unique avec Présences (section 6) : l'adresse de Présences (déjà dans render.yaml) et le secret partagé</td></tr>
+    <tr><td><code>ANTHROPIC_API_KEY</code>, <code>ERP_IA_MODELE</code></td><td>l'Atelier IA (facultatif) : la clé d'API d'Anthropic, et le modèle de Claude si on veut en changer</td></tr>
     <tr><td><code>BREVO_API_KEY</code>, <code>ERP_COURRIEL_EXPEDITEUR</code></td><td>l'envoi d'e-mails (facultatif) : la clé d'API Brevo et une adresse d'expéditeur validée dans Brevo</td></tr>
   </tbody>
 </table></div>
@@ -1202,7 +1307,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="tests">
-<h2>19. Tests et vérifications</h2>
+<h2>20. Tests et vérifications</h2>
 <p>
   GitHub Actions (<code>.github/workflows/build.yml</code>) compile et teste l'ERP à chaque poussée. Les tests
   démarrent l'ERP sur une base H2 avec les <strong>vraies migrations</strong> : une page cassée, une règle
@@ -1220,6 +1325,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>VuesStudioTest</code></td><td>l'app s'ouvre en tableur ; les données JSON ; une case modifiée, une date fausse refusée (message JSON), un champ obligatoire qu'on ne peut pas vider ; une ligne ajoutée (refusée sans le champ obligatoire) puis supprimée ; en consultation, lecture seule (403) ; le calendrier demande un champ date ; la vue principale se change (administrateurs seulement) ; le « + » du calendrier pré-remplit la date</td></tr>
     <tr><td><code>SiteCodeTest</code></td><td>les adresses sont analysées (http, localhost, « identifiant@ », « # » refusés) ; l'API du Studio respecte les droits (404 sans droit, 401 mauvaise clé, lecture, création, refus détaillé en JSON) ; un autre club ne peut pas permettre une app de ce club ; annuaire seulement si permis et seulement son club ; une nouvelle clé remplace l'ancienne et n'apparaît pas dans le texte du résultat ; un membre du club se connecte et reçoit organisation et role, une personne d'un autre club n'obtient rien ; pages réservées aux administrateurs</td></tr>
     <tr><td><code>SiteTest</code></td><td>le site est créé avec sa page d'accueil ; un simple membre ne le modifie pas, sauf éditeur choisi (qui ne publie pas) ; adresses des pages uniques ; chaque case des blocs est vérifiée (« javascript: » refusé) ; un formulaire exige le droit de modifier l'app ; une fausse image est refusée ; un site non publié est introuvable pour un visiteur mais visible en aperçu ; publié, le visiteur voit la page et l'image, un envoi incomplet revient avec son message, un robot est ignoré, un vrai envoi crée une fiche ; pages de gestion protégées</td></tr>
+    <tr><td><code>AtelierIaTest</code></td><td>avec un faux Claude : les outils construisent le brouillon (nom, trois champs, calendrier, une fiche) ; une fiche fautive est refusée avec son message et rien n'est ajouté ; les consignes décrivent le brouillon ; le brouillon est caché à un membre et absent des listes ; l'Atelier est réservé aux administrateurs et chacun ne voit que ses conversations ; la publication rend l'app visible et termine la conversation ; une panne garde le message, le suivant s'y ajoute ; le calendrier sans date est refusé ; l'abandon efface conversation et brouillon ; sans clé, l'Atelier l'explique et refuse de commencer</td></tr>
     <tr><td><code>AccesStudioTest</code></td><td>par défaut tout membre modifie ; une app cachée est introuvable sauf pour le trésorier choisi ; en consultation, la fiche est grisée et l'envoi refusé ; un accès particulier ne donne que plus ; un lien vers une app cachée ne révèle aucune fiche ; retirer un membre efface ses accès ; la page « Qui a accès » et ses envois sont réservés aux administrateurs (403), une valeur inconnue donne 400, un membre d'une autre organisation est introuvable</td></tr>
   </tbody>
 </table></div>
@@ -1232,7 +1338,7 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="feuille">
-<h2>20. Feuille de route</h2>
+<h2>21. Feuille de route</h2>
 <div class="tableau"><table>
   <thead><tr><th>Étape</th><th>Contenu</th><th>État</th></tr></thead>
   <tbody>
@@ -1243,7 +1349,7 @@ mvn spring-boot:run</code></pre>
     <tr><td>5. Studio</td><td>créer une app à l'écran : champs (9 sortes, dont le lien entre apps), liste, recherche, fiches ; droits par app (voir / modifier, personnes choisies)</td><td>livrée</td></tr>
     <tr><td>6. Sites</td><td>éditeur de pages à blocs, publication, formulaires et listes reliés au Studio, images, éditeurs choisis</td><td>livrée</td></tr>
     <tr><td>7. Sites codés</td><td>brancher un site développé à part : connexion des membres, API du Studio (lire, créer), annuaire</td><td>livrée</td></tr>
-    <tr><td>8. Apps utiles</td><td>vues (tableur, calendrier, cartes), modèles d'apps, totaux et filtres, contacter les gens (e-mail, WhatsApp)</td><td>en cours</td></tr>
+    <tr><td>8. Apps utiles</td><td>vues (tableur, calendrier, cartes), Atelier IA (créer une app en discutant avec Claude), connecteur pour le compte Claude, modèles d'apps, totaux et filtres, contacter les gens (e-mail, WhatsApp)</td><td>en cours</td></tr>
     <tr><td>9. Plus tard</td><td>automatisations, tableau de bord, abonnements, domaines personnalisés</td><td>à venir</td></tr>
   </tbody>
 </table></div>
@@ -1251,11 +1357,12 @@ mvn spring-boot:run</code></pre>
 
 <!-- ================================================================== -->
 <section id="historique">
-<h2>21. Historique des étapes</h2>
+<h2>22. Historique des étapes</h2>
 <h3>Étape 8 — des apps vraiment utiles (en cours, décembre 2026)</h3>
 <ul>
   <li>Vues des apps : tableur modifiable au clavier, calendrier du mois, cartes avec appeler / e-mail / WhatsApp, liste ; vue principale au choix ; migration <code>V8__vues_studio.sql</code>.</li>
-  <li>À venir : modèles d'apps prêtes (Contacts, Cotisations, Matériel, Inscriptions, Agenda), totaux et filtres, envoi d'e-mails groupés avec historique.</li>
+  <li>Atelier IA : créer une app en discutant avec Claude, aperçu à chaque étape, brouillon caché jusqu'à la publication ; clé <code>ANTHROPIC_API_KEY</code> ; migration <code>V9__atelier_ia.sql</code>.</li>
+  <li>À venir : connecteur pour utiliser l'Atelier depuis son compte Claude, modèles d'apps prêtes (Contacts, Cotisations, Matériel, Inscriptions, Agenda), totaux et filtres, envoi d'e-mails groupés avec historique.</li>
 </ul>
 <h3>Étape 7 — les sites codés (décembre 2026)</h3>
 <ul>
