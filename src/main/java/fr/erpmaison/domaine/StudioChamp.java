@@ -142,13 +142,16 @@ public class StudioChamp {
 
     /**
      * Oublie l'app liee (elle vient d'etre supprimee). Le champ reste, mais
-     * n'accepte plus de valeur tant qu'il n'est pas recree.
+     * n'accepte plus de valeur tant qu'il n'est pas recree ; il cesse aussi
+     * d'etre obligatoire.
      */
     public void delier() {
         this.appLiee = null;
+        // Un champ qui ne peut plus rien recevoir ne doit pas bloquer les fiches.
+        this.obligatoire = false;
     }
 
-        /** @return pour LIEN, le numero de l'app liee ; null sinon */
+    /** @return pour LIEN, le numero de l'app liee ; null sinon (ou si l'app liee a ete supprimee) */
     public Long getAppLiee() {
         return appLiee;
     }

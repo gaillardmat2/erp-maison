@@ -132,6 +132,42 @@ class StudioTest {
                 .isInstanceOf(StudioService.SaisieInvalide.class);
     }
 
+    /**
+     * Un nombre demesure (« 1e999999999 ») est refuse avant tout calcul : l'ecrire
+     * en entier saturerait la memoire du serveur. Les nombres trient dans leur ordre.
+     */
+    @Test
+    void lesNombresSontBornesEtBienTries() {
+        StudioApp scores = studio.creerApp(proprietaire, "Scores", null, null);
+        studio.ajouterChamp(proprietaire, scores.getId(), "Points", TypeChamp.NOMBRE, true, null, null);
+        StudioChamp points = champs.findByAppOrderByOrdreAscIdAsc(scores).get(0);
+
+        assertThatThrownBy(() -> studio.enregistrer(simpleMembre, scores, null, saisie(points, "1e999999999")))
+                .isInstanceOf(StudioService.SaisieInvalide.class);
+        studio.enregistrer(simpleMembre, scores, null, saisie(points, "10"));
+        studio.enregistrer(simpleMembre, scores, null, saisie(points, "9,5"));
+        assertThat(studio.liste(scores, "").lignes()).extracting(l -> l.cellules().get(0).texte())
+                .containsExactly("9,5", "10");
+    }
+
+    /**
+     * Supprimer l'app « Materiel » delie le champ « Objet » des prets : il cesse
+     * d'etre obligatoire, et les prets peuvent toujours etre enregistres.
+     */
+    @Test
+    void supprimerUneAppLieeNeBloquePasLesAutres() {
+        StudioApp prets = studio.creerApp(proprietaire, "Prêts", null, null);
+        studio.ajouterChamp(proprietaire, prets.getId(), "Objet", TypeChamp.LIEN, true, null, materiel.getId());
+        studio.ajouterChamp(proprietaire, prets.getId(), "Emprunteur", TypeChamp.TEXTE, false, null, null);
+
+        studio.supprimerApp(proprietaire, materiel.getId());
+
+        List<StudioChamp> champsPret = champs.findByAppOrderByOrdreAscIdAsc(prets);
+        assertThat(champsPret.get(0).getAppLiee()).isNull();
+        assertThat(champsPret.get(0).isObligatoire()).isFalse();
+        assertThat(studio.enregistrer(simpleMembre, prets, null, saisie(champsPret.get(1), "Max"))).isNotNull();
+    }
+
     /** La recherche porte sur toutes les colonnes, sans tenir compte des majuscules. */
     @Test
     void laRechercheFiltreLesFiches() {

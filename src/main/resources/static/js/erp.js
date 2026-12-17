@@ -64,6 +64,22 @@
         });
     });
 
+    // 5. data-montrer-si="type=CHOIX" : la zone ne s'affiche que si la liste
+    //    nommee « type » vaut CHOIX (Studio : « Choix possibles » pour une liste
+    //    de choix, « App liee » pour un lien). Sans script, tout reste visible.
+    document.querySelectorAll('[data-montrer-si]').forEach(function (zone) {
+        var regle = zone.getAttribute('data-montrer-si').split('=');
+        var liste = zone.closest('form') && zone.closest('form').querySelector('[name="' + regle[0] + '"]');
+        if (!liste) {
+            return;
+        }
+        var actualiser = function () {
+            zone.hidden = liste.value !== regle[1];
+        };
+        liste.addEventListener('change', actualiser);
+        actualiser();
+    });
+
     // La fenetre d'erreur s'ouvre en « modal » : le reste de la page attend
     // qu'on la ferme. showModal() ajoute le voile ; sans lui, elle reste
     // ouverte grace a l'attribut open. On la ferme d'abord (close) car

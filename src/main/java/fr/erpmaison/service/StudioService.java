@@ -52,8 +52,17 @@ import java.util.Map;
 @Service
 public class StudioService {
 
+    /** La forme d'une date a l'ecran : 16/12/2026 (en base, elle est rangee 2026-12-16). */
     private static final DateTimeFormatter DATE_AFFICHEE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    /**
+     * Le modele d'une adresse e-mail (expression reguliere) : du texte sans
+     * espace, un @, puis un nom de domaine avec au moins un point.
+     */
     private static final String EMAIL = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
+    /**
+     * Le modele d'un numero de telephone : de 6 a 25 caracteres pris parmi les
+     * chiffres, le +, l'espace, le point, la barre oblique, les parentheses et le tiret.
+     */
     private static final String TELEPHONE = "^[+0-9 ./()-]{6,25}$";
     /** Nombre de colonnes montrees dans la liste des fiches (les suivantes sont dans la fiche). */
     private static final int COLONNES_DANS_LA_LISTE = 4;
@@ -109,16 +118,27 @@ public class StudioService {
     /**
      * Le formulaire d'une fiche est revenu avec des erreurs : on le reaffiche
      * avec ce que la personne avait tape et un message par champ fautif.
+     *
+     * <p>C'est une exception : la lancer depuis {@link #enregistrer} annule la
+     * transaction, donc rien n'est enregistre. StudioController l'attrape et
+     * reaffiche le formulaire au lieu de la laisser a GestionErreurs.</p>
      */
     public static class SaisieInvalide extends ErreurMetier {
 
+        /**
+         * Le formulaire a reafficher. « transient » : une exception Java peut
+         * etre convertie en octets (serialisee) ; ce mot dit d'ignorer alors
+         * cette liste, dont les objets ne savent pas l'etre.
+         */
         private final transient List<ChampSaisi> champs;
 
         /**
+         * Cree l'erreur, avec le message general affiche en haut de la page.
+         *
          * @param champs le formulaire tel que tape, avec les messages d'erreur
          */
-        public SaisieInvalide(List<ChampSaisi> champs) {
-            super("La fiche n'est pas enregistrée : corrigez les champs signalés.");
+        public SaisieInvalide(List<ChampSaisi> champs, String message) {
+            super(message == null ? "La fiche n'est pas enregistrée : corrigez les champs signalés." : message);
             this.champs = champs;
         }
 
@@ -128,6 +148,7 @@ public class StudioService {
         }
     }
 
+    // Les outils dont le service a besoin, fournis par Spring au constructeur.
     private final StudioAppDepot apps;
     private final StudioChampDepot champs;
     private final StudioFicheDepot fiches;
@@ -336,8 +357,9 @@ public class StudioService {
      * La liste des fiches d'une app, filtree par une recherche.
      *
      * @param app        l'app (deja verifiee pour l'organisation)
-     * @param recherche  le texte cherche dans toutes les cases (vide : tout)
-     * @return la liste prete a afficher, triee par titre
+     * @param recherche  le texte cherche dans les colonnes affichees (vide : tout)
+     * @return la liste prete a afficher, triee sur le premier champ (nombres et
+     *         dates dans leur ordre naturel, textes par ordre alphabetique)
      */
     @Transactional(readOnly = true)
     public Liste liste(StudioApp app, String recherche) {
@@ -347,6 +369,7 @@ public class StudioService {
         String cherche = texte(recherche).toLowerCase(Locale.ROOT);
         List<StudioFiche> toutes = fiches.findByAppOrderByIdAsc(app);
         List<Ligne> lignes = new ArrayList<>();
+        Map<Long, Object> clesDeTri = new HashMap<>();
         for (StudioFiche fiche : toutes) {
             Map<String, String> valeurs = lire(fiche);
             List<Cellule> cellules = new ArrayList<>();
@@ -355,10 +378,12 @@ public class StudioService {
             }
             if (cherche.isEmpty() || contient(cellules, cherche)) {
                 lignes.add(new Ligne(fiche.getId(), cellules));
+                clesDeTri.put(fiche.getId(), cleDeTri(colonnes.isEmpty() ? null : colonnes.get(0),
+                        colonnes.isEmpty() ? null : valeurs.get(cle(colonnes.get(0))),
+                        cellules.isEmpty() ? "" : cellules.get(0).texte()));
             }
         }
-        lignes.sort(Comparator.comparing(
-                (Ligne ligne) -> ligne.cellules().isEmpty() ? "" : ligne.cellules().get(0).texte().toLowerCase(Locale.ROOT)));
+        lignes.sort((a, b) -> comparer(clesDeTri.get(a.id()), clesDeTri.get(b.id())));
         return new Liste(colonnes, lignes, toutes.size());
     }
 
@@ -397,30 +422,27 @@ public class StudioService {
         StudioFiche existante = ficheId == null ? null : fiche(app, ficheId);
         // On part des valeurs existantes : celles d'un champ supprime restent en place.
         Map<String, String> valeurs = existante == null ? new LinkedHashMap<>() : new LinkedHashMap<>(lire(existante));
-        List<ChampSaisi> formulaire = new ArrayList<>();
-        boolean erreur = false;
-        for (StudioChamp champ : champs.findByAppOrderByOrdreAscIdAsc(app)) {
-            String tape = saisie.get("c" + champ.getId());
-            String message = null;
+        List<StudioChamp> sesChamps = champs.findByAppOrderByOrdreAscIdAsc(app);
+        Map<Long, String> erreurs = new HashMap<>();
+        for (StudioChamp champ : sesChamps) {
             try {
-                String propre = verifier(app.getOrganisation(), champ, tape);
+                String propre = verifier(app.getOrganisation(), champ, saisie.get("c" + champ.getId()));
                 if (propre == null) {
                     valeurs.remove(cle(champ));
                 } else {
                     valeurs.put(cle(champ), propre);
                 }
             } catch (ErreurMetier refus) {
-                message = refus.getMessage();
-                erreur = true;
+                erreurs.put(champ.getId(), refus.getMessage());
             }
-            formulaire.add(new ChampSaisi(champ, tape, options(app.getOrganisation(), champ), message));
         }
-        if (erreur) {
-            throw new SaisieInvalide(formulaire);
+        if (!erreurs.isEmpty()) {
+            throw new SaisieInvalide(reaffichage(app, sesChamps, saisie, erreurs), null);
         }
         String enJson = ecrire(valeurs);
         if (enJson.length() > 20000) {
-            throw new ErreurMetier("Cette fiche est trop longue : raccourcissez les textes.");
+            throw new SaisieInvalide(reaffichage(app, sesChamps, saisie, Map.of()),
+                    "Cette fiche est trop longue : raccourcissez les textes.");
         }
         String auteur = moi.getUtilisateur().getEmail();
         if (existante == null) {
@@ -428,6 +450,27 @@ public class StudioService {
         }
         existante.modifier(enJson, auteur);
         return existante.getId();
+    }
+
+    /**
+     * Le formulaire a reafficher apres un refus : ce que la personne a tape,
+     * et un message sous chaque champ fautif. Les options des listes ne sont
+     * calculees qu'ici, en cas d'erreur : une fiche bien remplie n'en a pas besoin.
+     *
+     * @param app       l'app
+     * @param sesChamps ses champs, dans l'ordre
+     * @param saisie    ce que le formulaire a envoye
+     * @param erreurs   numero de champ → message d'erreur
+     * @return le formulaire a reafficher
+     */
+    private List<ChampSaisi> reaffichage(StudioApp app, List<StudioChamp> sesChamps, Map<String, String> saisie,
+                                         Map<Long, String> erreurs) {
+        List<ChampSaisi> formulaire = new ArrayList<>();
+        for (StudioChamp champ : sesChamps) {
+            formulaire.add(new ChampSaisi(champ, saisie.get("c" + champ.getId()),
+                    options(app.getOrganisation(), champ), erreurs.get(champ.getId())));
+        }
+        return formulaire;
     }
 
     /**
@@ -474,6 +517,11 @@ public class StudioService {
         if (champ.getType() == TypeChamp.OUI_NON) {
             // Une case non cochee n'envoie rien : c'est « non ».
             return valeur.isEmpty() || valeur.equalsIgnoreCase("false") ? "false" : "true";
+        }
+        if (champ.getType() == TypeChamp.LIEN && champ.getAppLiee() == null) {
+            // L'app liee a ete supprimee : le champ ne peut plus rien recevoir,
+            // et il ne doit pas empecher d'enregistrer la fiche, meme s'il etait obligatoire.
+            return null;
         }
         if (valeur.isEmpty()) {
             if (champ.isObligatoire()) {
@@ -532,11 +580,23 @@ public class StudioService {
      * @throws ErreurMetier si ce n'est pas un nombre
      */
     private static String nombre(String valeur) {
+        String propre = valeur.replace(" ", "").replace(',', '.');
+        // Garde-fou : « 1e999999999 » est un nombre valable pour Java, mais
+        // l'ecrire en entier ferait un texte d'un milliard de chiffres, de quoi
+        // saturer la memoire du serveur. On limite donc sa taille AVANT tout calcul.
+        if (propre.length() > 30) {
+            throw new ErreurMetier("Nombre trop long (30 caractères au plus).");
+        }
+        BigDecimal nombre;
         try {
-            return new BigDecimal(valeur.replace(" ", "").replace(',', '.')).stripTrailingZeros().toPlainString();
+            nombre = new BigDecimal(propre).stripTrailingZeros();
         } catch (NumberFormatException pasUnNombre) {
             throw new ErreurMetier("Ce n'est pas un nombre (exemple : 12,5).");
         }
+        if (nombre.precision() > 30 || Math.abs(nombre.scale()) > 10) {
+            throw new ErreurMetier("Nombre trop grand ou trop précis.");
+        }
+        return nombre.toPlainString();
     }
 
     /**
@@ -715,6 +775,48 @@ public class StudioService {
      */
     private static String cle(StudioChamp champ) {
         return champ.getId().toString();
+    }
+
+    /**
+     * La valeur sur laquelle trier une fiche : le nombre pour un champ nombre,
+     * la date aaaa-mm-jj pour une date (qui se range bien comme texte), sinon le
+     * texte affiche en minuscules.
+     *
+     * @param premier       le premier champ (null si l'app n'en a pas)
+     * @param valeur        la valeur enregistree de ce champ (peut etre null)
+     * @param texteAffiche  le texte affiche dans la premiere colonne
+     * @return un BigDecimal, ou un texte ; null si la valeur est vide (rangee a la fin)
+     */
+    private static Object cleDeTri(StudioChamp premier, String valeur, String texteAffiche) {
+        if (premier == null || valeur == null || valeur.isEmpty()) {
+            return null;
+        }
+        if (premier.getType() == TypeChamp.NOMBRE) {
+            try {
+                return new BigDecimal(valeur);
+            } catch (NumberFormatException ancienneValeur) {
+                return texteAffiche.toLowerCase(Locale.ROOT);
+            }
+        }
+        return premier.getType() == TypeChamp.DATE ? valeur : texteAffiche.toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Compare deux cles de tri : les vides a la fin, les nombres entre eux
+     * par leur valeur, le reste comme du texte.
+     *
+     * @param a la premiere cle (peut etre null)
+     * @param b la seconde cle (peut etre null)
+     * @return negatif si a vient avant b, positif si apres, 0 si egales
+     */
+    private static int comparer(Object a, Object b) {
+        if (a == null || b == null) {
+            return a == null ? (b == null ? 0 : 1) : -1;
+        }
+        if (a instanceof BigDecimal x && b instanceof BigDecimal y) {
+            return x.compareTo(y);
+        }
+        return a.toString().compareTo(b.toString());
     }
 
     /**

@@ -1,5 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!--
+  L'accueil (AccueilController.accueil) : le lanceur. Les tuiles des apps
+  installees (variable apps, elles s'ouvrent dans un nouvel onglet), puis celles
+  des apps du Studio (variable appsStudio, elles s'ouvrent dans l'ERP), la tuile
+  du Studio, et les raccourcis d'administration pour les proprietaires et
+  administrateurs. moi est null si la personne n'a aucune organisation.
+-->
 <head th:replace="~{fragments/page :: tete('Accueil')}"></head>
 <body>
 <header th:replace="~{fragments/page :: entete}"></header>

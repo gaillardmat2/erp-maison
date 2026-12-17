@@ -38,6 +38,8 @@ public class StudioController {
     private final StudioService studio;
 
     /**
+     * Constructeur appele par Spring, qui fournit lui-meme ses outils.
+     *
      * @param droits pour retrouver le membre connecte et verifier son role
      * @param studio les regles du Studio
      */
@@ -302,6 +304,10 @@ public class StudioController {
         try {
             studio.enregistrer(moi, app, ficheId, saisie);
         } catch (StudioService.SaisieInvalide erreurs) {
+            // Rien n'a ete enregistre (la transaction du service est annulee).
+            // On reaffiche le formulaire ici, avec un code 200, au lieu de
+            // laisser GestionErreurs renvoyer vers la page precedente : ce qui
+            // a ete tape serait perdu.
             model.addAttribute("erreurTitre", "Fiche non enregistrée");
             model.addAttribute("erreurMessage", erreurs.getMessage());
             return afficherFiche(model, app, ficheId, erreurs.getChamps());

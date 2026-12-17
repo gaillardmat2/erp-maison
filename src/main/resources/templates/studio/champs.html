@@ -3,7 +3,8 @@
   Les champs d'une app du Studio (StudioController.champs), pour les
   proprietaires et administrateurs : la liste (dans l'ordre, le premier sert de
   titre aux fiches), et le formulaire pour en ajouter un. Les zones « Choix »
-  et « App liee » ne servent qu'aux sortes de champ qui les utilisent.
+  et « App liee » ne s'affichent que pour la sorte de champ qui les utilise
+  (data-montrer-si, dans erp.js).
 -->
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/page :: tete('Champs de ' + ${app.nom})}"></head>
@@ -63,11 +64,11 @@
             <div class="champ champ-large">
                 <label class="case"><input type="checkbox" name="obligatoire" value="true"> Obligatoire</label>
             </div>
-            <div class="champ champ-large">
+            <div class="champ champ-large" data-montrer-si="type=CHOIX">
                 <label for="choix">Choix possibles, un par ligne <span class="facultatif">(seulement pour « Liste de choix »)</span></label>
                 <textarea id="choix" name="choix" maxlength="2000" placeholder="Neuf&#10;Usé&#10;À remplacer"></textarea>
             </div>
-            <div class="champ champ-large">
+            <div class="champ champ-large" data-montrer-si="type=LIEN">
                 <label for="appLiee">App liée <span class="facultatif">(seulement pour « Lien vers une autre app »)</span></label>
                 <select id="appLiee" name="appLiee">
                     <option value="">—</option>

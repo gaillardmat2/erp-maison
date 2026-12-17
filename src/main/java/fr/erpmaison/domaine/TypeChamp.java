@@ -24,9 +24,14 @@ public enum TypeChamp {
     /** Une fiche d'une autre app du Studio (par exemple, le materiel prete). */
     LIEN("Lien vers une autre app");
 
+    /** Le nom affiche a l'ecran (« Liste de choix »). */
     private final String libelle;
 
     /**
+     * Appele par Java pour chaque valeur de la liste ci-dessus (TEXTE("Texte")...) :
+     * range son libelle. En base, c'est le nom de la valeur (« CHOIX ») qui est
+     * enregistre, pas le libelle.
+     *
      * @param libelle le nom affiche a l'ecran
      */
     TypeChamp(String libelle) {

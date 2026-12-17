@@ -5,7 +5,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -46,6 +48,23 @@ public class GestionErreurs {
     public ModelAndView erreurMetier(ErreurMetier erreur, HttpServletRequest requete,
                                      RedirectAttributes flash) {
         return repondre(erreur.getTitre(), erreur.getMessage(), erreur.getStatut(), requete, flash);
+    }
+
+    /**
+     * Une demande mal formee : un parametre manque, ou n'a pas le bon type
+     * (« abc » la ou un numero est attendu, une sorte de champ inconnue...).
+     * Les ecrans ne produisent pas ce cas ; il vient d'une adresse tapee a la
+     * main ou d'un formulaire trafique. Reponse 400, sans alerte dans les
+     * journaux (ce n'est pas une panne).
+     *
+     * @param requete la requete fautive
+     * @param flash   pour le message, si l'on renvoie vers la page precedente
+     * @return la page precedente avec la fenetre d'erreur, ou la page d'erreur
+     */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    public ModelAndView demandeMalFormee(HttpServletRequest requete, RedirectAttributes flash) {
+        return repondre("Demande incomplète", "Un renseignement manque ou n'a pas la bonne forme. Réessayez depuis l'écran.",
+                HttpStatus.BAD_REQUEST, requete, flash);
     }
 
     /**
