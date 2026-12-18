@@ -661,7 +661,7 @@ des onglets permettent de passer aux autres. Toutes montrent les mêmes fiches.<
   Sur la page du Studio, les administrateurs trouvent <strong>« Partir d'un modèle »</strong> : une app toute prête pour
   un club, créée en un clic (<code>ModelesApps</code>, adresse <code>POST /studio/modeles/{code}</code>). Le modèle n'est
   qu'un point de départ : une fois créée, c'est une app comme les autres (champs, droits, vue se changent).
-  La case « Avec 3 fiches d'exemple » ajoute quelques fiches pour voir l'app remplie ; elles passent par les mêmes
+  La case « Avec quelques fiches d'exemple » ajoute 3 fiches pour voir l'app remplie ; elles passent par les mêmes
   vérifications qu'une saisie à l'écran.
 </p>
 <div class="tableau"><table>
@@ -676,7 +676,9 @@ des onglets permettent de passer aux autres. Toutes montrent les mêmes fiches.<
 </table></div>
 <p>
   Le champ <em>Membre</em> des cotisations est un <strong>lien</strong> vers l'app « Inscriptions » si elle existe, sinon
-  vers « Contacts » ; si aucune n'existe, c'est un simple texte. D'où le conseil : créez les inscriptions d'abord. Un nom
+  vers « Contacts » ; si aucune n'existe, c'est un simple texte. Un exemple n'est relié qu'à la fiche qui porte
+  exactement son titre (« Léa Dupont », créée par les exemples des inscriptions) : jamais à un vrai membre ; sinon
+  l'exemple est sauté, et le message le dit. D'où le conseil : créez les inscriptions d'abord. Un nom
   déjà pris donne « Cotisations (2) ». Tout est créé d'un coup : en cas de problème, rien n'est créé.
 </p>
 
@@ -1537,7 +1539,10 @@ mvn spring-boot:run</code></pre>
   <li>Modèles d'apps : Contacts, Inscriptions, Cotisations (reliées aux inscriptions), Matériel, Agenda, créés en un
     clic avec leurs champs, leur vue et des fiches d'exemple (<code>ModelesApps</code>).</li>
   <li>Filtres et totaux dans toutes les vues des apps (<code>studio-filtres.js</code>, <code>studio-liste.js</code>),
-    ligne Σ du tableur.</li>
+    ligne Σ du tableur. Après relecture : un exemple n'est relié qu'à une fiche liée de même titre (jamais à un
+    vrai membre du club), le menu « ＋ Filtrer » est un bouton (une flèche ne peut plus ajouter un filtre par
+    mégarde) et le clavier reste en place, une ligne modifiée du tableur reste affichée jusqu'au prochain
+    changement de filtre.</li>
   <li>À venir : connecteur pour utiliser l'Atelier depuis son compte Claude, envoi d'e-mails groupés avec historique.</li>
 </ul>
 <h3>Étape 7 — les sites codés (décembre 2026)</h3>

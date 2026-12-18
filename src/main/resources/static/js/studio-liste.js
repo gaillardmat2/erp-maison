@@ -30,11 +30,13 @@ let fiches = new Map();
  */
 function appliquer() {
   const affichees = [];
+  let visibles = 0; // les lignes montrees, y compris celles d'une fiche inconnue
   for (const tr of lignesHtml) {
     const fiche = fiches.get(tr.dataset.fiche);
     // Une fiche inconnue (ajoutee entre-temps par quelqu'un d'autre) reste visible.
     const garder = !fiche || passe(fiche);
     tr.hidden = !garder;
+    if (garder) visibles++;
     if (garder && fiche) affichees.push(fiche);
   }
   if (compteur) {
@@ -42,7 +44,7 @@ function appliquer() {
       ? `${affichees.length} fiche(s) sur ${fiches.size} avec les filtres`
       : compteurServeur;
   }
-  if (videFiltres) videFiltres.hidden = !(lignesHtml.length && !affichees.length);
+  if (videFiltres) videFiltres.hidden = !(lignesHtml.length && !visibles);
   afficherTotaux(affichees);
 }
 

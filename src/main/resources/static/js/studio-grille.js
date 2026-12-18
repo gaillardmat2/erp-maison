@@ -36,7 +36,11 @@ const etat = {
   refusees: new Map(),    // "ligne:cle" -> valeur refusee par le serveur, reproposee a la reouverture
   occupe: false,          // true pendant un envoi au serveur : clavier et clics attendent
   dejaAffichee: false,    // false au premier dessin : on ne fait pas defiler la page
-  recherche: ''
+  recherche: '',
+  // Les fiches modifiees ou creees depuis le dernier changement de filtre : elles restent
+  // affichees meme si elles ne passent plus les filtres, pour que la ligne ne disparaisse
+  // pas sous les doigts (et que la selection ne saute pas sur une autre fiche).
+  gardees: new Set()
 };
 
 // ------------------------------------------------------------ affichage
@@ -44,7 +48,7 @@ const etat = {
 /** @returns {Array} les lignes qui passent la recherche et les filtres (studio-filtres.js) */
 function lignesVisibles() {
   const cherche = etat.recherche.toLowerCase();
-  return etat.lignes.filter(l => contient(l, cherche) && passe(l));
+  return etat.lignes.filter(l => contient(l, cherche) && (passe(l) || etat.gardees.has(l.id)));
 }
 
 /** Redessine tout le tableau, a partir de l'etat. */
@@ -406,6 +410,7 @@ async function enregistrer(colonne, valeur, index = etat.selection.ligne) {
 function remplacer(nouvelle) {
   const place = etat.lignes.findIndex(l => l.id === nouvelle.id);
   if (place >= 0) etat.lignes[place] = nouvelle;
+  etat.gardees.add(nouvelle.id); // reste a sa place, meme si elle ne passe plus les filtres
 }
 
 /**
@@ -424,9 +429,11 @@ async function creer() {
   }
   if (reponse.ok) {
     etat.lignes.push(reponse.donnees);
+    etat.gardees.add(reponse.donnees.id); // visible meme si elle ne passe pas les filtres
     etat.nouvelle = {};
     [...etat.erreurs.keys()].filter(k => k.startsWith('null:')).forEach(k => etat.erreurs.delete(k));
-    dire('Fiche ajoutée.');
+    dire(passe(reponse.donnees) ? 'Fiche ajoutée.'
+      : 'Fiche ajoutée. Elle ne passe pas les filtres : elle sera cachée au prochain changement de filtre.');
   } else {
     const champs = reponse.donnees?.champs ?? {};
     Object.entries(champs).forEach(([cle, message]) => etat.erreurs.set(`null:${cle}`, message));
@@ -532,6 +539,7 @@ document.addEventListener('click', async (evenement) => {
 
 filtre?.addEventListener('input', () => {
   etat.recherche = filtre.value.trim();
+  etat.gardees.clear();
   etat.selection = { ligne: 0, colonne: etat.selection.colonne };
   dessiner();
 });
@@ -547,6 +555,7 @@ filtre?.addEventListener('input', () => {
     return;
   }
   preparerFiltres(etat.colonnes, racine.dataset.app, () => {
+    etat.gardees.clear(); // nouveaux filtres : on repart des fiches qui les passent
     etat.selection = { ligne: 0, colonne: etat.selection.colonne };
     dessiner();
   });

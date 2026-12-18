@@ -623,3 +623,15 @@ textarea.grille-saisie { position: absolute; width: 320px; min-height: 120px; z-
     background: var(--surface-douce); font-weight: 700; border-top: 2px solid var(--bordure-forte);
 }
 .grille tfoot .grille-numero { z-index: 2; }
+/* Le menu « ＋ Filtrer » : une petite liste de champs sous le bouton. */
+.filtre-ajout-zone { position: relative; }
+.filtre-menu {
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; min-width: 200px; max-height: 320px; overflow: auto;
+    display: flex; flex-direction: column; padding: 6px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--bordure); box-shadow: var(--ombre);
+}
+.filtre-menu-choix {
+    border: 0; background: transparent; color: var(--texte); font: inherit; text-align: left;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+}
+.filtre-menu-choix:hover, .filtre-menu-choix:focus-visible { background: var(--accent-doux); color: var(--accent-survol); }

@@ -2,7 +2,7 @@
   Les filtres et les totaux d'une app du Studio, communs a toutes ses vues
   (tableur, cartes, calendrier, liste). Module JavaScript moderne, sans bibliotheque.
 
-  Les filtres : un menu « ＋ Filtrer » propose les champs de l'app ; chaque
+  Les filtres : un bouton « ＋ Filtrer » ouvre la liste des champs de l'app ; chaque
   filtre choisi devient une petite pastille avec sa liste de valeurs et une croix :
 
      [ Groupe : Enfants ▾  × ]   [ Payée : non ▾  × ]   [ ＋ Filtrer ▾ ]   Effacer les filtres
@@ -185,8 +185,12 @@ export function nombreDeFiltres() {
 
 // ============================================================ la barre des filtres
 
-/** Retient les filtres dans le navigateur, puis previent la vue. */
-function changer() {
+/**
+ * Retient les filtres dans le navigateur, redessine la barre, puis previent la vue.
+ * La barre etant redessinee, le clavier est remis sur l'element voulu (sinon il serait perdu).
+ * @param {?string} [cleAuFocus] la cle du filtre dont la liste reprend le clavier ; null pour le bouton « ＋ Filtrer »
+ */
+function changer(cleAuFocus = null) {
   try {
     localStorage.setItem(etat.memoire, JSON.stringify(Object.fromEntries(etat.actifs)));
   } catch {
@@ -194,37 +198,23 @@ function changer() {
   }
   dessinerFiltres();
   etat.quandChange();
+  const cible = cleAuFocus ? zoneFiltres?.querySelector(`[data-cle="${cleAuFocus}"] select`)
+    : zoneFiltres?.querySelector('.filtre-ajout');
+  cible?.focus();
 }
 
-/** Dessine la barre : une pastille par filtre actif, le menu « ＋ Filtrer », « Effacer ». */
+/** Dessine la barre : une pastille par filtre actif, le bouton « ＋ Filtrer » et son menu, « Effacer ». */
 function dessinerFiltres() {
   if (!zoneFiltres) return;
   zoneFiltres.hidden = !etat.colonnes.length;
-  const pastilles = [];
-  for (const [cle, valeur] of etat.actifs) {
-    const colonne = etat.colonnes.find(c => c.cle === cle);
-    pastilles.push(pastille(colonne, valeur));
-  }
+  const elements = [...etat.actifs].map(([cle, valeur]) => pastille(etat.colonnes.find(c => c.cle === cle), valeur));
 
-  // Le menu des champs qui n'ont pas encore de filtre.
+  // Les champs qui n'ont pas encore de filtre : un bouton qui ouvre leur menu.
+  // (Un bouton plutot qu'une liste deroulante : sur Windows, une fleche sur une liste
+  // fermee la change aussitot, ce qui ajouterait un filtre sans le vouloir.)
   const libres = etat.colonnes.filter(c => !etat.actifs.has(c.cle));
-  const elements = [...pastilles];
-  if (libres.length) {
-    const menu = document.createElement('select');
-    menu.className = 'filtre-ajout';
-    menu.setAttribute('aria-label', 'Ajouter un filtre');
-    menu.append(new Option('＋ Filtrer', ''));
-    libres.forEach(c => menu.append(new Option(c.nom, c.cle)));
-    menu.addEventListener('change', () => {
-      const colonne = etat.colonnes.find(c => c.cle === menu.value);
-      if (!colonne) return;
-      etat.actifs.set(colonne.cle, choixDuFiltre(colonne)[0][0]); // la premiere valeur, a changer ensuite
-      changer();
-      // Le clavier passe sur la liste du nouveau filtre, pour choisir sa valeur tout de suite.
-      zoneFiltres.querySelector(`[data-cle="${colonne.cle}"] select`)?.focus();
-    });
-    elements.push(menu);
-  }
+  if (libres.length) elements.push(menuAjout(libres));
+
   if (etat.actifs.size) {
     const effacer = element('button', 'filtres-effacer', 'Effacer les filtres');
     effacer.type = 'button';
@@ -235,6 +225,70 @@ function dessinerFiltres() {
     elements.push(effacer);
   }
   zoneFiltres.replaceChildren(...elements);
+}
+
+// Un clic (ou un appui) en dehors du menu « ＋ Filtrer » le ferme.
+document.addEventListener('pointerdown', evenement => {
+  zoneFiltres?.querySelectorAll('.filtre-ajout-zone').forEach(zone => {
+    if (!zone.contains(evenement.target)) zone.fermer?.();
+  });
+});
+
+/**
+ * Le bouton « ＋ Filtrer » et son petit menu (un bouton par champ). Echap ou un
+ * clic ailleurs le ferme ; choisir un champ ajoute son filtre (premiere valeur),
+ * et le clavier passe sur la liste de ce filtre pour choisir la valeur.
+ * @param {Array<{cle: string, nom: string}>} libres les champs sans filtre
+ * @returns {HTMLElement} le bouton et son menu
+ */
+function menuAjout(libres) {
+  const zone = element('div', 'filtre-ajout-zone');
+  const bouton = element('button', 'filtre-ajout', '＋ Filtrer');
+  bouton.type = 'button';
+  bouton.setAttribute('aria-expanded', 'false');
+  const menu = element('div', 'filtre-menu');
+  menu.hidden = true;
+  menu.setAttribute('aria-label', 'Filtrer selon');
+
+  /**
+   * Ouvre ou ferme le menu.
+   * @param {boolean} ouvert true pour l'ouvrir
+   */
+  const montrer = ouvert => {
+    menu.hidden = !ouvert;
+    bouton.setAttribute('aria-expanded', String(ouvert));
+    if (ouvert) menu.querySelector('button')?.focus();
+  };
+  bouton.addEventListener('click', () => montrer(menu.hidden));
+  for (const colonne of libres) {
+    const choix = element('button', 'filtre-menu-choix', colonne.nom);
+    choix.type = 'button';
+    choix.addEventListener('click', () => {
+      etat.actifs.set(colonne.cle, choixDuFiltre(colonne)[0][0]); // la premiere valeur, a changer ensuite
+      changer(colonne.cle);
+    });
+    menu.append(choix);
+  }
+  menu.addEventListener('keydown', evenement => {
+    const choix = [...menu.querySelectorAll('button')];
+    const place = choix.indexOf(document.activeElement);
+    if (evenement.key === 'Escape') {
+      montrer(false);
+      bouton.focus();
+    } else if (evenement.key === 'ArrowDown' || evenement.key === 'ArrowUp') {
+      evenement.preventDefault();
+      const pas = evenement.key === 'ArrowDown' ? 1 : -1;
+      choix[(place + pas + choix.length) % choix.length]?.focus();
+    }
+  });
+  // Le clavier qui sort du menu (Tab) le ferme. (relatedTarget est vide quand on clique : sur
+  // Safari, un clic ne donne pas le clavier au bouton ; le clic dehors est traite plus bas.)
+  zone.addEventListener('focusout', evenement => {
+    if (evenement.relatedTarget && !zone.contains(evenement.relatedTarget)) montrer(false);
+  });
+  zone.fermer = () => montrer(false);
+  zone.append(bouton, menu);
+  return zone;
 }
 
 /**
@@ -251,7 +305,7 @@ function pastille(colonne, valeur) {
   choixDuFiltre(colonne).forEach(([v, texte]) => liste.append(new Option(texte, v, false, v === valeur)));
   liste.addEventListener('change', () => {
     etat.actifs.set(colonne.cle, liste.value);
-    changer();
+    changer(colonne.cle);
   });
   const retirer = element('button', 'filtre-retirer', '×');
   retirer.type = 'button';

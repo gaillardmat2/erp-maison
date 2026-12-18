@@ -86,6 +86,16 @@ public class ModelesApps {
                          List<ChampModele> champs, List<Map<String, String>> exemples) {
     }
 
+    /**
+     * Le resultat d'une creation.
+     *
+     * @param app      l'app creee
+     * @param exemples le nombre de fiches d'exemple ajoutees (0 si on n'en voulait pas ; parfois
+     *                 moins que prevu, quand un exemple ne trouve pas sa fiche liee)
+     */
+    public record Creation(StudioApp app, int exemples) {
+    }
+
     /** Les cotisations, le materiel... se rattachent de preference aux eleves, sinon aux contacts. */
     private static final List<String> VERS_LES_MEMBRES = List.of("Inscriptions", "Contacts");
 
@@ -102,8 +112,8 @@ public class ModelesApps {
 
     /**
      * Tous les modeles, dans l'ordre ou ils sont proposes. Les dates des exemples
-     * sont calculees a partir d'aujourd'hui : l'agenda d'exemple tombe toujours
-     * dans le mois en cours.
+     * sont calculees a partir d'aujourd'hui : l'agenda d'exemple tombe dans les
+     * deux semaines qui viennent (aujourd'hui, dans 5 jours, dans 12 jours).
      *
      * @return les modeles
      */
@@ -215,11 +225,11 @@ public class ModelesApps {
      * @param admin        le proprietaire ou administrateur qui la cree (deja verifie)
      * @param code         le code du modele
      * @param avecExemples true pour ajouter quelques fiches d'exemple
-     * @return l'app creee
+     * @return l'app creee et le nombre de fiches d'exemple ajoutees
      * @throws Introuvable si le modele n'existe pas
      */
     @Transactional
-    public StudioApp creer(Membre admin, String code, boolean avecExemples) {
+    public Creation creer(Membre admin, String code, boolean avecExemples) {
         Modele modele = modele(code);
         List<StudioApp> existantes = studio.appsDe(admin.getOrganisation());
         StudioApp app = studio.creerApp(admin, nomLibre(modele.nom(), existantes), modele.description(),
@@ -236,13 +246,12 @@ public class ModelesApps {
                 studio.ajouterChamp(admin, app.getId(), champ.nom(), type, champ.obligatoire(), champ.choix(), null);
             }
         }
-        if (modele.vue() != VueApp.LISTE) {
+        // Une app neuve s'ouvre en tableur : on ne change la vue que si le modele en veut une autre.
+        if (app.getVue() != modele.vue()) {
             studio.changerVue(admin, app.getId(), modele.vue());
         }
-        if (avecExemples) {
-            ajouterExemples(admin, app, modele);
-        }
-        return app;
+        int exemples = avecExemples ? ajouterExemples(admin, app, modele) : 0;
+        return new Creation(app, exemples);
     }
 
     /**
@@ -286,15 +295,17 @@ public class ModelesApps {
     /**
      * Ajoute les fiches d'exemple d'un modele. Les valeurs passent par les memes
      * verifications qu'une saisie a l'ecran. Pour un champ devenu « lien », on
-     * prend la fiche de l'app liee qui porte ce titre (« Léa Dupont »), sinon la
-     * fiche de meme rang (1er exemple → 1re fiche) ; si l'app liee n'a pas assez
-     * de fiches, le lien reste vide (et l'exemple est saute si le champ est obligatoire).
+     * prend la fiche de l'app liee qui porte exactement ce titre (« Léa Dupont »,
+     * creee par les exemples des Inscriptions). Sinon le lien reste vide, et
+     * l'exemple est saute si ce champ est obligatoire : on ne rattache jamais un
+     * exemple a une vraie fiche du club (une fausse cotisation sur un vrai eleve).
      *
      * @param admin  le proprietaire ou administrateur
      * @param app    l'app qui vient d'etre creee
      * @param modele son modele
+     * @return le nombre de fiches d'exemple ajoutees
      */
-    private void ajouterExemples(Membre admin, StudioApp app, Modele modele) {
+    private int ajouterExemples(Membre admin, StudioApp app, Modele modele) {
         List<StudioChamp> sesChamps = studio.champsDe(app);
         Map<String, StudioChamp> parNom = new HashMap<>();
         Map<Long, List<StudioService.Option>> fichesLiees = new HashMap<>();
@@ -304,15 +315,16 @@ public class ModelesApps {
                 fichesLiees.put(champ.getId(), studio.options(app.getOrganisation(), champ));
             }
         }
-        for (int rang = 0; rang < modele.exemples().size(); rang++) {
+        int ajoutees = 0;
+        for (Map<String, String> exemple : modele.exemples()) {
             Map<String, String> saisie = new HashMap<>();
-            for (Map.Entry<String, String> valeur : modele.exemples().get(rang).entrySet()) {
+            for (Map.Entry<String, String> valeur : exemple.entrySet()) {
                 StudioChamp champ = parNom.get(valeur.getKey());
                 if (champ == null) {
                     continue;
                 }
                 if (champ.getType() == TypeChamp.LIEN) {
-                    ficheLiee(fichesLiees.get(champ.getId()), valeur.getValue(), rang)
+                    ficheLiee(fichesLiees.get(champ.getId()), valeur.getValue())
                             .ifPresent(numero -> saisie.put("c" + champ.getId(), numero));
                 } else {
                     saisie.put("c" + champ.getId(), valeur.getValue());
@@ -322,21 +334,21 @@ public class ModelesApps {
                     .noneMatch(c -> c.isObligatoire() && !saisie.containsKey("c" + c.getId()));
             if (complet) {
                 studio.enregistrer(admin, app, null, saisie);
+                ajoutees++;
             }
         }
+        return ajoutees;
     }
 
     /**
-     * Choisit la fiche liee d'un exemple.
+     * Choisit la fiche liee d'un exemple : celle qui porte exactement ce titre.
      *
      * @param options les fiches de l'app liee (numero → titre)
      * @param titre   le titre voulu (« Léa Dupont »)
-     * @param rang    la place de l'exemple (0 pour le premier)
-     * @return le numero de la fiche (en texte), ou rien si l'app liee n'en a pas assez
+     * @return le numero de la fiche (en texte), ou rien si aucune fiche ne porte ce titre
      */
-    static Optional<String> ficheLiee(List<StudioService.Option> options, String titre, int rang) {
+    static Optional<String> ficheLiee(List<StudioService.Option> options, String titre) {
         return options.stream().filter(o -> o.libelle().equalsIgnoreCase(titre)).map(StudioService.Option::valeur)
-                .findFirst()
-                .or(() -> rang < options.size() ? Optional.of(options.get(rang).valeur()) : Optional.empty());
+                .findFirst();
     }
 }

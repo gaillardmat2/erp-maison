@@ -101,9 +101,18 @@ public class StudioController {
     public String creerDepuisModele(@AuthenticationPrincipal CompteConnecte compte, @PathVariable String code,
                                     @RequestParam(defaultValue = "false") boolean avecExemples,
                                     RedirectAttributes flash) {
-        StudioApp app = modeles.creer(droits.administrateur(compte), code, avecExemples);
-        flash.addFlashAttribute("info", "App « " + app.getNom() + " » créée"
-                + (avecExemples ? " avec quelques fiches d'exemple (supprimez-les quand vous voulez)." : ".")
+        ModelesApps.Creation creation = modeles.creer(droits.administrateur(compte), code, avecExemples);
+        StudioApp app = creation.app();
+        String exemples;
+        if (!avecExemples) {
+            exemples = ".";
+        } else if (creation.exemples() > 0) {
+            exemples = " avec " + creation.exemples() + " fiche(s) d'exemple (supprimez-les quand vous voulez).";
+        } else {
+            exemples = ", sans exemple : ses exemples pointent vers des élèves d'exemple (« Léa Dupont »…)"
+                    + " qui ne sont pas dans l'app liée.";
+        }
+        flash.addFlashAttribute("info", "App « " + app.getNom() + " » créée" + exemples
                 + " Ses champs se changent avec « Modifier les champs », en bas de page.");
         return "redirect:/studio/apps/" + app.getId();
     }

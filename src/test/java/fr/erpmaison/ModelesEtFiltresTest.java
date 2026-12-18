@@ -100,6 +100,14 @@ class ModelesEtFiltresTest {
         mvc.perform(post("/studio/modeles/agenda").with(csrf()).with(user(compteMax)))
                 .andExpect(status().isForbidden());
 
+        // « Cotisations » sans app « Inscriptions » ni « Contacts » : le membre est un simple texte,
+        // et les 3 exemples sont crees avec le nom tape.
+        mvc.perform(post("/studio/modeles/cotisations").param("avecExemples", "true").with(csrf()).with(user(compteOlga)))
+                .andExpect(status().is3xxRedirection());
+        StudioApp seules = app("Cotisations");
+        assertThat(champs.findByAppOrderByOrdreAscIdAsc(seules).get(0).getType()).isEqualTo(TypeChamp.TEXTE);
+        assertThat(fiches.countByApp(seules)).isEqualTo(3);
+
         // « Inscriptions » avec ses exemples : 9 champs, le tableur, 3 fiches.
         mvc.perform(post("/studio/modeles/inscriptions").param("avecExemples", "true").with(csrf()).with(user(compteOlga)))
                 .andExpect(status().is3xxRedirection());
@@ -108,10 +116,11 @@ class ModelesEtFiltresTest {
         assertThat(inscriptions.getVue()).isEqualTo(VueApp.GRILLE);
         assertThat(fiches.countByApp(inscriptions)).isEqualTo(3);
 
-        // « Cotisations » : son champ « Membre » pointe vers les inscriptions, et le 1er exemple vers Léa.
+        // Les cotisations, encore : « Cotisations (2) », dont le « Membre » pointe vers les inscriptions,
+        // et le 1er exemple vers la fiche « Léa Dupont ».
         mvc.perform(post("/studio/modeles/cotisations").param("avecExemples", "true").with(csrf()).with(user(compteOlga)))
                 .andExpect(status().is3xxRedirection());
-        StudioApp cotisations = app("Cotisations");
+        StudioApp cotisations = app("Cotisations (2)");
         StudioChamp membre = champs.findByAppOrderByOrdreAscIdAsc(cotisations).get(0);
         assertThat(membre.getType()).isEqualTo(TypeChamp.LIEN);
         assertThat(membre.getAppLiee()).isEqualTo(inscriptions.getId());
@@ -121,7 +130,7 @@ class ModelesEtFiltresTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lignes[0].cases.c" + membre.getId() + ".texte").value("Léa Dupont"));
 
-        // « Agenda » sans exemple : le calendrier, aucune fiche. Deux fois : le second s'appelle « Agenda (2) ».
+        // « Agenda » sans exemple : le calendrier, aucune fiche ; le second s'appelle « Agenda (2) ».
         mvc.perform(post("/studio/modeles/agenda").with(csrf()).with(user(compteOlga)))
                 .andExpect(status().is3xxRedirection());
         mvc.perform(post("/studio/modeles/agenda").with(csrf()).with(user(compteOlga)))
@@ -130,8 +139,7 @@ class ModelesEtFiltresTest {
         assertThat(fiches.countByApp(app("Agenda"))).isZero();
         assertThat(app("Agenda (2)")).isNotNull();
 
-        // Sans app « Inscriptions » ni « Contacts », le membre d'une cotisation serait un simple texte :
-        // c'est le cas du materiel, qui n'a pas de lien. Un modele inconnu n'existe pas.
+        // Un modele inconnu n'existe pas.
         mvc.perform(post("/studio/modeles/inconnu").with(csrf()).with(user(compteOlga)))
                 .andExpect(status().isNotFound());
     }
