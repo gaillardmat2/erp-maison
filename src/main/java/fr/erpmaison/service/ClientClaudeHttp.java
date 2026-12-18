@@ -35,6 +35,9 @@ public class ClientClaudeHttp implements ClientClaude {
     /** La version de l'API attendue par Anthropic (en-tete obligatoire). */
     private static final String VERSION_API = "2023-06-01";
 
+    /** L'attente maximale d'une seule reponse de Claude. */
+    private static final Duration ATTENTE_MAX = Duration.ofSeconds(120);
+
     /** La longueur maximale d'une reponse de Claude (en « jetons », environ 3/4 de mot). */
     private static final int LONGUEUR_MAXIMALE = 4096;
 
@@ -69,15 +72,16 @@ public class ClientClaudeHttp implements ClientClaude {
     }
 
     /**
-     * Envoie la demande a Claude et attend sa reponse (jusqu'a deux minutes :
-     * construire une app demande parfois plusieurs dizaines de secondes).
+     * Envoie la demande a Claude et attend sa reponse (construire une app
+     * demande parfois plusieurs dizaines de secondes).
      *
      * @param demande le corps de la demande (system, tools, messages)
+     * @param attente le temps maximal d'attente (deux minutes au plus)
      * @return la reponse de Claude, en JSON
      * @throws ErreurMetier si l'IA n'est pas configuree, ou si l'appel echoue
      */
     @Override
-    public JsonNode envoyer(ObjectNode demande) {
+    public JsonNode envoyer(ObjectNode demande, Duration attente) {
         if (!estConfigure()) {
             throw new ErreurMetier("L'IA n'est pas configurée : ajoutez la variable ANTHROPIC_API_KEY dans Render.");
         }
@@ -85,7 +89,7 @@ public class ClientClaudeHttp implements ClientClaude {
         demande.put("max_tokens", LONGUEUR_MAXIMALE);
         try {
             HttpRequest requete = HttpRequest.newBuilder(ADRESSE)
-                    .timeout(Duration.ofSeconds(120))
+                    .timeout(attente.compareTo(ATTENTE_MAX) > 0 ? ATTENTE_MAX : attente)
                     .header("x-api-key", cle)
                     .header("anthropic-version", VERSION_API)
                     .header("content-type", "application/json")

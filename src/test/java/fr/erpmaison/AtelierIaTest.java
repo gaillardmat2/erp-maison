@@ -36,6 +36,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayDeque;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
@@ -43,12 +44,14 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -88,11 +91,12 @@ class AtelierIaTest {
          * Garde la demande et renvoie la reponse suivante.
          *
          * @param demande la demande de l'Atelier
+         * @param attente le temps d'attente permis (ignore ici : la reponse est immediate)
          * @return la reponse preparee
          * @throws ErreurMetier si le test a prepare une panne (reponse vide)
          */
         @Override
-        public JsonNode envoyer(ObjectNode demande) {
+        public JsonNode envoyer(ObjectNode demande, Duration attente) {
             demandes.add(demande.deepCopy()); // copie : l'Atelier continue de modifier ses messages
             JsonNode reponse = reponses.poll();
             if (reponse == null || reponse.isMissingNode()) {
@@ -233,7 +237,8 @@ class AtelierIaTest {
                 .andExpect(jsonPath("$.terminee").value(false))
                 .andExpect(jsonPath("$.bulles[0].auteur").value("moi"))
                 .andExpect(jsonPath("$.bulles[2].texte").value("App nommée « Stages »"))
-                .andExpect(content().string(containsString("Voilà votre app des stages.")));
+                // jsonPath lit la reponse en UTF-8 (content().string la lirait mal : accents abimes).
+                .andExpect(jsonPath("$.bulles[*].texte").value(hasItem("Voilà votre app des stages.")));
 
         StudioApp app = conversations.findById(conversation.getId()).orElseThrow().getApp();
         assertThat(app.isBrouillon()).isTrue();
@@ -259,7 +264,7 @@ class AtelierIaTest {
 
         mvc.perform(post("/atelier/" + conversation.getId() + "/publication").with(csrf()).with(user(compteOlga)))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("/studio/apps/" + app.getId()));
+                .andExpect(redirectedUrl("/studio/apps/" + app.getId()));
         assertThat(apps.findById(app.getId()).orElseThrow().isBrouillon()).isFalse();
         assertThat(acces.visibles(olga)).anyMatch(v -> v.app().getId().equals(app.getId()));
         envoyer(compteOlga, conversation.getId(), "Encore un changement")

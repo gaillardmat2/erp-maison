@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -58,6 +59,17 @@ public class AtelierIaService {
 
     /** La duree maximale d'un echange (garde-fou : le navigateur n'attend pas indefiniment). */
     static final long DUREE_MAX_MS = 150_000;
+
+    /**
+     * La taille au-dela de laquelle on ne relance plus Claude pendant un echange.
+     * Plus petite que MESSAGES_MAX : un dernier tour (reponse, resultats d'outils)
+     * peut encore ajouter quelques dizaines de milliers de caracteres, et la
+     * conversation doit toujours tenir dans sa colonne (200 000).
+     */
+    static final int MESSAGES_PENDANT = 150_000;
+
+    /** Le temps minimal laisse a Claude pour repondre ; moins que ca, on s'arrete. */
+    static final long ATTENTE_MIN_MS = 20_000;
 
     private static final Logger JOURNAL = LoggerFactory.getLogger(AtelierIaService.class);
 
@@ -244,11 +256,13 @@ public class AtelierIaService {
         long limite = System.currentTimeMillis() + DUREE_MAX_MS;
         try {
             for (int tour = 0; tour < TOURS_MAX; tour++) {
-                if (System.currentTimeMillis() > limite || taille(messages) > MESSAGES_MAX) {
+                long restant = limite - System.currentTimeMillis();
+                if (restant < ATTENTE_MIN_MS || taille(messages) > MESSAGES_PENDANT) {
                     break; // garde-fou : on s'arrete proprement (voir la bulle de pause plus bas)
                 }
                 // L'etat du brouillon est relu a chaque tour : les outils viennent peut-etre de le changer.
-                JsonNode reponse = claude.envoyer(demande(admin, conversation(admin, id), messages));
+                JsonNode reponse = claude.envoyer(demande(admin, conversation(admin, id), messages),
+                        Duration.ofMillis(restant)); // jamais plus que le temps qui reste
                 JsonNode contenu = reponse.path("content");
                 if (!contenu.isArray() || contenu.isEmpty()) {
                     throw new ErreurMetier("Claude a renvoyé une réponse vide. Réessayez.");

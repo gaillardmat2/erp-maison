@@ -107,7 +107,7 @@ function demarrer(racine) {
           [racine.dataset.csrfEntete]: racine.dataset.csrf
         },
         body: JSON.stringify({ texte: message }),
-        // Garde-fou : le serveur s'arrete de lui-meme avant (2 min 30) ; au-dela, quelque chose est bloque.
+        // Garde-fou : le serveur s'arrete de lui-meme vers 2 min 30 ; au-dela de 3 min 20, quelque chose est bloque.
         signal: AbortSignal.timeout(200000)
       });
       const type = reponse.headers.get('Content-Type') ?? '';

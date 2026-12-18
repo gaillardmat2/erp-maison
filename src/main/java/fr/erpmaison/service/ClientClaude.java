@@ -3,6 +3,8 @@ package fr.erpmaison.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import java.time.Duration;
+
 /**
  * La porte vers Claude (l'API d'Anthropic), pour l'Atelier IA.
  *
@@ -25,6 +27,8 @@ public interface ClientClaude {
      *
      * @param demande le corps de la demande, en JSON : system, tools, messages
      *                (le modele et la longueur maximale sont ajoutes ici)
+     * @param attente le temps maximal d'attente de la reponse (le reste du
+     *                temps accorde a l'echange : l'Atelier ne depasse jamais sa limite)
      * @return la reponse de Claude, en JSON : « content » (textes et demandes
      *         d'outils) et « stop_reason » : « tool_use » (il attend le resultat
      *         de ses outils), « end_turn » (il a fini), ou « max_tokens » (reponse
@@ -32,5 +36,5 @@ public interface ClientClaude {
      * @throws fr.erpmaison.erreur.ErreurMetier si Claude ne repond pas, ou
      *         repond par une erreur (cle refusee, trop de demandes...)
      */
-    JsonNode envoyer(ObjectNode demande);
+    JsonNode envoyer(ObjectNode demande, Duration attente);
 }
