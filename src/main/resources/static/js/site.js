@@ -56,6 +56,22 @@ function compter(element) {
 }
 
 /**
+ * Le temps a attendre avant qu'un element soit vraiment visible : le plus long
+ * delai d'animation (variable CSS --delai) parmi les blocs et sections animes
+ * qui l'entourent, plus un petit temps pour que le fondu ait commence.
+ * @param {HTMLElement} element l'element qui va s'animer (un nombre des chiffres cles)
+ * @returns {number} l'attente en millisecondes (0 si rien autour n'est anime)
+ */
+function attenteAvantApparition(element) {
+  let attente = 0;
+  for (let parent = element.closest('.anim'); parent; parent = parent.parentElement?.closest('.anim')) {
+    const delai = parseFloat(getComputedStyle(parent).getPropertyValue('--delai')) || 0;
+    attente = Math.max(attente, delai + 200);
+  }
+  return attente;
+}
+
+/**
  * Prepare les blocs « vivants » d'une zone : chiffres qui defilent, fleches du
  * carrousel, photos qui s'agrandissent, plan charge a la demande.
  * @param {ParentNode} zone ou chercher (la page entiere au chargement)
@@ -68,8 +84,11 @@ export function activer(zone = document) {
   if (!moinsDeMouvement && 'IntersectionObserver' in window) {
     const observateur = new IntersectionObserver(entrees => entrees.forEach(entree => {
       if (entree.isIntersecting) {
-        compter(entree.target);
-        observateur.unobserve(entree.target);
+        // Si le bloc (ou sa section) a une animation d'apparition, on attend son delai :
+        // sinon les nombres defileraient alors que le bloc est encore invisible.
+        const cible = entree.target;
+        setTimeout(() => compter(cible), attenteAvantApparition(cible));
+        observateur.unobserve(cible);
       }
     }), { threshold: 0.4 });
     chiffres.forEach(c => observateur.observe(c));
