@@ -442,7 +442,7 @@ public class SitePublicService {
             case BANNIERE -> {
                 // L'image est facultative ; une image retiree de la galerie est simplement oubliee.
                 String numero = bloc.valeur("image");
-                String image = !numero.isEmpty() && imagesDuSite.contains(Long.valueOf(numero))
+                String image = numero.matches("\\d{1,18}") && imagesDuSite.contains(Long.valueOf(numero))
                         ? adresse + "/images/" + numero : null;
                 String lien = bloc.valeur("bouton").isEmpty() || bloc.valeur("lien").isEmpty() ? null
                         : adresseDuLien(adresse, bloc.valeur("lien"));
@@ -451,16 +451,21 @@ public class SitePublicService {
             }
             case GALERIE -> {
                 List<String> photos = Arrays.stream(bloc.valeur("images").split(","))
-                        .filter(n -> !n.isBlank() && imagesDuSite.contains(Long.valueOf(n.trim())))
-                        .map(n -> adresse + "/images/" + n.trim()).toList();
+                        .map(String::trim)
+                        .filter(n -> n.matches("\\d{1,18}") && imagesDuSite.contains(Long.valueOf(n)))
+                        .map(n -> adresse + "/images/" + n).toList();
                 yield photos.isEmpty() ? null
                         : new BlocAffiche(index, bloc, null, null, null, null, null, null, null, photos);
             }
             case CARTES, CHIFFRES -> new BlocAffiche(index, bloc, null, colonnes(bloc.valeur("lignes")), null, null,
                     null, null, null);
-            // La video : le lecteur « sans cookie » de YouTube, avec le seul numero verifie.
-            case VIDEO -> new BlocAffiche(index, bloc, null, null,
-                    "https://www.youtube-nocookie.com/embed/" + bloc.valeur("adresse"), null, null, null, null);
+            // La video : le lecteur « sans cookie » de YouTube, avec le seul numero.
+            // Le numero est reverifie ici aussi (11 lettres, chiffres, _ ou -) : par prudence,
+            // rien d'autre ne peut se glisser dans l'adresse du lecteur.
+            case VIDEO -> bloc.valeur("adresse").matches("[A-Za-z0-9_-]{11}")
+                    ? new BlocAffiche(index, bloc, null, null,
+                            "https://www.youtube-nocookie.com/embed/" + bloc.valeur("adresse"), null, null, null, null)
+                    : null;
             // Le plan : Google Maps, charge seulement quand le visiteur le demande (site.js).
             case PLAN -> new BlocAffiche(index, bloc, paragraphes(bloc.valeur("adresse")), null,
                     "https://maps.google.com/maps?output=embed&q="

@@ -133,7 +133,7 @@
     <div th:if="${t == 'BANNIERE'}" class="bloc banniere-site" th:classappend="${b.image != null} ? 'avec-image'"
          th:id="'bloc-' + ${b.index}">
         <div class="banniere-texte">
-            <h1 class="banniere-titre" th:text="${b.bloc.valeur('titre')}">Bienvenue au dojo</h1>
+            <h2 class="banniere-titre" th:text="${b.bloc.valeur('titre')}">Bienvenue au dojo</h2>
             <p class="banniere-accroche" th:each="paragraphe : ${b.paragraphes}">
                 <th:block th:each="ligne, e : ${paragraphe}"><th:block th:text="${ligne}">Accroche</th:block><br th:unless="${e.last}"></th:block>
             </p>

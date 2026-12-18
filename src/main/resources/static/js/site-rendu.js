@@ -146,12 +146,13 @@ export function dessiner(element, contexte) {
     case 'BANNIERE': {
       const banniere = balise('div', 'bloc banniere-site');
       const texte = balise('div', 'banniere-texte');
-      const h1 = balise('h1', 'banniere-titre', v.titre || 'Votre grand titre');
-      if (!v.titre) h1.classList.add('vide-editeur');
-      texte.append(h1);
+      const titre = balise('h2', 'banniere-titre', v.titre || 'Votre grand titre');
+      if (!v.titre) titre.classList.add('vide-editeur');
+      texte.append(titre);
       paragraphes(texte, v.accroche || 'Une phrase qui donne envie : pour qui, quoi, où.');
       texte.querySelectorAll('p').forEach(p => p.classList.add('banniere-accroche'));
-      if (v.bouton) texte.append(balise('span', 'bouton-site', v.bouton));
+      // Comme sur le site public : le bouton n'apparait que s'il a un texte ET une destination.
+      if (v.bouton && v.lien) texte.append(balise('span', 'bouton-site', v.bouton));
       banniere.append(texte);
       if (v.image) {
         banniere.classList.add('avec-image');
@@ -161,7 +162,7 @@ export function dessiner(element, contexte) {
         img.draggable = false;
         banniere.append(img);
       }
-      return { noeud: banniere, editable: { balise: h1, cle: 'titre' } };
+      return { noeud: banniere, editable: { balise: titre, cle: 'titre' } };
     }
     case 'GALERIE': {
       const section = balise('section', 'bloc galerie-site');
@@ -209,7 +210,9 @@ export function dessiner(element, contexte) {
     }
     case 'VIDEO': {
       // Dans l'editeur : l'image de la video (pas le lecteur, qui capterait les clics).
-      const numero = (v.adresse ?? '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)?([A-Za-z0-9_-]{11})(?:[?&#].*)?$/)?.[1];
+      // Meme regle que BlocsService.VIDEO_YOUTUBE : seule une adresse YouTube (ou un numero seul) montre un apercu.
+      const trouve = (v.adresse ?? '').trim().match(/^(?:(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#].*)?|([A-Za-z0-9_-]{11}))$/);
+      const numero = trouve?.[1] ?? trouve?.[2];
       if (!numero) return { noeud: invite('▶ Collez l\'adresse d\'une vidéo YouTube (réglages à droite)'), editable: null };
       const figure = balise('figure', 'bloc video-site');
       const cadre = balise('div', 'cadre-video');

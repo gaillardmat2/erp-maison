@@ -34,6 +34,10 @@ const defilement = toile.parentElement;
 const panneau = document.getElementById('reglages');
 const statut = document.getElementById('statut');
 
+// (Declaree avant « etat » : normaliser() s'en sert des la lecture de la page.)
+/** Le nombre maximal de photos dans une galerie (comme BlocsService.IMAGES_PAR_BLOC). */
+const PHOTOS_PAR_GALERIE = 24;
+
 const etat = {
   mise: normaliser(D.miseEnPage),
   theme: D.theme,
@@ -69,8 +73,31 @@ function normaliser(mise) {
  * @returns {object} le bloc complet (id, type, valeurs, style, x, y, l)
  */
 function normaliserBloc(e) {
-  return { id: e.id || nouvelId(), type: e.type, valeurs: e.valeurs ?? {}, style: e.style ?? {},
+  const bloc = { id: e.id || nouvelId(), type: e.type, valeurs: e.valeurs ?? {}, style: e.style ?? {},
     x: e.x ?? 5, y: e.y ?? 20, l: e.l || 40 };
+  oublierPhotosSupprimees(bloc);
+  return bloc;
+}
+
+/**
+ * Retire d'un bloc les photos qui ne sont plus dans la galerie du site (supprimees
+ * depuis la derniere visite). Sans cela, le serveur refuserait toute la liste au
+ * prochain enregistrement, et l'editeur n'aurait aucun bouton pour l'enlever.
+ * Modifie le bloc directement ; ne renvoie rien.
+ * @param {object} bloc le bloc lu (type et valeurs)
+ */
+function oublierPhotosSupprimees(bloc) {
+  const existantes = new Set(D.images.map(i => String(i.id)));
+  for (const c of D.types.find(t => t.nom === bloc.type)?.cases ?? []) {
+    const valeur = bloc.valeurs[c.nom];
+    if (!valeur) continue;
+    if (c.sorte === 'IMAGES') {
+      const gardees = valeur.split(',').filter(n => existantes.has(n.trim())).slice(0, PHOTOS_PAR_GALERIE);
+      if (gardees.length) bloc.valeurs[c.nom] = gardees.join(','); else delete bloc.valeurs[c.nom];
+    } else if (c.sorte === 'IMAGE' && !existantes.has(valeur)) {
+      delete bloc.valeurs[c.nom];
+    }
+  }
 }
 
 /**
@@ -1136,7 +1163,8 @@ function reglagesAnimation(style, changerStyle, idBloc) {
 /**
  * Le champ d'une case du contenu d'un bloc (texte, image, lien, app...).
  * @param {object} bloc le bloc
- * @param {{nom: string, libelle: string, sorte: string, obligatoire: boolean}} c la case
+ * @param {{nom: string, libelle: string, sorte: string, obligatoire: boolean, choix: string[]}} c la case
+ *   (choix : les valeurs permises, pour la sorte CHOIX ; vide sinon)
  * @param {?string} erreur le message du serveur si la valeur a ete refusee
  * @returns {HTMLElement} le champ
  */
@@ -1155,11 +1183,17 @@ function champCase(bloc, c, erreur) {
       return enveloppe(libelle, galerie(valeur, id => changerValeur(valeur === id ? '' : id)), erreur);
     case 'IMAGES': {
       // Plusieurs photos : un appui ajoute la photo a la fin, un second l'enleve. Le numero montre l'ordre.
-      const choisies = valeur ? valeur.split(',') : [];
+      // On ne garde que les photos encore dans la galerie du site.
+      const choisies = (valeur ? valeur.split(',') : []).filter(n => etat.images.some(i => String(i.id) === n));
+      const pleine = choisies.length >= PHOTOS_PAR_GALERIE;
       const zone = galerie(choisies, id => {
+        if (!choisies.includes(id) && pleine) return; // galerie pleine : on ne peut plus qu'enlever
         const liste = choisies.includes(id) ? choisies.filter(n => n !== id) : [...choisies, id];
         changerValeur(liste.join(','));
       });
+      if (pleine) {
+        zone.append(paragraphe(`${PHOTOS_PAR_GALERIE} photos au plus : enlevez-en une pour en ajouter une autre.`));
+      }
       zone.querySelectorAll('button[data-image]').forEach(b => {
         const rang = choisies.indexOf(b.dataset.image);
         if (rang >= 0) b.dataset.rang = String(rang + 1);
@@ -1325,7 +1359,9 @@ function groupe(nom, ...enfants) {
  * @returns {HTMLElement} le champ avec son libelle
  */
 function enveloppe(libelle, champ, erreur) {
-  const label = document.createElement('label');
+  // Un <label> seulement autour d'un vrai champ (saisie, liste) : autour d'une galerie de
+  // boutons, un clic sur le libelle « appuierait » sur le premier bouton. Sinon un <div>.
+  const label = document.createElement(champ.matches('input, select, textarea') ? 'label' : 'div');
   label.className = 'reglage';
   label.append(Object.assign(document.createElement('span'), { className: 'libelle', textContent: libelle }), champ);
   if (erreur) {

@@ -351,7 +351,7 @@
 /* La banniere : le haut de page, titre geant, accroche, bouton ; une image a cote si choisie. */
 .banniere-site { display: grid; gap: 32px; align-items: center; padding: 24px 0; }
 .banniere-site.avec-image { grid-template-columns: 1.1fr 1fr; }
-.banniere-titre {
+.site .banniere-titre {
     margin: 0 0 16px; font-size: clamp(36px, 6.5vw, 76px); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em;
 }
 .banniere-accroche { margin: 0 0 24px; font-size: clamp(18px, 2.2vw, 22px); color: inherit; opacity: .85; max-width: 56ch; }
@@ -371,6 +371,7 @@
     display: block; width: 100%; border-radius: var(--rayon-theme); cursor: zoom-in;
     transition: transform .3s ease, box-shadow .3s ease;
 }
+.galerie-photos img:focus-visible { outline: 3px solid var(--couleur); outline-offset: 3px; }
 .galerie-photos img:hover { transform: scale(1.02); box-shadow: 0 16px 40px rgba(15, 23, 42, .2); }
 .grille-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .grille-photos img { aspect-ratio: 1; object-fit: cover; }
@@ -382,21 +383,30 @@
 }
 .carrousel::-webkit-scrollbar { display: none; }
 .carrousel img { flex: 0 0 min(78%, 560px); aspect-ratio: 16 / 10; object-fit: cover; scroll-snap-align: center; }
+/* Le cadre que site.js met autour du carrousel : les fleches se centrent sur les photos. */
+.carrousel-cadre { position: relative; }
 .fleche-carrousel {
-    position: absolute; top: 50%; width: 46px; height: 46px; border: 0; border-radius: 50%; cursor: pointer;
+    position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border: 0; border-radius: 50%; cursor: pointer;
     background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--texte); font-size: 28px; line-height: 1;
     box-shadow: 0 8px 22px rgba(15, 23, 42, .2); backdrop-filter: blur(8px);
 }
 .fleche-carrousel.avant { left: 8px; }
 .fleche-carrousel.apres { right: 8px; }
-.photo-agrandie { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 94vh; cursor: zoom-out; }
+.photo-agrandie { position: relative; overflow: visible; border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 94vh; cursor: zoom-out; }
 .photo-agrandie::backdrop { background: rgba(8, 8, 16, .85); }
+.photo-agrandie .fermer-photo {
+    position: absolute; top: 10px; right: 10px; width: 42px; height: 42px; border: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, .9); color: #111; font-size: 22px; cursor: pointer;
+}
 .photo-agrandie img { display: block; max-width: 94vw; max-height: 90vh; border-radius: 12px; }
 
 /* Les cartes a icone : une grille de --cartes colonnes. */
-.cartes-site { display: grid; grid-template-columns: repeat(var(--cartes, 3), minmax(0, 1fr)); gap: 20px; }
-@container site (max-width: 900px) { .cartes-site { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container site (max-width: 560px) { .cartes-site { grid-template-columns: 1fr; } }
+/* Au plus --cartes par rangee ; une carte ne descend jamais sous 200px de large : dans une
+   colonne etroite (ou sur telephone), les cartes passent d'elles-memes a la ligne. */
+.cartes-site {
+    display: grid; gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(200px, calc((100% - (var(--cartes, 3) - 1) * 20px) / var(--cartes, 3)))), 1fr));
+}
 .carte-icone {
     background: var(--surface); color: var(--texte); border: 1px solid var(--bordure); border-radius: var(--rayon-theme);
     padding: 26px 22px; box-shadow: 0 10px 30px rgba(31, 27, 74, .07);

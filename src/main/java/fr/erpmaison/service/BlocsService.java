@@ -672,15 +672,6 @@ public class BlocsService {
     }
 
     /**
-     * Verifie qu'une valeur est un numero qui fait partie d'une liste permise.
-     *
-     * @param valeur  ce qui a ete choisi
-     * @param permis  les numeros permis
-     * @param message le message si ce n'est pas le cas
-     * @return le numero, en texte
-     * @throws ErreurMetier si ce n'est pas un numero permis
-     */
-    /**
      * Verifie une liste d'images (« 12,15,18 ») : chacune doit etre une image du site.
      *
      * @param valeur les numeros, separes par des virgules
@@ -717,6 +708,15 @@ public class BlocsService {
         throw new ErreurMetier("Collez l'adresse d'une vidéo YouTube (https://www.youtube.com/watch?v=… ou https://youtu.be/…).");
     }
 
+    /**
+     * Verifie qu'une valeur est un numero qui fait partie d'une liste permise.
+     *
+     * @param valeur  ce qui a ete choisi
+     * @param permis  les numeros permis
+     * @param message le message si ce n'est pas le cas
+     * @return le numero, en texte
+     * @throws ErreurMetier si ce n'est pas un numero permis
+     */
     private static String numeroParmi(String valeur, Set<Long> permis, String message) {
         try {
             Long numero = Long.valueOf(valeur);
