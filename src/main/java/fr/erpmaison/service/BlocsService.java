@@ -2,8 +2,10 @@ package fr.erpmaison.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.erpmaison.domaine.Membre;
+import fr.erpmaison.domaine.Site;
 import fr.erpmaison.domaine.SitePage;
 import fr.erpmaison.domaine.TypeBloc;
 import fr.erpmaison.erreur.ErreurMetier;
@@ -21,12 +23,18 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Le contenu des pages d'un site : une suite de blocs (titre, texte, image...).
+ * Le contenu des pages d'un site : des sections, et dans chacune des blocs
+ * (titre, texte, image...), construits avec l'editeur visuel.
  *
- * <p>Les blocs d'une page sont ranges ensemble, en JSON, dans la colonne
- * {@code blocs} de la page : une liste d'objets dont la cle « type » donne la
- * sorte de bloc ({@link TypeBloc}) et les autres cles ses cases :</p>
- * <pre>[{"type":"TITRE","texte":"Bienvenue"},{"type":"BOUTON","texte":"Essai","lien":"contact"}]</pre>
+ * <p>La mise en page d'une page ({@link MiseEnPage}) est rangee en JSON dans
+ * la colonne {@code blocs} de la page. Chaque bloc a une sorte
+ * ({@link TypeBloc}), ses cases (« valeurs ») et ses reglages de style :</p>
+ * <pre>{"sections":[{"id":"a1","mode":"COLONNES","style":{"fond":"degrade"},"colonnes":[{"taille":1,
+ *   "elements":[{"id":"b2","type":"TITRE","valeurs":{"texte":"Bienvenue"},"style":{"animation":"fondu"}}]}]}]}</pre>
+ *
+ * <p>Les pages faites avant l'editeur visuel (une simple liste
+ * {@code [{"type":"TITRE","texte":"Bienvenue"}]}) restent lisibles : elles sont
+ * lues comme une section d'une colonne.</p>
  *
  * <p>Chaque case est verifiee selon sa sorte ({@link TypeBloc.Sorte}) avant
  * d'etre enregistree. Les droits (qui modifie le site) sont verifies par
@@ -35,12 +43,32 @@ import java.util.stream.Collectors;
 @Service
 public class BlocsService {
 
-    /** Les blocs de la page d'accueil d'un site tout neuf. */
-    static final String ACCUEIL_DE_DEPART = "[{\"type\":\"TITRE\",\"texte\":\"Bienvenue !\"},"
-            + "{\"type\":\"TEXTE\",\"texte\":\"Présentez ici votre club : ce que vous pratiquez, pour qui, "
-            + "et comment venir essayer.\"}]";
+    /**
+     * La page d'accueil d'un site tout neuf : une grande banniere en degrade,
+     * avec le titre et le texte de presentation qui apparaissent en douceur.
+     */
+    static final String ACCUEIL_DE_DEPART = "{\"sections\":[{\"id\":\"accueil\",\"mode\":\"COLONNES\","
+            + "\"hauteur\":0,\"style\":{\"fond\":\"degrade\",\"fondCouleur\":\"#6c47ff\","
+            + "\"fondCouleur2\":\"#db2777\",\"angle\":\"135\",\"marge\":\"120\",\"hauteur\":\"grande\","
+            + "\"alignVertical\":\"centre\",\"couleurTexte\":\"#ffffff\"},\"colonnes\":[{\"taille\":1,"
+            + "\"elements\":[{\"id\":\"titre\",\"type\":\"TITRE\",\"valeurs\":{\"texte\":\"Bienvenue !\"},"
+            + "\"style\":{\"align\":\"centre\",\"taille\":\"xxl\",\"animation\":\"monte\"},"
+            + "\"x\":0,\"y\":0,\"l\":100},{\"id\":\"presentation\",\"type\":\"TEXTE\",\"valeurs\":"
+            + "{\"texte\":\"Présentez ici votre club : ce que vous pratiquez, pour qui, et comment venir "
+            + "essayer.\"},\"style\":{\"align\":\"centre\",\"taille\":\"l\",\"animation\":\"fondu\","
+            + "\"delai\":\"300\"},\"x\":0,\"y\":0,\"l\":100}]}],\"elements\":[]}]}";
+
     /** Le nombre de blocs permis sur une page. */
-    static final int BLOCS_PAR_PAGE = 40;
+    static final int BLOCS_PAR_PAGE = 80;
+
+    /** Le nombre de sections permis sur une page. */
+    static final int SECTIONS_PAR_PAGE = 30;
+
+    /** La taille maximale d'une page en JSON (la colonne en base en garde 200 000). */
+    static final int TAILLE_MAXIMALE = 190_000;
+
+    /** Le tirage au sort des identifiants de sections et de blocs. */
+    private static final java.security.SecureRandom HASARD = new java.security.SecureRandom();
 
     private static final String EMAIL = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
     private static final String TELEPHONE = "^[+0-9 ./()-]{6,25}$";
@@ -145,38 +173,105 @@ public class BlocsService {
     // ============================================================ lecture
 
     /**
-     * Les blocs d'une page.
+     * Un bloc de la page avec sa place dans la mise en page.
      *
-     * @param page la page
-     * @return ses blocs, dans l'ordre ; un bloc d'une sorte inconnue est ignore
+     * @param element le bloc tel que range (style, position)
+     * @param bloc    son contenu (sorte et cases)
      */
-    public List<Bloc> blocs(SitePage page) {
-        List<Map<String, String>> brut;
-        try {
-            brut = json.readValue(page.getBlocs(), new TypeReference<List<Map<String, String>>>() { });
-        } catch (JsonProcessingException illisible) {
-            throw new IllegalStateException("Blocs illisibles pour la page " + page.getId(), illisible);
-        }
-        List<Bloc> blocs = new ArrayList<>();
-        for (Map<String, String> objet : brut) {
-            Map<String, String> valeurs = new LinkedHashMap<>(objet);
-            String type = valeurs.remove("type");
-            try {
-                blocs.add(new Bloc(TypeBloc.valueOf(type), valeurs));
-            } catch (IllegalArgumentException | NullPointerException sorteInconnue) {
-                // Une sorte retiree du code : le bloc est simplement ignore.
-            }
-        }
-        return blocs;
+    public record Place(MiseEnPage.Element element, Bloc bloc) {
     }
 
     /**
-     * Ce que les blocs d'une page de ce site peuvent designer, pour la
-     * personne qui les modifie.
+     * La mise en page d'une page. Les pages faites avant l'editeur visuel
+     * (une simple liste de blocs) sont lues comme une seule section d'une
+     * colonne : rien n'est perdu.
      *
-     * @param moi  le membre connecte
      * @param page la page
-     * @return les images, pages et apps autorisees
+     * @return sa mise en page
+     */
+    public MiseEnPage miseEnPage(SitePage page) {
+        try {
+            JsonNode lu = json.readTree(page.getBlocs());
+            if (lu.isArray()) {
+                return ancienFormat(lu);
+            }
+            MiseEnPage miseEnPage = json.treeToValue(lu, MiseEnPage.class);
+            return miseEnPage.sections() == null ? new MiseEnPage(new ArrayList<>()) : miseEnPage;
+        } catch (JsonProcessingException illisible) {
+            throw new IllegalStateException("Blocs illisibles pour la page " + page.getId(), illisible);
+        }
+    }
+
+    /**
+     * Lit l'ancien format (une liste de blocs) comme une section d'une colonne.
+     *
+     * @param liste la liste JSON des blocs
+     * @return la mise en page equivalente
+     */
+    private MiseEnPage ancienFormat(JsonNode liste) {
+        List<MiseEnPage.Element> elements = new ArrayList<>();
+        for (JsonNode objet : liste) {
+            Map<String, String> valeurs = new LinkedHashMap<>();
+            objet.fields().forEachRemaining(paire -> valeurs.put(paire.getKey(), paire.getValue().asText()));
+            String type = valeurs.remove("type");
+            elements.add(new MiseEnPage.Element(nouvelId(), type, valeurs, new LinkedHashMap<>(), 0, 0, 100));
+        }
+        List<MiseEnPage.Section> sections = new ArrayList<>();
+        sections.add(new MiseEnPage.Section(nouvelId(), MiseEnPage.COLONNES, 0, new LinkedHashMap<>(),
+                new ArrayList<>(List.of(new MiseEnPage.Colonne(1, elements))), new ArrayList<>()));
+        return new MiseEnPage(sections);
+    }
+
+    /**
+     * Les blocs d'une page, dans l'ordre de lecture, avec leur place.
+     * Un bloc d'une sorte inconnue (retiree du code) est ignore. La place
+     * dans cette liste est le « numero » du bloc (formulaires du site public).
+     *
+     * @param miseEnPage la mise en page
+     * @return les blocs connus, dans l'ordre
+     */
+    public List<Place> places(MiseEnPage miseEnPage) {
+        List<Place> places = new ArrayList<>();
+        for (MiseEnPage.Element element : miseEnPage.elementsDansLOrdre()) {
+            Bloc bloc = bloc(element);
+            if (bloc != null) {
+                places.add(new Place(element, bloc));
+            }
+        }
+        return places;
+    }
+
+    /**
+     * Le contenu d'un element range.
+     *
+     * @param element l'element
+     * @return son bloc, ou null si sa sorte est inconnue
+     */
+    static Bloc bloc(MiseEnPage.Element element) {
+        try {
+            return new Bloc(TypeBloc.valueOf(element.type()),
+                    element.valeurs() == null ? Map.of() : element.valeurs());
+        } catch (IllegalArgumentException | NullPointerException sorteInconnue) {
+            return null;
+        }
+    }
+
+    /**
+     * Les blocs d'une page, dans l'ordre de lecture.
+     *
+     * @param page la page
+     * @return ses blocs ; un bloc d'une sorte inconnue est ignore
+     */
+    public List<Bloc> blocs(SitePage page) {
+        return places(miseEnPage(page)).stream().map(Place::bloc).toList();
+    }
+
+    /**
+     * Ce que les blocs d'une page peuvent designer, pour une personne donnee.
+     *
+     * @param moi  la personne qui modifie
+     * @param page la page
+     * @return les images, pages et apps du Studio permises
      */
     @Transactional(readOnly = true)
     public Contexte contexte(Membre moi, SitePage page) {
@@ -193,56 +288,213 @@ public class BlocsService {
         return new Contexte(sites.numerosImages(page.getSite()), chemins, visibles, modifiables);
     }
 
+    // ========================================== enregistrement (editeur visuel)
+
+    /**
+     * Ce que l'editeur visuel recoit apres un enregistrement.
+     *
+     * @param erreurs pour chaque bloc (par son identifiant) qui a une case
+     *                fautive : nom de la case → message. Ces cases n'ont pas
+     *                ete gardees ; tout le reste est enregistre.
+     */
+    public record Enregistrement(Map<String, Map<String, String>> erreurs) {
+    }
+
+    /**
+     * Enregistre toute la mise en page construite dans l'editeur visuel.
+     *
+     * <p>Tout est verifie et nettoye : nombre de sections et de blocs, formes,
+     * positions, styles (seules les valeurs connues sont gardees, voir
+     * {@link StylesSite}), cases des blocs. L'editeur enregistre tout seul,
+     * pendant qu'on tape : une case obligatoire encore vide est donc acceptee
+     * (le bloc n'apparait simplement pas sur le site tant qu'il est incomplet),
+     * et une case fautive est laissee de cote, avec son message.</p>
+     *
+     * @param moi        la personne qui modifie (administrateur ou editeur choisi)
+     * @param pageId     le numero de la page
+     * @param proposee   la mise en page envoyee par l'editeur
+     * @return les cases refusees, par bloc
+     * @throws ErreurMetier si la page a trop de sections ou de blocs, ou devient trop longue
+     */
+    @Transactional
+    public Enregistrement enregistrer(Membre moi, Long pageId, MiseEnPage proposee) {
+        SitePage page = sites.page(moi, pageId);
+        Contexte contexte = contexte(moi, page);
+        List<MiseEnPage.Section> donnees = proposee == null || proposee.sections() == null ? List.of()
+                : proposee.sections();
+        if (donnees.size() > SECTIONS_PAR_PAGE) {
+            throw new ErreurMetier("Une page a " + SECTIONS_PAR_PAGE + " sections au plus.");
+        }
+        Map<String, Map<String, String>> erreurs = new LinkedHashMap<>();
+        Set<String> idsVus = new HashSet<>();
+        int nombreDeBlocs = 0;
+        List<MiseEnPage.Section> sections = new ArrayList<>();
+        for (MiseEnPage.Section section : donnees) {
+            if (section == null) {
+                continue;
+            }
+            boolean libre = MiseEnPage.LIBRE.equals(section.mode());
+            List<MiseEnPage.Colonne> colonnes = new ArrayList<>();
+            List<MiseEnPage.Element> libres = new ArrayList<>();
+            if (libre) {
+                for (MiseEnPage.Element element : liste(section.elements())) {
+                    MiseEnPage.Element propre = nettoyer(element, true, contexte, erreurs, idsVus);
+                    if (propre != null) {
+                        libres.add(propre);
+                    }
+                }
+                // Ranges du haut vers le bas : c'est l'ordre de lecture (et sur telephone).
+                libres.sort(java.util.Comparator.comparingDouble(MiseEnPage.Element::y)
+                        .thenComparingDouble(MiseEnPage.Element::x));
+                nombreDeBlocs += libres.size();
+            } else {
+                List<MiseEnPage.Colonne> donneesColonnes = liste(section.colonnes());
+                for (MiseEnPage.Colonne colonne : donneesColonnes.subList(0, Math.min(4, donneesColonnes.size()))) {
+                    if (colonne == null) {
+                        continue;
+                    }
+                    List<MiseEnPage.Element> elements = new ArrayList<>();
+                    for (MiseEnPage.Element element : liste(colonne.elements())) {
+                        MiseEnPage.Element propre = nettoyer(element, false, contexte, erreurs, idsVus);
+                        if (propre != null) {
+                            elements.add(propre);
+                        }
+                    }
+                    nombreDeBlocs += elements.size();
+                    colonnes.add(new MiseEnPage.Colonne(borne(colonne.taille(), 1, 3), elements));
+                }
+                if (colonnes.isEmpty()) {
+                    colonnes.add(new MiseEnPage.Colonne(1, new ArrayList<>()));
+                }
+            }
+            sections.add(new MiseEnPage.Section(idValide(section.id(), idsVus),
+                    libre ? MiseEnPage.LIBRE : MiseEnPage.COLONNES,
+                    libre ? borne(section.hauteur(), 120, 2000) : 0,
+                    StylesSite.verifierSection(section.style(), contexte.images()), colonnes, libres));
+        }
+        if (nombreDeBlocs > BLOCS_PAR_PAGE) {
+            throw new ErreurMetier("Une page a " + BLOCS_PAR_PAGE + " blocs au plus : partagez-la en deux pages.");
+        }
+        ecrire(page, new MiseEnPage(sections));
+        return new Enregistrement(erreurs);
+    }
+
+    /**
+     * Verifie et nettoie un bloc envoye par l'editeur.
+     *
+     * @param element  le bloc envoye
+     * @param libre    true s'il est dans une section en placement libre (sa position compte)
+     * @param contexte ce que ses cases peuvent designer
+     * @param erreurs  les cases refusees (on y ajoute celles de ce bloc)
+     * @param idsVus   les identifiants deja pris dans la page (pour eviter les doublons)
+     * @return le bloc propre, ou null s'il est d'une sorte inconnue
+     */
+    private MiseEnPage.Element nettoyer(MiseEnPage.Element element, boolean libre, Contexte contexte,
+                                        Map<String, Map<String, String>> erreurs, Set<String> idsVus) {
+        if (element == null) {
+            return null;
+        }
+        TypeBloc type;
+        try {
+            type = TypeBloc.valueOf(element.type());
+        } catch (IllegalArgumentException | NullPointerException inconnue) {
+            return null;
+        }
+        String id = idValide(element.id(), idsVus);
+        Map<String, String> saisie = element.valeurs() == null ? Map.of() : element.valeurs();
+        Map<String, String> valeurs = new LinkedHashMap<>();
+        Map<String, String> fautes = new LinkedHashMap<>();
+        for (TypeBloc.Case c : type.getCases()) {
+            String brut = saisie.get(c.nom());
+            if (brut == null || brut.isBlank()) {
+                continue; // une case vide est permise pendant la construction
+            }
+            try {
+                String propre = verifier(type, c, brut, contexte);
+                if (!propre.isEmpty()) {
+                    valeurs.put(c.nom(), propre);
+                }
+            } catch (ErreurMetier refus) {
+                fautes.put(c.nom(), refus.getMessage());
+            }
+        }
+        if (!fautes.isEmpty()) {
+            erreurs.put(id, fautes);
+        }
+        return new MiseEnPage.Element(id, type.name(), valeurs,
+                StylesSite.verifierBloc(element.style(), contexte.images()),
+                libre ? borne(element.x(), 0, 95) : 0, libre ? borne(element.y(), 0, 2000) : 0,
+                libre ? borne(element.l(), 5, 100) : 100);
+    }
+
     // ======================================================= modification
 
     /**
-     * Ajoute un bloc vide a la fin d'une page.
+     * Ajoute un bloc vide a la fin de la page (dans la derniere section).
      *
-     * @param moi    le membre connecte
+     * @param moi    la personne qui modifie (administrateur ou editeur choisi)
      * @param pageId le numero de la page
      * @param type   la sorte de bloc
      * @return la place du nouveau bloc dans la page
-     * @throws fr.erpmaison.erreur.AccesRefuse si la personne ne peut pas modifier le site
-     * @throws Introuvable  si la page n'est pas de son site
      * @throws ErreurMetier si la page a deja trop de blocs
      */
     @Transactional
     public int ajouter(Membre moi, Long pageId, TypeBloc type) {
         SitePage page = sites.page(moi, pageId);
-        List<Bloc> blocs = blocs(page);
-        if (blocs.size() >= BLOCS_PAR_PAGE) {
+        MiseEnPage miseEnPage = modifiable(miseEnPage(page));
+        if (places(miseEnPage).size() >= BLOCS_PAR_PAGE) {
             throw new ErreurMetier("Une page a " + BLOCS_PAR_PAGE + " blocs au plus.");
         }
-        blocs.add(new Bloc(type, new LinkedHashMap<>()));
-        ecrire(page, blocs);
-        return blocs.size() - 1;
+        if (miseEnPage.sections().isEmpty()) {
+            miseEnPage.sections().add(new MiseEnPage.Section(nouvelId(), MiseEnPage.COLONNES, 0,
+                    new LinkedHashMap<>(), new ArrayList<>(List.of(new MiseEnPage.Colonne(1, new ArrayList<>()))),
+                    new ArrayList<>()));
+        }
+        MiseEnPage.Section derniere = miseEnPage.sections().get(miseEnPage.sections().size() - 1);
+        MiseEnPage.Element nouveau = new MiseEnPage.Element(nouvelId(), type.name(), new LinkedHashMap<>(),
+                new LinkedHashMap<>(), 5, derniere.hauteur() > 80 ? derniere.hauteur() - 80 : 0, 40);
+        if (MiseEnPage.LIBRE.equals(derniere.mode())) {
+            derniere.elements().add(nouveau);
+        } else {
+            derniere.colonnes().get(derniere.colonnes().size() - 1).elements().add(nouveau);
+        }
+        ecrire(page, miseEnPage);
+        // Sa place : on la cherche par son identifiant (en placement libre, les blocs sont
+        // ranges du haut vers le bas, le nouveau n'est donc pas forcement le dernier).
+        List<Place> places = places(miseEnPage(page));
+        for (int i = 0; i < places.size(); i++) {
+            if (places.get(i).element().id().equals(nouveau.id())) {
+                return i;
+            }
+        }
+        return places.size() - 1;
     }
 
     /**
-     * Enregistre les cases d'un bloc, apres les avoir verifiees.
+     * Remplace les cases d'un bloc (verification stricte : une case
+     * obligatoire vide ou une valeur fautive refuse tout le bloc).
      *
-     * @param moi    le membre connecte
+     * @param moi    la personne qui modifie
      * @param pageId le numero de la page
      * @param index  la place du bloc dans la page
-     * @param saisie ce que le formulaire du bloc a envoye (nom de la case → valeur)
-     * @throws fr.erpmaison.erreur.AccesRefuse si la personne ne peut pas modifier le site
-     * @throws Introuvable  si la page ou le bloc n'existe pas
-     * @throws BlocInvalide si une case ne respecte pas sa regle
+     * @param saisie ce qui a ete tape (nom de la case → valeur)
+     * @throws BlocInvalide si une case est refusee (avec le message de chacune)
+     * @throws Introuvable  si le bloc n'existe plus
      */
     @Transactional
     public void modifier(Membre moi, Long pageId, int index, Map<String, String> saisie) {
         SitePage page = sites.page(moi, pageId);
-        List<Bloc> blocs = blocs(page);
-        Bloc ancien = bloc(blocs, index);
+        MiseEnPage miseEnPage = modifiable(miseEnPage(page));
+        Place place = place(places(miseEnPage), index);
         Contexte contexte = contexte(moi, page);
         Map<String, String> valeurs = new LinkedHashMap<>();
         Map<String, String> erreurs = new HashMap<>();
         Map<String, String> tape = new HashMap<>();
-        for (TypeBloc.Case c : ancien.type().getCases()) {
+        for (TypeBloc.Case c : place.bloc().type().getCases()) {
             String brut = saisie.get(c.nom());
             tape.put(c.nom(), brut == null ? "" : brut);
             try {
-                String propre = verifier(ancien.type(), c, brut, contexte);
+                String propre = verifier(place.bloc().type(), c, brut, contexte);
                 if (!propre.isEmpty()) {
                     valeurs.put(c.nom(), propre);
                 }
@@ -253,47 +505,65 @@ public class BlocsService {
         if (!erreurs.isEmpty()) {
             throw new BlocInvalide(index, tape, erreurs);
         }
-        blocs.set(index, new Bloc(ancien.type(), valeurs));
-        ecrire(page, blocs);
+        place.element().valeurs().clear();
+        place.element().valeurs().putAll(valeurs);
+        ecrire(page, miseEnPage);
     }
 
     /**
-     * Fait monter un bloc d'une place.
+     * Retire un bloc de la page.
      *
-     * @param moi    le membre connecte
+     * @param moi    la personne qui modifie
      * @param pageId le numero de la page
-     * @param index  la place du bloc
-     * @throws fr.erpmaison.erreur.AccesRefuse si la personne ne peut pas modifier le site
-     * @throws Introuvable si la page ou le bloc n'existe pas
-     */
-    @Transactional
-    public void monter(Membre moi, Long pageId, int index) {
-        SitePage page = sites.page(moi, pageId);
-        List<Bloc> blocs = blocs(page);
-        Bloc bloc = bloc(blocs, index);
-        if (index > 0) {
-            blocs.remove(index);
-            blocs.add(index - 1, bloc);
-            ecrire(page, blocs);
-        }
-    }
-
-    /**
-     * Supprime un bloc.
-     *
-     * @param moi    le membre connecte
-     * @param pageId le numero de la page
-     * @param index  la place du bloc
-     * @throws fr.erpmaison.erreur.AccesRefuse si la personne ne peut pas modifier le site
-     * @throws Introuvable si la page ou le bloc n'existe pas
+     * @param index  la place du bloc dans la page
+     * @throws Introuvable si le bloc n'existe plus
      */
     @Transactional
     public void supprimer(Membre moi, Long pageId, int index) {
         SitePage page = sites.page(moi, pageId);
-        List<Bloc> blocs = blocs(page);
-        bloc(blocs, index);
-        blocs.remove(index);
-        ecrire(page, blocs);
+        MiseEnPage miseEnPage = modifiable(miseEnPage(page));
+        MiseEnPage.Element cible = place(places(miseEnPage), index).element();
+        for (MiseEnPage.Section section : miseEnPage.sections()) {
+            section.elements().remove(cible);
+            section.colonnes().forEach(colonne -> colonne.elements().remove(cible));
+        }
+        ecrire(page, miseEnPage);
+    }
+
+    /**
+     * Une copie de la mise en page dont toutes les listes et cases peuvent
+     * etre modifiees (celles lues du JSON ne le sont pas toujours).
+     *
+     * @param lue la mise en page lue
+     * @return la copie modifiable
+     */
+    private static MiseEnPage modifiable(MiseEnPage lue) {
+        List<MiseEnPage.Section> sections = new ArrayList<>();
+        for (MiseEnPage.Section s : liste(lue.sections())) {
+            List<MiseEnPage.Colonne> colonnes = new ArrayList<>();
+            for (MiseEnPage.Colonne c : liste(s.colonnes())) {
+                colonnes.add(new MiseEnPage.Colonne(c.taille(), copie(c.elements())));
+            }
+            sections.add(new MiseEnPage.Section(s.id(), s.mode(), s.hauteur(),
+                    new LinkedHashMap<>(s.style() == null ? Map.of() : s.style()), colonnes, copie(s.elements())));
+        }
+        return new MiseEnPage(sections);
+    }
+
+    /**
+     * Copie modifiable d'une liste de blocs.
+     *
+     * @param elements les blocs (peut etre null)
+     * @return la copie
+     */
+    private static List<MiseEnPage.Element> copie(List<MiseEnPage.Element> elements) {
+        List<MiseEnPage.Element> copie = new ArrayList<>();
+        for (MiseEnPage.Element e : liste(elements)) {
+            copie.add(new MiseEnPage.Element(e.id(), e.type(),
+                    new LinkedHashMap<>(e.valeurs() == null ? Map.of() : e.valeurs()),
+                    new LinkedHashMap<>(e.style() == null ? Map.of() : e.style()), e.x(), e.y(), e.l()));
+        }
+        return copie;
     }
 
     // ======================================================== verification
@@ -418,45 +688,132 @@ public class BlocsService {
         return valeur;
     }
 
-    // ============================================================= outils
+    // ============================================================== theme
 
     /**
-     * Un bloc de la liste, par sa place.
+     * Le theme d'un site (couleurs, polices, coins, boutons), complet et verifie.
      *
-     * @param blocs les blocs de la page
-     * @param index la place demandee
-     * @return le bloc
-     * @throws Introuvable si cette place n'existe pas (page modifiee entre-temps)
+     * @param site le site
+     * @return le theme : nom du reglage → valeur
      */
-    private static Bloc bloc(List<Bloc> blocs, int index) {
-        if (index < 0 || index >= blocs.size()) {
-            throw new Introuvable("Ce bloc n'existe plus : la page a peut-être été modifiée entre-temps.");
+    public Map<String, String> theme(Site site) {
+        Map<String, String> lu = null;
+        if (site.getTheme() != null) {
+            try {
+                lu = json.readValue(site.getTheme(), new TypeReference<Map<String, String>>() { });
+            } catch (JsonProcessingException illisible) {
+                lu = null; // theme abime : on repart du theme de depart
+            }
         }
-        return blocs.get(index);
+        return StylesSite.verifierTheme(lu, site.getCouleur());
     }
 
     /**
-     * Ecrit les blocs dans la page, en JSON.
+     * Change le theme du site (editeurs choisis compris : c'est de la mise en forme).
      *
-     * @param page  la page
-     * @param blocs ses blocs
+     * @param moi   la personne qui modifie
+     * @param theme les reglages envoyes ; un « modele » (« ocean ») remplit tout,
+     *              les autres reglages le personnalisent
+     * @return le theme enregistre, complet
+     */
+    @Transactional
+    public Map<String, String> changerTheme(Membre moi, Map<String, String> theme) {
+        Site site = sites.ouvrir(moi);
+        Map<String, String> propre = StylesSite.verifierTheme(theme, site.getCouleur());
+        try {
+            site.setTheme(json.writeValueAsString(propre));
+        } catch (JsonProcessingException impossible) {
+            throw new IllegalStateException("Theme impossible a ecrire", impossible);
+        }
+        return propre;
+    }
+
+    // ============================================================= outils
+
+    /**
+     * Le bloc a une place donnee.
+     *
+     * @param places les blocs de la page
+     * @param index  la place demandee
+     * @return le bloc
+     * @throws Introuvable si cette place n'existe pas (page modifiee entre-temps)
+     */
+    private static Place place(List<Place> places, int index) {
+        if (index < 0 || index >= places.size()) {
+            throw new Introuvable("Ce bloc n'existe plus : la page a peut-être été modifiée entre-temps.");
+        }
+        return places.get(index);
+    }
+
+    /**
+     * Une liste, ou une liste vide si elle manque (JSON incomplet).
+     *
+     * @param liste la liste (peut etre null)
+     * @param <T>   le type des elements
+     * @return la liste, jamais null
+     */
+    private static <T> List<T> liste(List<T> liste) {
+        return liste == null ? List.of() : liste;
+    }
+
+    /**
+     * Ramene un nombre entre deux bornes.
+     *
+     * @param valeur le nombre
+     * @param min    la plus petite valeur permise
+     * @param max    la plus grande valeur permise
+     * @return le nombre borne (arrondi a l'entier pour les nombres a virgule)
+     */
+    private static int borne(double valeur, int min, int max) {
+        if (Double.isNaN(valeur)) {
+            return min;
+        }
+        return (int) Math.max(min, Math.min(max, Math.round(valeur)));
+    }
+
+    /**
+     * Un identifiant de section ou de bloc : celui donne s'il est correct et
+     * pas deja pris, sinon un nouveau.
+     *
+     * @param id     l'identifiant envoye (peut etre null)
+     * @param idsVus les identifiants deja pris dans la page (on y ajoute celui-ci)
+     * @return l'identifiant retenu
+     */
+    private static String idValide(String id, Set<String> idsVus) {
+        String retenu = id != null && id.matches("[a-z0-9]{1,20}") && !idsVus.contains(id) ? id : nouvelId();
+        idsVus.add(retenu);
+        return retenu;
+    }
+
+    /**
+     * Un nouvel identifiant court et aleatoire (« k3f9a2 »).
+     *
+     * @return l'identifiant
+     */
+    static String nouvelId() {
+        String caracteres = "abcdefghijklmnopqrstuvwxyz0123456789";
+        StringBuilder id = new StringBuilder();
+        for (int i = 0; i < 8; i++) {
+            id.append(caracteres.charAt(HASARD.nextInt(caracteres.length())));
+        }
+        return id.toString();
+    }
+
+    /**
+     * Range la mise en page dans la page, en JSON.
+     *
+     * @param page       la page
+     * @param miseEnPage sa nouvelle mise en page
      * @throws ErreurMetier si la page devient trop longue
      */
-    private void ecrire(SitePage page, List<Bloc> blocs) {
-        List<Map<String, String>> brut = new ArrayList<>();
-        for (Bloc bloc : blocs) {
-            Map<String, String> objet = new LinkedHashMap<>();
-            objet.put("type", bloc.type().name());
-            objet.putAll(bloc.valeurs());
-            brut.add(objet);
-        }
+    private void ecrire(SitePage page, MiseEnPage miseEnPage) {
         String enJson;
         try {
-            enJson = json.writeValueAsString(brut);
+            enJson = json.writeValueAsString(miseEnPage);
         } catch (JsonProcessingException impossible) {
-            throw new IllegalStateException("Blocs impossibles a ecrire", impossible);
+            throw new IllegalStateException("Mise en page impossible a ecrire", impossible);
         }
-        if (enJson.length() > 60000) {
+        if (enJson.length() > TAILLE_MAXIMALE) {
             throw new ErreurMetier("Cette page est trop longue : partagez son contenu en deux pages.");
         }
         page.setBlocs(enJson);

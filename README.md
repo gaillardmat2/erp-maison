@@ -11,7 +11,8 @@ le Studio, pour créer des apps sans coder, avec des droits par app : qui voit, 
 le site web public du club, fait avec un éditeur à blocs, relié au Studio (étape 6) ;
 les sites codés, branchés sur la connexion unique et l'API (étape 7) ; des apps vraiment utiles :
 vues tableur, calendrier et cartes, et l'Atelier IA pour créer une app en discutant avec Claude
-(étape 8, en cours ; l'Atelier demande la variable `ANTHROPIC_API_KEY`).
+(étape 8, en cours ; l'Atelier demande la variable `ANTHROPIC_API_KEY`) ; un éditeur de site visuel,
+en glisser-déposer, avec sections en colonnes ou en placement libre, styles, animations et thèmes (étape 9, en cours).
 
 Chaque fonction du code est commentée (ce qu'elle fait, ses paramètres, ce qu'elle renvoie), pour qu'un
 développeur débutant puisse s'y retrouver.

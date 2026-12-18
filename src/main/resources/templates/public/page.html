@@ -3,8 +3,11 @@
   Une page du site public d'une organisation (SitePublicController), ouverte a
   tous sans connexion. Elle n'utilise pas l'en-tete de l'ERP : le visiteur ne
   voit que le site du club. Variable : vue (SitePublicService.PagePublique :
-  site, page, menu, blocs, adresse, apercu). Apres l'envoi d'un formulaire :
-  merci et merciIndex (message et place du bloc).
+  site, page, menu, blocs, adresse, apercu, sections, theme, classeTheme,
+  polices). Apres l'envoi d'un formulaire : merci et merciIndex (message et
+  place du bloc).
+  Chaque section contient ses blocs, en colonnes ou en placement libre ; le
+  contenu de chaque sorte de bloc est dans fragments/blocs-site.html.
   Les textes tapes par les editeurs sont toujours ecrits avec th:text, qui
   neutralise le HTML : un editeur ne peut pas glisser de code dans le site.
 -->
@@ -17,9 +20,15 @@
     <meta name="theme-color" th:content="${vue.site.couleur}">
     <!-- Un site en apercu ne doit pas etre repris par les moteurs de recherche. -->
     <meta name="robots" content="noindex" th:if="${vue.apercu}">
+    <!-- Les polices du theme, chez Bunny Fonts (europeen, ne suit pas les visiteurs). -->
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link rel="stylesheet" th:href="${vue.polices}">
     <link rel="stylesheet" href="/css/site.css">
+    <!-- Le JavaScript est la : les animations peuvent cacher les blocs avant leur apparition. -->
+    <script>document.documentElement.classList.add('js-actif');</script>
+    <script type="module" src="/js/site.js"></script>
 </head>
-<body th:style="'--couleur:' + ${vue.site.couleur}">
+<body class="site" th:classappend="${vue.classeTheme}" th:style="${vue.theme}">
 
 <p th:if="${vue.apercu}" class="apercu">
     Aperçu : ce site n'est pas encore publié, seuls ses éditeurs le voient.
@@ -38,123 +47,28 @@
     </div>
 </header>
 
-<main class="page">
-    <th:block th:each="b : ${vue.blocs}" th:with="t=${b.bloc.type.name()}">
-
-        <h2 th:if="${t == 'TITRE'}" class="bloc bloc-titre" th:id="'bloc-' + ${b.index}" th:text="${b.bloc.valeur('texte')}">Bienvenue</h2>
-
-        <div th:if="${t == 'TEXTE'}" class="bloc bloc-texte" th:id="'bloc-' + ${b.index}">
-            <p th:each="paragraphe : ${b.paragraphes}">
-                <th:block th:each="ligne, e : ${paragraphe}"><th:block th:text="${ligne}">Texte</th:block><br th:unless="${e.last}"></th:block>
-            </p>
-        </div>
-
-        <figure th:if="${t == 'IMAGE'}" class="bloc bloc-image" th:id="'bloc-' + ${b.index}">
-            <img th:src="${b.image}" th:alt="${b.bloc.valeur('legende')}" loading="lazy">
-            <figcaption th:if="${!b.bloc.valeur('legende').isEmpty()}" th:text="${b.bloc.valeur('legende')}">Légende</figcaption>
-        </figure>
-
-        <p th:if="${t == 'BOUTON'}" class="bloc bloc-bouton" th:id="'bloc-' + ${b.index}">
-            <a class="bouton-site" th:href="${b.lien}" th:text="${b.bloc.valeur('texte')}">Cours d'essai</a>
-        </p>
-
-        <section th:if="${t == 'HORAIRES'}" class="bloc carte-site" th:id="'bloc-' + ${b.index}">
-            <h2 th:text="${b.bloc.valeur('titre').isEmpty()} ? 'Horaires' : ${b.bloc.valeur('titre')}">Horaires</h2>
-            <table class="horaires">
-                <tbody>
-                <tr th:each="ligne : ${b.lignes}">
-                    <td th:each="col, e : ${ligne}" th:text="${col}" th:classappend="${e.first} ? 'jour'">Lundi</td>
-                </tr>
-                </tbody>
-            </table>
-        </section>
-
-        <section th:if="${t == 'CONTACT'}" class="bloc carte-site" th:id="'bloc-' + ${b.index}">
-            <h2>Nous trouver</h2>
-            <p th:each="paragraphe : ${b.paragraphes}">
-                <th:block th:each="ligne, e : ${paragraphe}"><th:block th:text="${ligne}">Rue</th:block><br th:unless="${e.last}"></th:block>
-            </p>
-            <ul class="contact">
-                <li th:if="${!b.bloc.valeur('telephone').isEmpty()}">
-                    <a th:href="'tel:' + ${#strings.replace(b.bloc.valeur('telephone'), ' ', '')}"
-                       th:text="'☎ ' + ${b.bloc.valeur('telephone')}">☎ 0470 00 00 00</a>
-                </li>
-                <li th:if="${!b.bloc.valeur('email').isEmpty()}">
-                    <a th:href="'mailto:' + ${b.bloc.valeur('email')}" th:text="'✉ ' + ${b.bloc.valeur('email')}">✉ club@exemple.be</a>
-                </li>
-                <li th:if="${b.lien != null}">
-                    <a th:href="${b.lien}" target="_blank" rel="noopener">🗺 Voir sur la carte</a>
-                </li>
-            </ul>
-        </section>
-
-        <section th:if="${t == 'FORMULAIRE'}" class="bloc carte-site" th:id="'bloc-' + ${b.index}">
-            <h2 th:if="${!b.bloc.valeur('titre').isEmpty()}" th:text="${b.bloc.valeur('titre')}">Cours d'essai</h2>
-            <p th:if="${merci != null and merciIndex == b.index}" class="merci" role="status" th:text="${merci}">Merci !</p>
-            <p th:if="${b.erreur != null}" class="refus" role="alert" th:text="${b.erreur}">Corrigez les champs signalés.</p>
-            <form method="post" class="formulaire-site"
-                  th:action="${vue.adresse} + '/' + ${vue.page.chemin} + '/formulaire/' + ${b.index}">
-                <!-- Une case que les humains ne voient pas : si un robot la remplit, l'envoi est ignore. -->
-                <div class="pot-de-miel" aria-hidden="true">
-                    <label for="site_web">Ne pas remplir</label>
-                    <input type="text" id="site_web" name="site_web" tabindex="-1" autocomplete="off">
-                </div>
-                <th:block th:each="cs : ${b.formulaire}">
-                    <div class="champ-site" th:unless="${cs.cache}"
-                         th:with="nom='c' + ${cs.champ.id}, type=${cs.champ.type.name()}, idChamp='f' + ${b.index} + '-c' + ${cs.champ.id}">
-                        <label th:if="${type != 'OUI_NON'}" th:for="${idChamp}">
-                            <span th:text="${cs.champ.nom}">Nom</span>
-                            <span th:unless="${cs.champ.obligatoire}" class="facultatif">(facultatif)</span>
-                        </label>
-                        <input th:if="${type == 'TEXTE'}" type="text" th:id="${idChamp}" th:name="${nom}" maxlength="200"
-                               th:value="${cs.valeur}" th:required="${cs.champ.obligatoire}">
-                        <textarea th:if="${type == 'NOTES'}" th:id="${idChamp}" th:name="${nom}" maxlength="4000"
-                                  th:text="${cs.valeur}" th:required="${cs.champ.obligatoire}"></textarea>
-                        <input th:if="${type == 'NOMBRE'}" type="text" inputmode="decimal" th:id="${idChamp}" th:name="${nom}"
-                               th:value="${cs.valeur}" th:required="${cs.champ.obligatoire}">
-                        <input th:if="${type == 'DATE'}" type="date" th:id="${idChamp}" th:name="${nom}"
-                               th:value="${cs.valeur}" th:required="${cs.champ.obligatoire}">
-                        <input th:if="${type == 'EMAIL'}" type="email" th:id="${idChamp}" th:name="${nom}" maxlength="160"
-                               th:value="${cs.valeur}" th:required="${cs.champ.obligatoire}">
-                        <input th:if="${type == 'TELEPHONE'}" type="tel" th:id="${idChamp}" th:name="${nom}" maxlength="25"
-                               th:value="${cs.valeur}" th:required="${cs.champ.obligatoire}">
-                        <label th:if="${type == 'OUI_NON'}" class="case-site">
-                            <input type="checkbox" th:id="${idChamp}" th:name="${nom}" value="true" th:checked="${cs.valeur == 'true'}">
-                            <span th:text="${cs.champ.nom}">Oui</span>
-                        </label>
-                        <select th:if="${type == 'CHOIX'}" th:id="${idChamp}" th:name="${nom}" th:required="${cs.champ.obligatoire}">
-                            <option value="">—</option>
-                            <option th:each="o : ${cs.options}" th:value="${o.valeur}" th:text="${o.libelle}"
-                                    th:selected="${o.valeur == cs.valeur}">Choix</option>
-                        </select>
-                        <span class="erreur-site" th:if="${cs.erreur != null}" th:text="${cs.erreur}">Erreur</span>
+<main class="page-site">
+    <!-- Les sections, de haut en bas. Le style (fond, marges, animation...) vient
+         de StylesSite : des classes et des variables CSS fabriquees a partir de
+         valeurs verifiees, jamais du CSS tape par quelqu'un. -->
+    <section th:each="s : ${vue.sections}" class="section-site" th:id="'s-' + ${s.id}"
+             th:classappend="${s.css.classes} + (${s.libre} ? ' mode-libre' : ' mode-colonnes')"
+             th:style="${s.css.css}">
+        <div class="section-dedans">
+            <th:block th:unless="${s.libre}">
+                <div class="colonne-site" th:each="colonne : ${s.colonnes}">
+                    <div class="element-site" th:each="e : ${colonne}" th:classappend="${e.css.classes}"
+                         th:style="${e.css.css}">
+                        <th:block th:replace="~{fragments/blocs-site :: bloc(${e.bloc})}"></th:block>
                     </div>
-                </th:block>
-                <button type="submit" class="bouton-site"
-                        th:text="${b.bloc.valeur('bouton').isEmpty()} ? 'Envoyer' : ${b.bloc.valeur('bouton')}">Envoyer</button>
-            </form>
-        </section>
-
-        <section th:if="${t == 'LISTE'}" class="bloc carte-site" th:id="'bloc-' + ${b.index}">
-            <h2 th:if="${!b.bloc.valeur('titre').isEmpty()}" th:text="${b.bloc.valeur('titre')}">Prochains stages</h2>
-            <p th:if="${b.liste.lignes.isEmpty()}" class="vide-site">Rien pour l'instant.</p>
-            <div class="defilant" th:unless="${b.liste.lignes.isEmpty()}">
-                <table class="liste-site">
-                    <thead>
-                    <tr><th scope="col" th:each="c : ${b.liste.colonnes}" th:text="${c.nom}">Nom</th></tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="ligne : ${b.liste.lignes}">
-                        <td th:each="cellule, e : ${ligne.cellules}" th:attr="data-titre=${b.liste.colonnes[e.index].nom}">
-                            <a th:if="${cellule.lien != null}" th:href="${cellule.lien}" th:text="${cellule.texte}">lien</a>
-                            <span th:unless="${cellule.lien != null}" th:text="${cellule.texte}">Stage d'été</span>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+                </div>
+            </th:block>
+            <div class="element-site" th:each="e : ${s.elements}" th:if="${s.libre}"
+                 th:classappend="${e.css.classes}" th:style="${e.css.css}">
+                <th:block th:replace="~{fragments/blocs-site :: bloc(${e.bloc})}"></th:block>
             </div>
-        </section>
-    </th:block>
+        </div>
+    </section>
 
     <p th:if="${vue.blocs.isEmpty()}" class="vide-site">Cette page est encore en préparation.</p>
 </main>

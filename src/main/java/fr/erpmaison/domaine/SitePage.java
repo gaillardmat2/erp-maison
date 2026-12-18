@@ -39,8 +39,8 @@ public class SitePage {
     @Column(name = "dans_menu", nullable = false)
     private boolean dansMenu = true;
 
-    /** Les blocs, en JSON. */
-    @Column(nullable = false, length = 60000)
+    /** La mise en page (sections et blocs), en JSON : voir MiseEnPage. */
+    @Column(nullable = false, length = 200000)
     private String blocs = "[]";
 
     /** Pour JPA. */

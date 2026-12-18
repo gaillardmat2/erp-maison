@@ -1,36 +1,55 @@
 /*
-  Le style des sites publics des organisations (gabarit public/page.html).
-  Une seule couleur est choisie par l'organisation : --couleur, posee sur
-  <body>. Tout le reste en decoule : bandeau, boutons, liseres des cartes.
-  La mise en page s'adapte d'elle-meme a l'ecran : telephone, Fold ouvert,
-  ordinateur.
+  Le style des sites publics des organisations (gabarit public/page.html), et
+  de l'aperçu en direct de l'editeur visuel (site/page.html), qui utilise les
+  memes classes : ce que l'on voit en editant est ce que voit le visiteur.
+
+  Tout part de la classe « site » (sur <body> du site public, sur le canevas de
+  l'editeur) et des variables du THEME, posees au meme endroit :
+    --couleur, --couleur2      couleur principale et couleur d'accent
+    --fond, --surface, --texte le fond de la page, des cartes, et le texte
+    --police, --police-titre   les polices du texte et des titres
+    --rayon-theme              l'arrondi des coins
+
+  Les reglages d'une section ou d'un bloc (fond, marges, ombre, animation...)
+  arrivent en classes (« ombre-douce », « anim-fondu ») et en variables CSS
+  (--fond-bloc, --pad...) fabriquees par StylesSite (serveur) ou site-styles.js
+  (editeur) a partir de valeurs verifiees.
+
+  La mise en page s'adapte a l'ecran : telephone, Fold plie ou ouvert, ordinateur.
 */
 
-:root {
+.site {
+    --couleur: #2563eb;
+    --couleur2: #db2777;
     --fond: #f6f7fb;
     --surface: #ffffff;
     --texte: #1b1d2a;
-    --texte-second: #4a4f66;
-    --bordure: #e3e6f0;
+    --police: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+    --police-titre: 'Poppins', system-ui, sans-serif;
+    --rayon-theme: 16px;
     --danger: #c62828;
     --succes: #15803d;
-    --police: system-ui, 'Segoe UI', Roboto, sans-serif;
-}
+    /* Les couleurs « douces » se calculent a partir du texte : elles marchent aussi en theme sombre. */
+    --texte-second: color-mix(in srgb, var(--texte) 68%, var(--fond));
+    --bordure: color-mix(in srgb, var(--texte) 12%, var(--fond));
 
-* { box-sizing: border-box; }
-
-body {
     margin: 0;
     font-family: var(--police);
     font-size: 17px;
-    line-height: 1.6;
+    line-height: 1.65;
     color: var(--texte);
-    /* Un voile tres leger de la couleur du club derriere toute la page. */
-    background: var(--fond) linear-gradient(180deg, color-mix(in srgb, var(--couleur) 7%, var(--fond)) 0%, var(--fond) 420px) no-repeat;
+    background: var(--fond);
+    -webkit-font-smoothing: antialiased;
+    /* La page est un « conteneur » : la mise en page s'adapte a SA largeur (requetes
+       @container plus bas). Ainsi l'aperçu « telephone » de l'editeur, plus etroit
+       que l'ecran, s'affiche exactement comme sur un vrai telephone. */
+    container-type: inline-size;
+    container-name: site;
 }
-
-a { color: var(--couleur); }
-a:focus-visible, button:focus-visible, input:focus, select:focus, textarea:focus {
+.site *, .site *::before, .site *::after { box-sizing: border-box; }
+.site h1, .site h2, .site h3 { font-family: var(--police-titre); line-height: 1.15; letter-spacing: -0.01em; }
+.site a { color: var(--couleur); }
+.site a:focus-visible, .site button:focus-visible, .site input:focus, .site select:focus, .site textarea:focus {
     outline: 3px solid var(--couleur); outline-offset: 2px;
 }
 
@@ -41,67 +60,229 @@ a:focus-visible, button:focus-visible, input:focus, select:focus, textarea:focus
     background: #fff4d6; color: #7a4a00; font-weight: 600;
 }
 
+/* Le bandeau du haut : une barre « verre depoli » qui reste visible en descendant. */
 .bandeau {
-    /* Un degrade de la couleur du club vers une teinte plus profonde. */
-    background: linear-gradient(135deg, var(--couleur), color-mix(in srgb, var(--couleur) 70%, #000));
-    color: #ffffff;
-    padding: 32px 16px 0;
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    border-bottom: 1px solid var(--bordure);
 }
-.bandeau-dedans { max-width: 960px; margin: 0 auto; }
+.bandeau-dedans {
+    max-width: 1200px; margin: 0 auto; padding: 12px 20px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px;
+}
 .bandeau-titre {
-    display: inline-block; color: #ffffff; text-decoration: none;
-    font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -0.01em;
+    color: var(--texte); text-decoration: none; font-family: var(--police-titre);
+    font-size: 22px; font-weight: 800; letter-spacing: -0.01em;
 }
-.bandeau-phrase { margin: 6px 0 0; font-size: 18px; color: rgba(255, 255, 255, 0.9); }
+/* Un petit point de couleur devant le nom du club. */
+.bandeau-titre::before {
+    content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 10px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--couleur), var(--couleur2));
+}
+.bandeau-phrase { margin: 0; flex: 1 1 200px; font-size: 14px; color: var(--texte-second); }
 
-/* Le menu : des onglets qui defilent sur un petit ecran au lieu de se serrer. */
-.menu {
-    display: flex; gap: 6px; margin-top: 24px; overflow-x: auto;
-    scrollbar-width: none;
-}
+/* Le menu : des pastilles qui defilent sur un petit ecran au lieu de se serrer. */
+.menu { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-left: auto; }
+.menu::-webkit-scrollbar { display: none; }
 .menu a {
-    flex: none; padding: 10px 16px; border-radius: 12px 12px 0 0;
-    color: #ffffff; text-decoration: none; font-weight: 600;
-    background: rgba(255, 255, 255, 0.14);
+    flex: none; padding: 8px 14px; border-radius: 999px;
+    color: var(--texte); text-decoration: none; font-weight: 600; font-size: 15px;
 }
-.menu a:hover { background: rgba(255, 255, 255, 0.26); }
-.menu a.actif { background: var(--fond); color: var(--couleur); }
+.menu a:hover { background: color-mix(in srgb, var(--couleur) 10%, transparent); }
+.menu a.actif { background: var(--couleur); color: #ffffff; }
 
-/* -------------------------------------------------------------- la page */
+/* ----------------------------------------------------------- les sections */
 
-.page { max-width: 960px; margin: 0 auto; padding: 28px 16px 48px; }
-.bloc { margin: 0 0 24px; }
+.page-site { min-height: 50vh; }
+
+.section-site {
+    /* Valeurs par defaut, remplacees par le style de la section (attribut style). */
+    --fond-bloc: transparent;
+    --marge-section: 64px;
+    --ecart: 28px;
+    position: relative;
+    background: var(--fond-bloc);
+    color: var(--texte-section); /* sans reglage : la couleur du texte de la page */
+    padding: var(--marge-section) 20px;
+    display: flex; flex-direction: column; justify-content: flex-start;
+}
+.section-site.fond-image { color: var(--texte-section, #ffffff); }
+.section-site.fond-image .bloc-texte p, .section-site.fond-image figcaption { color: inherit; opacity: .92; }
+.section-site.fond-fixe { background-attachment: fixed; }
+.section-site.hauteur-moyenne { min-height: 50vh; }
+.section-site.hauteur-grande { min-height: 80vh; }
+.section-site.hauteur-ecran { min-height: 100vh; min-height: 100svh; }
+.section-site.vertical-centre { justify-content: center; }
+.section-site.vertical-bas { justify-content: flex-end; }
+
+.section-dedans { width: 100%; max-width: 1100px; margin: 0 auto; }
+.largeur-etroite > .section-dedans { max-width: 720px; }
+.largeur-large > .section-dedans { max-width: 1400px; }
+.largeur-pleine > .section-dedans { max-width: none; }
+
+/* En colonnes : une grille ; sur un petit ecran, les colonnes passent l'une sous l'autre. */
+.mode-colonnes > .section-dedans {
+    display: grid; grid-template-columns: var(--colonnes, 1fr); gap: var(--ecart); align-items: start;
+}
+.colonne-site { display: flex; flex-direction: column; gap: calc(var(--ecart) * 0.6); min-width: 0; }
+@container site (max-width: 760px) {
+    .mode-colonnes > .section-dedans { grid-template-columns: 1fr; }
+    .section-site { padding-left: 16px; padding-right: 16px; }
+}
+
+/* En placement libre (grand ecran) : chaque bloc est pose a sa place. En dessous de 900 px
+   (tablette, Fold ouvert en hauteur), ils se rangent l'un sous l'autre : le texte, qui
+   revient a la ligne plus tot, ferait sinon chevaucher les blocs. */
+@container site (min-width: 901px) {
+    .mode-libre > .section-dedans { position: relative; height: var(--hauteur-libre, 480px); }
+    .mode-libre .element-site { position: absolute; left: var(--x, 0); top: var(--y, 0); width: var(--l, 40%); }
+}
+/* Plus etroit : les blocs libres se rangent l'un sous l'autre (deja tries du haut vers le bas). */
+@container site (max-width: 900px) {
+    .mode-libre > .section-dedans { display: flex; flex-direction: column; gap: 16px; }
+}
+
+/* ---------------------------------------------------------------- les blocs */
+
+.element-site {
+    /* Valeurs par defaut, remplacees par le style du bloc (attribut style). Elles
+       empechent aussi un bloc d'heriter du fond ou des marges de sa section. */
+    --fond-bloc: transparent;
+    --pad: 0px;
+    --rayon: 0px;
+    --bord: 0 solid transparent;
+    --hmin: 0px;
+    --lmax: 100%;
+    /* Le delai et la duree d'animation d'une section ne passent pas a ses blocs. */
+    --delai: 0ms;
+    --duree: 800ms;
+    position: relative;
+    width: var(--lmax);
+    max-width: 100%;
+    min-height: var(--hmin);
+    padding: var(--pad);
+    border-radius: var(--rayon);
+    border: var(--bord);
+    background: var(--fond-bloc);
+    color: var(--texte-bloc); /* sans reglage : celle de la section */
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease, filter .35s ease;
+}
+.element-site.fond-image { color: var(--texte-bloc, #ffffff); }
+.element-site > .bloc:last-child { margin-bottom: 0; }
+.element-site.avec-fond .carte-site { background: transparent; box-shadow: none; padding: 0; border-top: 0; }
+
+/* Alignement : le texte, et le bloc lui-meme quand il est moins large que sa colonne. */
+.align-gauche { text-align: left; margin-right: auto; }
+.align-centre { text-align: center; margin-left: auto; margin-right: auto; }
+.align-droite { text-align: right; margin-left: auto; }
+.align-centre .bloc-titre { background-position: center bottom; }
+.align-droite .bloc-titre { background-position: right bottom; }
+.align-centre .bloc-texte p { margin-left: auto; margin-right: auto; }
+
+/* Tailles du texte. */
+.taille-s { font-size: 0.9em; }
+.taille-m { font-size: 1em; }
+.taille-l { font-size: 1.25em; }
+.taille-xl { font-size: 1.6em; }
+.taille-xxl { font-size: 2em; }
+.taille-xl .bloc-titre { font-size: clamp(32px, 5vw, 52px); }
+.taille-xxl .bloc-titre { font-size: clamp(40px, 8vw, 84px); background-size: 96px 6px; }
+.gras { font-weight: 700; }
+
+/* Polices. */
+.police-texte { font-family: var(--police); }
+.police-titre, .police-titre * { font-family: var(--police-titre); }
+.police-serif, .police-serif * { font-family: 'Lora', Georgia, serif; }
+.police-manuscrite, .police-manuscrite * { font-family: 'Caveat', cursive; }
+.police-impact, .police-impact * { font-family: 'Bebas Neue', Impact, sans-serif; letter-spacing: 0.02em; }
+
+/* Ombres et effets. */
+.ombre-douce { box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); }
+.ombre-forte { box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22); }
+.ombre-lueur { box-shadow: 0 12px 40px color-mix(in srgb, var(--couleur) 45%, transparent); }
+.verre {
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid color-mix(in srgb, #ffffff 40%, transparent);
+}
+.survol-souleve:hover { transform: translateY(-6px); box-shadow: 0 24px 50px rgba(15, 23, 42, 0.18); }
+.survol-zoom:hover { transform: scale(1.03); }
+.survol-lueur:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--couleur) 45%, transparent),
+                                  0 18px 50px color-mix(in srgb, var(--couleur) 35%, transparent); }
+
+/* -------------------------------------------------------------- animations
+   Un element anime est cache jusqu'a ce qu'il arrive a l'ecran : site.js lui
+   ajoute alors la classe « visible ». Sans JavaScript (classe js-actif absente),
+   ou si la personne a demande moins de mouvements, tout est visible d'emblee. */
+
+.js-actif .anim {
+    opacity: 0;
+    transition: opacity var(--duree, 800ms) ease var(--delai, 0ms),
+                transform var(--duree, 800ms) cubic-bezier(.2, .8, .2, 1) var(--delai, 0ms),
+                filter var(--duree, 800ms) ease var(--delai, 0ms);
+}
+.js-actif .anim-monte { transform: translateY(48px); }
+.js-actif .anim-gauche { transform: translateX(-60px); }
+.js-actif .anim-droite { transform: translateX(60px); }
+.js-actif .anim-zoom { transform: scale(0.88); }
+.js-actif .anim-flou { filter: blur(14px); }
+.js-actif .anim-rebond { transform: translateY(60px) scale(0.96); }
+.js-actif .anim-rebond { transition-timing-function: ease, cubic-bezier(.34, 1.56, .64, 1), ease; }
+.js-actif .anim.visible { opacity: 1; transform: none; filter: none; }
+/* Un bloc anime garde son effet au survol, sans attendre le delai de son animation. */
+.js-actif .anim.visible:hover { transition-delay: 0s; }
+.js-actif .anim.visible.survol-souleve:hover { transform: translateY(-6px); }
+.js-actif .anim.visible.survol-zoom:hover { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) {
+    .js-actif .anim { opacity: 1; transform: none; filter: none; transition: none; }
+}
+
+/* ------------------------------------------------- le contenu des blocs */
+
+.bloc { margin: 0 0 18px; }
 
 .bloc-titre {
-    font-size: clamp(24px, 4vw, 32px); line-height: 1.25; margin-top: 12px;
-    /* Un petit trait de couleur sous chaque titre. */
-    padding-bottom: 8px;
-    background: linear-gradient(var(--couleur), var(--couleur)) left bottom / 64px 4px no-repeat;
+    font-size: clamp(26px, 4vw, 38px); margin-top: 0; font-weight: 800;
+    /* Un petit trait en degrade sous chaque titre. */
+    padding-bottom: 10px;
+    background: linear-gradient(90deg, var(--couleur), var(--couleur2)) left bottom / 64px 4px no-repeat;
 }
 .bloc-texte p { margin: 0 0 14px; max-width: 72ch; color: var(--texte-second); }
+.section-site[style*="--texte-section"] .bloc-texte p { color: inherit; opacity: .9; }
 
 .bloc-image { margin-left: 0; margin-right: 0; }
 .bloc-image img {
-    display: block; width: 100%; max-height: 520px; object-fit: cover;
-    border-radius: 18px; box-shadow: 0 12px 30px rgba(31, 27, 74, 0.16);
+    display: block; width: 100%; max-height: 560px; object-fit: cover;
+    border-radius: var(--rayon-theme); box-shadow: 0 16px 40px rgba(31, 27, 74, 0.16);
 }
 .bloc-image figcaption { margin-top: 8px; color: var(--texte-second); font-size: 15px; text-align: center; }
 
 .bouton-site {
-    display: inline-block; padding: 13px 26px; border: 0; border-radius: 999px;
-    background: var(--couleur); color: #ffffff; font: inherit; font-weight: 700;
-    text-decoration: none; cursor: pointer;
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--couleur) 40%, transparent);
+    display: inline-block; padding: 14px 28px; border: 2px solid transparent; border-radius: var(--rayon-theme);
+    background: linear-gradient(135deg, var(--couleur), color-mix(in srgb, var(--couleur) 70%, var(--couleur2)));
+    color: #ffffff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--couleur) 40%, transparent);
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
 }
-.bouton-site:hover { filter: brightness(1.08); }
+.site .bouton-site, .site .bouton-site:hover { color: #ffffff; } /* plus fort que « .site a » */
+.bouton-site:hover { transform: translateY(-2px); filter: brightness(1.06);
+    box-shadow: 0 14px 30px color-mix(in srgb, var(--couleur) 45%, transparent); }
+.boutons-pilule .bouton-site { border-radius: 999px; }
+.site.boutons-contour .bouton-site {
+    background: transparent; color: var(--couleur); border-color: var(--couleur); box-shadow: none;
+}
+.site.boutons-contour .bouton-site:hover { background: var(--couleur); color: #ffffff; }
+.site.boutons-contour .fond-image .bouton-site { color: #ffffff; border-color: #ffffff; }
 
-/* Les cartes (horaires, contact, formulaire, liste) : liseré de couleur en haut. */
+/* Les cartes (horaires, contact, formulaire, liste). */
 .carte-site {
-    background: var(--surface); border-radius: 18px; padding: 22px;
-    border-top: 6px solid var(--couleur);
-    box-shadow: 0 8px 24px rgba(31, 27, 74, 0.08);
+    background: var(--surface); border-radius: var(--rayon-theme); padding: 26px;
+    border: 1px solid var(--bordure);
+    box-shadow: 0 10px 30px rgba(31, 27, 74, 0.07);
+    color: var(--texte);
 }
-.carte-site h2 { margin: 0 0 14px; font-size: 22px; }
+.carte-site h2 { margin: 0 0 14px; font-size: 24px; }
 
 .horaires { width: 100%; border-collapse: collapse; }
 .horaires td { padding: 10px 8px; border-bottom: 1px solid var(--bordure); }
@@ -111,23 +292,23 @@ a:focus-visible, button:focus-visible, input:focus, select:focus, textarea:focus
 .contact { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .contact a {
     display: inline-block; padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 600;
-    background: color-mix(in srgb, var(--couleur) 12%, #ffffff);
+    background: color-mix(in srgb, var(--couleur) 12%, var(--surface));
 }
 
 /* ------------------------------------------------------- le formulaire */
 
 .formulaire-site { display: grid; gap: 14px; }
 /* Sur un grand ecran (Fold ouvert, ordinateur) : deux champs par ligne. */
-@media (min-width: 720px) {
+@container site (min-width: 720px) {
     .formulaire-site { grid-template-columns: 1fr 1fr; }
     .formulaire-site .bouton-site { grid-column: 1 / -1; justify-self: start; }
 }
-.champ-site { display: flex; flex-direction: column; gap: 4px; }
+.champ-site { display: flex; flex-direction: column; gap: 4px; text-align: left; }
 .champ-site label { font-weight: 600; font-size: 15px; }
 .champ-site input[type=text], .champ-site input[type=email], .champ-site input[type=tel],
 .champ-site input[type=date], .champ-site select, .champ-site textarea {
-    width: 100%; padding: 11px 13px; font: inherit; color: var(--texte);
-    background: #ffffff; border: 1px solid #c9cedf; border-radius: 12px;
+    width: 100%; padding: 12px 14px; font: inherit; color: var(--texte);
+    background: var(--fond); border: 1px solid var(--bordure); border-radius: calc(var(--rayon-theme) * 0.7);
 }
 .champ-site textarea { min-height: 120px; resize: vertical; }
 .case-site { display: flex; align-items: center; gap: 10px; }
@@ -143,14 +324,14 @@ a:focus-visible, button:focus-visible, input:focus, select:focus, textarea:focus
 /* ------------------------------------------------------------ la liste */
 
 .defilant { overflow-x: auto; }
-.liste-site { width: 100%; border-collapse: collapse; }
+.liste-site { width: 100%; border-collapse: collapse; text-align: left; }
 .liste-site th {
-    text-align: left; font-size: 13px; text-transform: uppercase; letter-spacing: .04em;
+    font-size: 13px; text-transform: uppercase; letter-spacing: .04em;
     color: var(--texte-second); padding: 8px; border-bottom: 2px solid var(--couleur);
 }
 .liste-site td { padding: 10px 8px; border-bottom: 1px solid var(--bordure); }
 /* Sur un telephone : chaque fiche devient une petite carte. */
-@media (max-width: 600px) {
+@container site (max-width: 600px) {
     .liste-site thead { display: none; }
     .liste-site tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--bordure); }
     .liste-site td { display: block; border: 0; padding: 2px 0; }
@@ -158,9 +339,9 @@ a:focus-visible, button:focus-visible, input:focus, select:focus, textarea:focus
     .liste-site td:not(:first-child)::before { content: attr(data-titre) " : "; color: var(--texte-second); }
 }
 
-.vide-site { color: var(--texte-second); }
+.vide-site { color: var(--texte-second); text-align: center; padding: 48px 16px; }
 
 .pied-site {
-    max-width: 960px; margin: 0 auto; padding: 20px 16px 32px;
+    max-width: 1200px; margin: 0 auto; padding: 24px 20px 36px;
     color: var(--texte-second); font-size: 14px; border-top: 1px solid var(--bordure);
 }

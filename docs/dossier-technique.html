@@ -42,7 +42,7 @@
 <h1>ERP maison — dossier technique</h1>
 <p class="chapeau">Le socle commun sur lequel se branchent les apps et les sites des organisations.
 À lire avant de toucher au code : tout est expliqué pour un développeur débutant.</p>
-<p class="note">État : étape 8 en cours (vues des apps, Atelier IA) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
+<p class="note">État : étapes 8 et 9 en cours (vues des apps, Atelier IA, éditeur visuel du site) — décembre 2026. Ce document est mis à jour à chaque étape.</p>
 
 <nav class="sommaire" aria-label="Sommaire">
   <ol>
@@ -752,12 +752,13 @@ aux personnes choisies. Les règles sont dans <code>AccesStudioService</code> ; 
 
 <!-- ================================================================== -->
 <section id="sites">
-<h2>9. Le site web du club : un éditeur à blocs</h2>
+<h2>9. Le site web du club : un éditeur visuel</h2>
 <p>
   Chaque organisation peut avoir <strong>un site public</strong>, visible de tous sans se connecter à l'adresse
   <code>/s/&lt;slug de l'organisation&gt;</code> (par exemple <code>/s/aiki-jutsu-ciney</code>). On le construit à l'écran,
-  depuis la tuile <strong>Site web</strong> : des pages (Accueil, Horaires, Contact…) faites de <strong>blocs</strong>
-  posés les uns sous les autres.
+  depuis la tuile <strong>Site web</strong> : des pages (Accueil, Horaires, Contact…) faites de <strong>sections</strong>
+  (des bandes, de haut en bas), qui contiennent des <strong>blocs</strong> (titre, texte, image…). On construit chaque
+  page en <strong>glisser-déposer</strong>, directement à l'écran (voir « L'éditeur visuel » plus bas).
 </p>
 <figure>
 <svg viewBox="0 0 900 430" role="img" aria-labelledby="f9t f9d">
@@ -808,6 +809,90 @@ s'appuie sur le Studio : un formulaire remplit une app, une liste en affiche une
 (site, pages, images, éditeurs), <code>BlocsService</code> (blocs), <code>SitePublicService</code> (pages publiques).</figcaption>
 </figure>
 
+<h3>L'éditeur visuel (glisser-déposer)</h3>
+<p>
+  L'éditeur (<code>/site/pages/{n}</code>) s'ouvre en plein écran : à gauche les blocs à ajouter, au milieu la page
+  elle-même (la <em>toile</em>), à droite les réglages de ce qu'on a touché. La toile est dessinée avec les mêmes
+  classes que le site public (<code>site.css</code>) : <strong>ce que l'on voit est ce que verra le visiteur</strong>.
+  On choisit l'appareil (ordinateur, tablette, téléphone) : la page garde la vraie largeur de cet appareil et
+  est réduite à l'écran si la place manque.
+</p>
+<figure>
+<svg viewBox="0 0 900 360" role="img" aria-labelledby="f9bt f9bd">
+  <title id="f9bt">Une page : des sections en colonnes ou en placement libre</title>
+  <desc id="f9bd">Une page est une pile de sections. La première est en colonnes : deux colonnes, chacune une pile de blocs ; sur téléphone, les colonnes passent l'une sous l'autre. La deuxième est en placement libre : les blocs sont posés à une position x et y, avec une largeur ; sur téléphone, ils se rangent du haut vers le bas. Chaque section et chaque bloc a des réglages de style.</desc>
+  <rect x="20" y="20" width="560" height="150" rx="14" fill="#efebff" stroke="#6c47ff"/>
+  <text x="36" y="44" class="t">Section en COLONNES</text>
+  <text x="36" y="64" class="s">style : fond, marges, largeur, animation…</text>
+  <rect x="36" y="78" width="320" height="80" rx="10" fill="#fff" stroke="#6c47ff"/>
+  <text x="50" y="100" class="s">colonne 1 (taille 2)</text>
+  <rect x="50" y="106" width="290" height="22" rx="6" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="195" y="122" text-anchor="middle" class="s">Titre</text>
+  <rect x="50" y="132" width="290" height="22" rx="6" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="195" y="148" text-anchor="middle" class="s">Texte (sous le titre)</text>
+  <rect x="368" y="78" width="196" height="80" rx="10" fill="#fff" stroke="#6c47ff"/>
+  <text x="380" y="100" class="s">colonne 2 (taille 1)</text>
+  <rect x="380" y="108" width="170" height="40" rx="8" fill="#e6f0ff" stroke="#2563eb"/>
+  <text x="465" y="133" text-anchor="middle" class="s">Bouton</text>
+  <rect x="20" y="190" width="560" height="150" rx="14" fill="#fdf2f8" stroke="#db2777"/>
+  <text x="36" y="214" class="t">Section LIBRE (hauteur 480 px)</text>
+  <rect x="60" y="232" width="200" height="40" rx="8" fill="#fff" stroke="#db2777"/>
+  <text x="160" y="257" text-anchor="middle" class="s">Titre : x 8 %, y 40 px</text>
+  <rect x="330" y="284" width="220" height="44" rx="8" fill="#fff" stroke="#db2777"/>
+  <text x="440" y="311" text-anchor="middle" class="s">Texte : x 55 %, y 140 px</text>
+  <rect x="620" y="20" width="260" height="320" rx="14" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="750" y="46" text-anchor="middle" class="t">Sur téléphone</text>
+  <rect x="660" y="64" width="180" height="30" rx="7" fill="#fff" stroke="#15803d"/>
+  <text x="750" y="84" text-anchor="middle" class="s">Titre</text>
+  <rect x="660" y="100" width="180" height="30" rx="7" fill="#fff" stroke="#15803d"/>
+  <text x="750" y="120" text-anchor="middle" class="s">Texte</text>
+  <rect x="660" y="136" width="180" height="30" rx="7" fill="#fff" stroke="#15803d"/>
+  <text x="750" y="156" text-anchor="middle" class="s">Bouton</text>
+  <rect x="660" y="200" width="180" height="30" rx="7" fill="#fff" stroke="#15803d"/>
+  <text x="750" y="220" text-anchor="middle" class="s">Titre (le plus haut)</text>
+  <rect x="660" y="236" width="180" height="30" rx="7" fill="#fff" stroke="#15803d"/>
+  <text x="750" y="256" text-anchor="middle" class="s">Texte</text>
+  <text x="750" y="300" text-anchor="middle" class="s">tout passe l'un sous l'autre,</text>
+  <text x="750" y="318" text-anchor="middle" class="s">dans l'ordre de lecture</text>
+</svg>
+<figcaption>Figure 9 bis — Une page (<code>MiseEnPage</code>) est une pile de sections. En <strong>colonnes</strong> : 1 à 4
+colonnes de blocs, aux largeurs relatives (2 + 1 = deux tiers et un tiers). En <strong>placement libre</strong> : chaque
+bloc a une position (x en %, y en pixels) et une largeur. En dessous de 760 px (colonnes) ou 900 px (libre), tout se
+range l'un sous l'autre, dans l'ordre de lecture — qui donne aussi le numéro de chaque bloc.</figcaption>
+</figure>
+<ul>
+  <li><strong>Glisser-déposer</strong> (<code>editeur-site.js</code>, « pointer events » : souris, doigt et stylet) :
+    une tuile de la palette se glisse sur la page (une ligne rose montre où elle tombera) ou s'ajoute d'un appui ; un bloc
+    se déplace par sa poignée ⠿ (ou en le tirant à la souris) ; en placement libre, on le tire où l'on veut (aimanté à
+    1 % et 4 px), on élargit par son bord, et la poignée du bas change la hauteur de la zone. Une image de l'ordinateur
+    glissée sur la page devient un bloc image.</li>
+  <li><strong>Écrire à l'écran :</strong> le titre, le texte et le bouton d'un bloc choisi s'écrivent directement dans la
+    page (<code>contenteditable</code>, en texte brut).</li>
+  <li><strong>Réglages d'un bloc :</strong> Contenu (les cases de <code>TypeBloc</code>), Style (alignement, taille et
+    police du texte, couleur, largeur, hauteur, marge intérieure, fond couleur / dégradé / image avec voile, coins, ombre,
+    bordure, verre dépoli, effet au survol), Animation (fondu, monte, glisse, zoom, rebond, flou → net ; délai, durée ;
+    bouton « Rejouer »).</li>
+  <li><strong>Réglages d'une section :</strong> colonnes ou libre, nombre et proportions des colonnes, hauteur de la zone
+    libre, fond (dont image fixe, effet de profondeur), largeur du contenu, hauteur (jusqu'à l'écran entier),
+    alignement vertical, marges, écart, couleur du texte, animation.</li>
+  <li><strong>Thème du site</strong> (<code>site.theme</code>) : six thèmes prêts (Océan, Dojo, Forêt, Soleil, Nuit,
+    Élégant), puis couleurs, polices (Bunny Fonts, un service européen qui ne suit pas les visiteurs), arrondi des
+    coins et style des boutons (pleins, contour, pilule).</li>
+  <li><strong>Enregistrement automatique</strong> un instant après chaque changement (POST JSON vers
+    <code>/site/pages/{n}/contenu</code>), <strong>Annuler / Refaire</strong> (Ctrl+Z, Ctrl+Y), Suppr, Ctrl+D (dupliquer).
+    Une case fautive (lien « javascript: »…) n'est pas gardée : le bloc devient rouge, avec le message dans ses réglages.</li>
+  <li><strong>Animations sur le site :</strong> <code>site.js</code> révèle chaque élément animé quand il arrive à l'écran
+    (<code>IntersectionObserver</code>). Sans JavaScript, ou si le visiteur a demandé moins de mouvements, tout est
+    visible d'emblée.</li>
+  <li><strong>Sûreté du style :</strong> un éditeur ne tape jamais de CSS. Chaque réglage est vérifié par
+    <code>StylesSite</code> (listes fermées, nombres bornés, couleurs « #rrggbb », images du site seulement) à
+    l'enregistrement <em>et</em> à l'affichage ; le CSS est fabriqué à partir de ces valeurs sûres (des classes et des
+    variables CSS). <code>site-styles.js</code> fait le même calcul pour l'aperçu en direct.</li>
+  <li><strong>Pages anciennes :</strong> une page faite avant l'éditeur visuel (une simple liste de blocs) se lit comme
+    une section d'une colonne ; rien n'est perdu. Migration <code>V10__editeur_visuel.sql</code> (colonne
+    <code>site_page.blocs</code> agrandie, colonne <code>site.theme</code>).</li>
+</ul>
+
 <h3>Les blocs</h3>
 <div class="tableau"><table>
   <thead><tr><th>Bloc</th><th>Cases</th><th>Ce que voit le visiteur</th></tr></thead>
@@ -824,9 +909,11 @@ s'appuie sur le Studio : un formulaire remplit une app, une liste en affiche une
 </table></div>
 <p>
   Les sortes de blocs et leurs cases sont décrites une seule fois, dans l'énumération <code>TypeBloc</code>.
-  L'éditeur (<code>site/page.html</code>) et la vérification (<code>BlocsService.verifier</code>) la lisent :
-  ajouter une case dans <code>TypeBloc</code> suffit pour qu'elle apparaisse à l'écran et soit vérifiée.
-  Comme les fiches du Studio, les blocs d'une page sont rangés ensemble en JSON (colonne <code>site_page.blocs</code>).
+  L'éditeur (qui la reçoit en JSON) et la vérification (<code>BlocsService.verifier</code>) la lisent :
+  ajouter une case dans <code>TypeBloc</code> suffit pour qu'elle apparaisse dans les réglages et soit vérifiée.
+  Toute la mise en page d'une page (sections, blocs, styles) est rangée en JSON dans la colonne
+  <code>site_page.blocs</code> ; son contenu public est dessiné par <code>public/page.html</code> et
+  <code>fragments/blocs-site.html</code>.
 </p>
 
 <h3>Les règles</h3>
@@ -1076,7 +1163,7 @@ curl -u site-k3x9q2...:CLE https://&lt;erp&gt;/api/annuaire/organisations/&lt;sl
   <tbody>
     <tr><td><code>domaine</code></td><td>Ce qui est enregistré en base. Une classe = une table.</td><td>Organisation, Utilisateur, Membre, AppInstallee, EvenementJournal, JetonCompte, Couleurs, StudioApp…, Site, SitePage, SiteImage, SiteEditeur, TypeBloc, SiteCode, SiteCodeApp, ConversationIa</td></tr>
     <tr><td><code>depot</code></td><td>Lire et écrire en base (Spring Data écrit les requêtes à partir du nom des méthodes).</td><td>MembreDepot.findByIdAndOrganisation</td></tr>
-    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, SiteService, BlocsService, SitePublicService, SiteCodeService, GrilleService, AtelierIaService, OutilsStudioIa, ClientClaude / ClientClaudeHttp (l'appel à Claude), Demarrage</td></tr>
+    <tr><td><code>service</code></td><td>Les règles : ce qui est permis, ce qui est interdit.</td><td>MembreService, CompteService, InvitationService, ReinitialisationService, JetonService, CourrielService, StudioService, AccesStudioService, SiteService, BlocsService, SitePublicService, SiteCodeService, MiseEnPage, StylesSite, GrilleService, AtelierIaService, OutilsStudioIa, ClientClaude / ClientClaudeHttp (l'appel à Claude), Demarrage</td></tr>
     <tr><td><code>securite</code></td><td>La connexion et les droits.</td><td>ConfigSecurite, ConfigConnexionUnique, ConfigApiApps, ClientsConnus, Droits, OrganisationCourante</td></tr>
     <tr><td><code>web</code></td><td>Les pages : une classe par écran, plus les formulaires (<code>web/formulaire</code>).</td><td>MembreController, LienParEmailController, FinDeSessionController, StudioController, SiteController, SitePublicController (le site public), SitesCodesController, StudioVuesController (le JSON des vues), AtelierIaController (l'Atelier IA), ModeleCommun, Flash, Dates ; <code>web/api</code> : AnnuaireApiController, StudioApiController, ErreursApi (l'API des apps et des sites codés, en JSON)</td></tr>
     <tr><td><code>erreur</code></td><td>Les erreurs expliquées et la fenêtre qui les affiche.</td><td>ErreurMetier, AccesRefuse, Introuvable, LienInvalide, GestionErreurs</td></tr>
@@ -1109,7 +1196,7 @@ curl -u site-k3x9q2...:CLE https://&lt;erp&gt;/api/annuaire/organisations/&lt;sl
 <p>Le schéma est écrit dans <code>V1__socle.sql</code>. En production, les tables sont dans le schéma
 PostgreSQL <code>erp</code> (voir <a href="#deploiement">Mettre en ligne</a>). L'étape 2 ajoute
 <code>V2__liens_par_email.sql</code>, l'étape 3 <code>V3__adresse_verifiee.sql</code>, l'étape 5 <code>V4__studio.sql</code>
-puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, l'étape 7 <code>V7__sites_codes.sql</code>, l'étape 8 <code>V8__vues_studio.sql</code> (colonne <code>studio_app.vue</code>) et <code>V9__atelier_ia.sql</code> (colonne <code>studio_app.brouillon</code>, table <code>atelier_ia</code>). Dix-sept tables :</p>
+puis <code>V5__droits_studio.sql</code>, l'étape 6 <code>V6__sites.sql</code>, l'étape 7 <code>V7__sites_codes.sql</code>, l'étape 8 <code>V8__vues_studio.sql</code> (colonne <code>studio_app.vue</code>) et <code>V9__atelier_ia.sql</code> (colonne <code>studio_app.brouillon</code>, table <code>atelier_ia</code>), puis <code>V10__editeur_visuel.sql</code> (colonne <code>site.theme</code>). Dix-sept tables :</p>
 <div class="tableau"><table>
   <thead><tr><th>Table</th><th>Contient</th><th>Lien</th></tr></thead>
   <tbody>
@@ -1325,6 +1412,7 @@ mvn spring-boot:run</code></pre>
     <tr><td><code>VuesStudioTest</code></td><td>l'app s'ouvre en tableur ; les données JSON ; une case modifiée, une date fausse refusée (message JSON), un champ obligatoire qu'on ne peut pas vider ; une ligne ajoutée (refusée sans le champ obligatoire) puis supprimée ; en consultation, lecture seule (403) ; le calendrier demande un champ date ; la vue principale se change (administrateurs seulement) ; le « + » du calendrier pré-remplit la date</td></tr>
     <tr><td><code>SiteCodeTest</code></td><td>les adresses sont analysées (http, localhost, « identifiant@ », « # » refusés) ; l'API du Studio respecte les droits (404 sans droit, 401 mauvaise clé, lecture, création, refus détaillé en JSON) ; un autre club ne peut pas permettre une app de ce club ; annuaire seulement si permis et seulement son club ; une nouvelle clé remplace l'ancienne et n'apparaît pas dans le texte du résultat ; un membre du club se connecte et reçoit organisation et role, une personne d'un autre club n'obtient rien ; pages réservées aux administrateurs</td></tr>
     <tr><td><code>SiteTest</code></td><td>le site est créé avec sa page d'accueil ; un simple membre ne le modifie pas, sauf éditeur choisi (qui ne publie pas) ; adresses des pages uniques ; chaque case des blocs est vérifiée (« javascript: » refusé) ; un formulaire exige le droit de modifier l'app ; une fausse image est refusée ; un site non publié est introuvable pour un visiteur mais visible en aperçu ; publié, le visiteur voit la page et l'image, un envoi incomplet revient avec son message, un robot est ignoré, un vrai envoi crée une fiche ; pages de gestion protégées</td></tr>
+    <tr><td><code>EditeurSiteTest</code></td><td>une page à l'ancien format est reprise (une section, sorte inconnue ignorée) ; une mise en page en deux sections est enregistrée : couleur et animation inventées retirées, rayon hors limites retiré, lien « javascript: » refusé avec son message, hauteur libre bornée, blocs libres rangés du haut vers le bas, ordre de lecture ; le site affiche grille, styles, animations et image de fond ; thèmes (modèle prêt, couleur personnalisée, police inconnue et valeurs fautives ignorées) ; l'éditeur s'ouvre avec ses données, un simple membre ne peut pas enregistrer, une page vide reste valide</td></tr>
     <tr><td><code>AtelierIaTest</code></td><td>avec un faux Claude : les outils construisent le brouillon (nom, trois champs, calendrier, une fiche) ; une fiche fautive est refusée avec son message et rien n'est ajouté ; les consignes décrivent le brouillon ; le brouillon est caché à un membre et absent des listes ; l'Atelier est réservé aux administrateurs et chacun ne voit que ses conversations ; la publication rend l'app visible et termine la conversation ; une panne garde le message, le suivant s'y ajoute ; le calendrier sans date est refusé ; l'abandon efface conversation et brouillon ; sans clé, l'Atelier l'explique et refuse de commencer</td></tr>
     <tr><td><code>AccesStudioTest</code></td><td>par défaut tout membre modifie ; une app cachée est introuvable sauf pour le trésorier choisi ; en consultation, la fiche est grisée et l'envoi refusé ; un accès particulier ne donne que plus ; un lien vers une app cachée ne révèle aucune fiche ; retirer un membre efface ses accès ; la page « Qui a accès » et ses envois sont réservés aux administrateurs (403), une valeur inconnue donne 400, un membre d'une autre organisation est introuvable</td></tr>
   </tbody>
@@ -1362,7 +1450,9 @@ mvn spring-boot:run</code></pre>
 <ul>
   <li>Vues des apps : tableur modifiable au clavier, calendrier du mois, cartes avec appeler / e-mail / WhatsApp, liste ; vue principale au choix ; migration <code>V8__vues_studio.sql</code>.</li>
   <li>Atelier IA : créer une app en discutant avec Claude, aperçu à chaque étape, brouillon caché jusqu'à la publication ; clé <code>ANTHROPIC_API_KEY</code> ; migration <code>V9__atelier_ia.sql</code>.</li>
-  <li>À venir : connecteur pour utiliser l'Atelier depuis son compte Claude, modèles d'apps prêtes (Contacts, Cotisations, Matériel, Inscriptions, Agenda), totaux et filtres, envoi d'e-mails groupés avec historique.</li>
+  <li>Éditeur visuel du site : glisser-déposer, sections en colonnes ou en placement libre, réglages de style et
+    animations, thèmes ; migration <code>V10__editeur_visuel.sql</code>.</li>
+  <li>À venir : nouveaux blocs du site (bannière, galerie et carrousel, cartes et chiffres, vidéo, plan, séparateurs), connecteur pour utiliser l'Atelier depuis son compte Claude, modèles d'apps prêtes (Contacts, Cotisations, Matériel, Inscriptions, Agenda), totaux et filtres, envoi d'e-mails groupés avec historique.</li>
 </ul>
 <h3>Étape 7 — les sites codés (décembre 2026)</h3>
 <ul>

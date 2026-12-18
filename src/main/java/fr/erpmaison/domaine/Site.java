@@ -44,6 +44,10 @@ public class Site {
     @Column(name = "cree_le", nullable = false)
     private Instant creeLe = Instant.now();
 
+    /** Le theme (couleurs, polices...), en JSON ; null : le theme de depart. Voir StylesSite. */
+    @Column(length = 2000)
+    private String theme;
+
     /** Pour JPA. */
     protected Site() {
     }
@@ -72,6 +76,20 @@ public class Site {
         this.titre = titre;
         this.description = description;
         this.couleur = couleur;
+    }
+
+    /** @return le theme en JSON, ou null pour le theme de depart */
+    public String getTheme() {
+        return theme;
+    }
+
+    /**
+     * Change le theme du site.
+     *
+     * @param theme le theme en JSON (deja verifie par StylesSite)
+     */
+    public void setTheme(String theme) {
+        this.theme = theme;
     }
 
     // ----------------------------------------------------------- accesseurs

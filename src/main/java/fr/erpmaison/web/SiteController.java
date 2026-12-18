@@ -1,32 +1,43 @@
 package fr.erpmaison.web;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.erpmaison.domaine.Couleurs;
 import fr.erpmaison.domaine.Membre;
 import fr.erpmaison.domaine.Site;
+import fr.erpmaison.domaine.SiteImage;
 import fr.erpmaison.domaine.SitePage;
 import fr.erpmaison.domaine.TypeBloc;
 import fr.erpmaison.securite.CompteConnecte;
 import fr.erpmaison.securite.Droits;
 import fr.erpmaison.service.AccesStudioService;
 import fr.erpmaison.service.BlocsService;
+import fr.erpmaison.service.MiseEnPage;
 import fr.erpmaison.service.SiteService;
+import fr.erpmaison.service.StylesSite;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * La gestion du site de l'organisation (administrateurs et editeurs choisis) :
- * reglages, pages, images, editeurs, et l'editeur de blocs de chaque page.
+ * reglages, pages, images, editeurs, et l'editeur visuel de chaque page
+ * (glisser-deposer : le navigateur envoie la mise en page en JSON).
  * Les regles sont dans {@link SiteService} et {@link BlocsService} ; le site
  * public, lui, est servi par {@link SitePublicController}.
  */
@@ -38,6 +49,7 @@ public class SiteController {
     private final SiteService sites;
     private final BlocsService blocs;
     private final AccesStudioService acces;
+    private final ObjectMapper json;
 
     /**
      * Constructeur appele par Spring, qui fournit lui-meme ses outils.
@@ -46,12 +58,15 @@ public class SiteController {
      * @param sites  les regles du site
      * @param blocs  les regles des blocs
      * @param acces  les apps du Studio que la personne peut choisir dans un bloc
+     * @param json   pour passer les donnees a l'editeur visuel
      */
-    public SiteController(Droits droits, SiteService sites, BlocsService blocs, AccesStudioService acces) {
+    public SiteController(Droits droits, SiteService sites, BlocsService blocs, AccesStudioService acces,
+                          ObjectMapper json) {
         this.droits = droits;
         this.sites = sites;
         this.blocs = blocs;
         this.acces = acces;
+        this.json = json;
     }
 
     // ======================================================= le site
@@ -156,16 +171,18 @@ public class SiteController {
     }
 
     /**
-     * L'editeur d'une page : ses reglages et ses blocs.
+     * L'editeur visuel d'une page : glisser-deposer, sections, styles, theme.
      *
      * @param compte la personne connectee
      * @param id     le numero de la page
      * @param model  le modele de la page
      * @return le gabarit site/page.html
+     * @throws JsonProcessingException si les donnees de l'editeur ne peuvent pas etre ecrites (jamais en pratique)
      */
     @GetMapping("/pages/{id}")
-    public String editeur(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id, Model model) {
-        return afficherEditeur(droits.membre(compte), id, null, model);
+    public String editeur(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id, Model model)
+            throws JsonProcessingException {
+        return afficherEditeur(droits.membre(compte), id, model);
     }
 
     /**
@@ -187,82 +204,54 @@ public class SiteController {
         return "redirect:/site/pages/" + id;
     }
 
-    // ====================================================== les blocs
+    // ============================================ l'editeur visuel (JSON)
 
     /**
-     * Ajoute un bloc vide a la fin de la page.
+     * Enregistre la mise en page construite dans l'editeur visuel (il
+     * l'envoie tout seul, quelques instants apres chaque changement).
      *
-     * @param compte la personne connectee
-     * @param id     le numero de la page
-     * @param type   la sorte de bloc
-     * @return l'editeur, place sur le nouveau bloc
+     * @param compte     la personne connectee
+     * @param id         le numero de la page
+     * @param miseEnPage les sections et les blocs, en JSON
+     * @return les cases refusees par bloc (le reste est enregistre), en JSON
      */
-    @PostMapping("/pages/{id}/blocs")
-    public String ajouterBloc(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
-                              @RequestParam TypeBloc type) {
-        int index = blocs.ajouter(droits.membre(compte), id, type);
-        return "redirect:/site/pages/" + id + "#bloc-" + index;
+    @PostMapping("/pages/{id}/contenu")
+    @ResponseBody
+    public BlocsService.Enregistrement enregistrerContenu(@AuthenticationPrincipal CompteConnecte compte,
+                                                          @PathVariable Long id,
+                                                          @RequestBody MiseEnPage miseEnPage) {
+        return blocs.enregistrer(droits.membre(compte), id, miseEnPage);
     }
 
     /**
-     * Enregistre les cases d'un bloc. En cas d'erreur, l'editeur revient avec
-     * ce qui a ete tape et un message sous chaque case fautive.
+     * Change le theme du site (couleurs, polices, coins, boutons).
      *
      * @param compte la personne connectee
-     * @param id     le numero de la page
-     * @param index  la place du bloc
-     * @param saisie ce que le formulaire du bloc envoie (nom de la case → valeur)
-     * @param model  le modele, si l'editeur doit etre reaffiche avec les erreurs
-     * @param flash  pour le message affiche ensuite
-     * @return l'editeur
+     * @param theme  les reglages du theme, en JSON
+     * @return le theme enregistre, complet, en JSON
      */
-    @PostMapping("/pages/{id}/blocs/{index}")
-    public String modifierBloc(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
-                               @PathVariable int index, @RequestParam Map<String, String> saisie, Model model,
-                               RedirectAttributes flash) {
-        Membre moi = droits.membre(compte);
-        try {
-            blocs.modifier(moi, id, index, saisie);
-        } catch (BlocsService.BlocInvalide refus) {
-            // On reaffiche ici (code 200) pour garder ce qui a ete tape.
-            model.addAttribute("erreurTitre", "Bloc non enregistré");
-            model.addAttribute("erreurMessage", refus.getMessage());
-            return afficherEditeur(moi, id, refus, model);
-        }
-        flash.addFlashAttribute("info", "Bloc enregistré.");
-        return "redirect:/site/pages/" + id + "#bloc-" + index;
+    @PostMapping("/theme")
+    @ResponseBody
+    public Map<String, String> changerTheme(@AuthenticationPrincipal CompteConnecte compte,
+                                            @RequestBody Map<String, String> theme) {
+        return blocs.changerTheme(droits.membre(compte), theme);
     }
 
     /**
-     * Fait monter un bloc d'une place.
+     * Recoit une image depuis l'editeur visuel (glissee ou choisie), et
+     * renvoie son numero pour l'utiliser tout de suite.
      *
-     * @param compte la personne connectee
-     * @param id     le numero de la page
-     * @param index  la place du bloc
-     * @return l'editeur
+     * @param compte  la personne connectee
+     * @param fichier le fichier envoye
+     * @return { "id": numero, "nom": nom du fichier }, en JSON
+     * @throws IOException si le fichier ne peut pas etre lu
      */
-    @PostMapping("/pages/{id}/blocs/{index}/monter")
-    public String monterBloc(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
-                             @PathVariable int index) {
-        blocs.monter(droits.membre(compte), id, index);
-        return "redirect:/site/pages/" + id + "#bloc-" + Math.max(0, index - 1);
-    }
-
-    /**
-     * Supprime un bloc.
-     *
-     * @param compte la personne connectee
-     * @param id     le numero de la page
-     * @param index  la place du bloc
-     * @param flash  pour le message affiche ensuite
-     * @return l'editeur
-     */
-    @PostMapping("/pages/{id}/blocs/{index}/suppression")
-    public String supprimerBloc(@AuthenticationPrincipal CompteConnecte compte, @PathVariable Long id,
-                                @PathVariable int index, RedirectAttributes flash) {
-        blocs.supprimer(droits.membre(compte), id, index);
-        flash.addFlashAttribute("info", "Bloc supprimé.");
-        return "redirect:/site/pages/" + id;
+    @PostMapping("/images/envoi")
+    @ResponseBody
+    public Map<String, Object> envoyerImage(@AuthenticationPrincipal CompteConnecte compte,
+                                            @RequestParam("fichier") MultipartFile fichier) throws IOException {
+        SiteImage image = sites.ajouterImage(droits.membre(compte), fichier.getOriginalFilename(), fichier.getBytes());
+        return Map.of("id", image.getId(), "nom", image.getNom());
     }
 
     // ===================================================== les images
@@ -336,24 +325,44 @@ public class SiteController {
     // ========================================================= outils
 
     /**
-     * Prepare l'editeur d'une page.
+     * Prepare l'editeur visuel d'une page : tout ce dont il a besoin est
+     * passe en un seul paquet JSON (attribut data-donnees), lu par editeur-site.js.
      *
      * @param moi   le membre connecte
      * @param id    le numero de la page
-     * @param refus un bloc refuse a reafficher avec ses erreurs, ou null
      * @param model le modele de la page
      * @return le gabarit site/page.html
+     * @throws JsonProcessingException si les donnees ne peuvent pas etre ecrites en JSON (jamais en pratique)
      */
-    private String afficherEditeur(Membre moi, Long id, BlocsService.BlocInvalide refus, Model model) {
+    private String afficherEditeur(Membre moi, Long id, Model model) throws JsonProcessingException {
         SitePage page = sites.page(moi, id);
+        Site site = page.getSite();
+        Map<String, Object> donnees = new LinkedHashMap<>();
+        donnees.put("page", Map.of("id", page.getId(), "titre", page.getTitre(), "chemin", page.getChemin(),
+                "dansMenu", page.isDansMenu()));
+        donnees.put("miseEnPage", blocs.miseEnPage(page));
+        donnees.put("theme", blocs.theme(site));
+        donnees.put("themes", StylesSite.THEMES);
+        donnees.put("polices", StylesSite.POLICES.keySet());
+        donnees.put("adresse", "/s/" + site.getOrganisation().getSlug());
+        donnees.put("images", sites.galerie(site).stream()
+                .map(image -> Map.of("id", image.getId(), "nom", image.getNom())).toList());
+        donnees.put("pages", sites.pagesDe(site).stream()
+                .map(p -> Map.of("chemin", p.getChemin(), "titre", p.getTitre())).toList());
+        donnees.put("apps", acces.visibles(moi).stream()
+                .map(v -> Map.of("id", v.app().getId(), "nom", v.app().getNom(),
+                        "modifiable", v.niveau().peutModifier())).toList());
+        List<Map<String, Object>> types = new ArrayList<>();
+        for (TypeBloc type : TypeBloc.values()) {
+            types.add(Map.of("nom", type.name(), "libelle", type.getLibelle(), "aide", type.getAide(),
+                    "cases", type.getCases().stream().map(c -> Map.of("nom", c.nom(), "libelle", c.libelle(),
+                            "sorte", c.sorte().name(), "obligatoire", c.obligatoire())).toList()));
+        }
+        donnees.put("types", types);
         model.addAttribute("page", page);
-        model.addAttribute("site", page.getSite());
-        model.addAttribute("blocs", blocs.blocs(page));
-        model.addAttribute("types", TypeBloc.values());
-        model.addAttribute("galerie", sites.galerie(page.getSite()));
-        model.addAttribute("pages", sites.pagesDe(page.getSite()));
-        model.addAttribute("appsStudio", acces.visibles(moi));
-        model.addAttribute("refus", refus);
+        model.addAttribute("site", site);
+        model.addAttribute("donnees", json.writeValueAsString(donnees));
+        model.addAttribute("polices", StylesSite.adressePolices(blocs.theme(site), true));
         return "site/page";
     }
 }

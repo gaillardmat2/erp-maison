@@ -82,9 +82,37 @@ public class SitePublicService {
      * @param blocs   ses blocs prets a afficher (les blocs incomplets n'y sont pas)
      * @param adresse le debut des adresses du site (« /s/aiki-jutsu-ciney »)
      * @param apercu  true si le site n'est pas publie (seul un editeur le voit)
+     * @param sections    les sections de la page, avec leurs blocs et leurs styles
+     * @param theme       les variables CSS du theme (couleurs, polices...)
+     * @param classeTheme la classe du style des boutons du theme
+     * @param polices     l'adresse de la feuille des polices du theme
      */
     public record PagePublique(Site site, SitePage page, List<SitePage> menu, List<BlocAffiche> blocs,
-                               String adresse, boolean apercu) {
+                               String adresse, boolean apercu, List<SectionAffichee> sections, String theme,
+                               String classeTheme, String polices) {
+    }
+
+    /**
+     * Une section de la page, prete a afficher.
+     *
+     * @param id       son identifiant (ancre « #s-... »)
+     * @param libre    true en placement libre, false en colonnes
+     * @param css      ses classes et ses variables CSS (fond, marges...), plus la
+     *                 grille des colonnes (--colonnes) ou la hauteur de la zone libre
+     * @param colonnes COLONNES : les colonnes et leurs blocs
+     * @param elements LIBRE : les blocs, du haut vers le bas
+     */
+    public record SectionAffichee(String id, boolean libre, StylesSite.Css css, List<List<ElementAffiche>> colonnes,
+                                  List<ElementAffiche> elements) {
+    }
+
+    /**
+     * Un bloc pret a afficher, avec son style.
+     *
+     * @param bloc le bloc et ce qu'il faut pour l'afficher
+     * @param css  ses classes et ses variables CSS (plus sa position en placement libre)
+     */
+    public record ElementAffiche(BlocAffiche bloc, StylesSite.Css css) {
     }
 
     /**
@@ -151,18 +179,83 @@ public class SitePublicService {
         }
         String adresse = "/s/" + site.getOrganisation().getSlug();
         List<BlocAffiche> affiches = new ArrayList<>();
-        List<BlocsService.Bloc> blocs = blocsService.blocs(page);
         // Les numeros des images, lus une fois sans leur contenu (projection).
         Set<Long> imagesDuSite = siteService.numerosImages(site);
-        for (int i = 0; i < blocs.size(); i++) {
-            BlocAffiche affiche = preparer(site, adresse, imagesDuSite, i, blocs.get(i),
-                    refus != null && refus.index() == i ? refus : null);
-            if (affiche != null) {
-                affiches.add(affiche);
+        List<SectionAffichee> sections = new ArrayList<>();
+        // Le numero d'un bloc : sa place dans l'ordre de lecture (comme BlocsService.places).
+        int[] compteur = {0};
+        for (MiseEnPage.Section section : blocsService.miseEnPage(page).sections()) {
+            boolean libre = MiseEnPage.LIBRE.equals(section.mode());
+            // Le style est reverifie ici aussi : seules des valeurs connues deviennent du CSS, et une
+            // image de fond retiree de la galerie entre-temps est simplement ignoree.
+            StylesSite.Css cssSection = StylesSite.cssSection(
+                    StylesSite.verifierSection(section.style(), imagesDuSite), adresse);
+            List<List<ElementAffiche>> colonnes = new ArrayList<>();
+            List<ElementAffiche> elements = new ArrayList<>();
+            String disposition;
+            if (libre) {
+                for (MiseEnPage.Element element : section.dansLOrdre()) {
+                    ajouter(elements, element, true, site, adresse, imagesDuSite, compteur, refus, affiches);
+                }
+                disposition = "--hauteur-libre:" + section.hauteur() + "px;";
+            } else {
+                StringBuilder grille = new StringBuilder();
+                for (MiseEnPage.Colonne colonne : section.colonnes() == null ? List.<MiseEnPage.Colonne>of()
+                        : section.colonnes()) {
+                    if (colonne == null) {
+                        continue; // JSON abime : on saute (meme regle que MiseEnPage.dansLOrdre)
+                    }
+                    List<ElementAffiche> dedans = new ArrayList<>();
+                    for (MiseEnPage.Element element : colonne.elements() == null ? List.<MiseEnPage.Element>of()
+                            : colonne.elements()) {
+                        ajouter(dedans, element, false, site, adresse, imagesDuSite, compteur, refus, affiches);
+                    }
+                    colonnes.add(dedans);
+                    grille.append(Math.max(1, Math.min(3, colonne.taille()))).append("fr ");
+                }
+                disposition = "--colonnes:" + (grille.isEmpty() ? "1fr" : grille.toString().trim()) + ";";
             }
+            sections.add(new SectionAffichee(section.id(), libre,
+                    new StylesSite.Css(cssSection.classes(), cssSection.css() + disposition), colonnes, elements));
         }
         List<SitePage> menu = toutes.stream().filter(SitePage::isDansMenu).toList();
-        return new PagePublique(site, page, menu, affiches, adresse, !site.isPublie());
+        Map<String, String> theme = blocsService.theme(site);
+        return new PagePublique(site, page, menu, affiches, adresse, !site.isPublie(), sections,
+                StylesSite.cssTheme(theme), StylesSite.classeTheme(theme), StylesSite.adressePolices(theme, false));
+    }
+
+    /**
+     * Prepare un bloc de la mise en page et l'ajoute a sa section, s'il est
+     * d'une sorte connue et complet.
+     *
+     * @param dans         la liste ou l'ajouter (une colonne, ou la zone libre)
+     * @param element      le bloc tel que range
+     * @param libre        true en placement libre (sa position est ajoutee au CSS)
+     * @param site         le site
+     * @param adresse      le debut des adresses du site
+     * @param imagesDuSite les numeros des images du site
+     * @param compteur     le numero du prochain bloc (augmente ici)
+     * @param refus        un formulaire a reafficher avec ses erreurs, ou null
+     * @param affiches     tous les blocs affiches de la page (on y ajoute celui-ci)
+     */
+    private void ajouter(List<ElementAffiche> dans, MiseEnPage.Element element, boolean libre, Site site,
+                         String adresse, Set<Long> imagesDuSite, int[] compteur, Refus refus,
+                         List<BlocAffiche> affiches) {
+        BlocsService.Bloc bloc = BlocsService.bloc(element);
+        if (bloc == null) {
+            return; // sorte inconnue : elle ne compte pas dans les numeros
+        }
+        int index = compteur[0]++;
+        BlocAffiche affiche = preparer(site, adresse, imagesDuSite, index, bloc,
+                refus != null && refus.index() == index ? refus : null);
+        if (affiche == null) {
+            return; // bloc incomplet : il n'apparait pas
+        }
+        affiches.add(affiche);
+        StylesSite.Css css = StylesSite.cssBloc(StylesSite.verifierBloc(element.style(), imagesDuSite), adresse);
+        String position = libre ? "--x:" + (int) element.x() + "%;--y:" + (int) element.y() + "px;--l:"
+                + (int) element.l() + "%;" : "";
+        dans.add(new ElementAffiche(affiche, new StylesSite.Css(css.classes(), css.css() + position)));
     }
 
     /**

@@ -1,0 +1,282 @@
+/*
+  L'habillage de l'editeur visuel du site (site/page.html, editeur-site.js) :
+  la barre du haut, les deux panneaux, la toile au milieu, et tout ce qui sert
+  a editer sur la page (contours, barres d'outils, poignees, ligne de depot).
+  Les couleurs de l'interface viennent de erp.css (clair et sombre) ; la page
+  elle-meme (la toile) est dessinee par site.css avec le theme du site.
+*/
+
+body.corps-editeur { margin: 0; overflow: hidden; background: var(--fond); }
+
+.editeur {
+    height: 100vh; height: 100dvh;
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr) 330px;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "haut haut haut" "blocs toile reglages";
+}
+
+/* ---------------------------------------------------------- barre du haut */
+
+.barre-haut {
+    grid-area: haut; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--bordure);
+    position: relative; z-index: 30;
+}
+.bouton-discret {
+    border: 0; background: transparent; color: var(--texte); font: inherit; padding: 6px 10px;
+    border-radius: 8px; cursor: pointer; text-decoration: none; font-size: 15px;
+}
+.bouton-discret:hover { background: var(--surface-douce); }
+.page-reglages { position: relative; }
+.page-reglages summary {
+    list-style: none; cursor: pointer; font-weight: 700; padding: 6px 10px; border-radius: 8px;
+}
+.page-reglages summary::-webkit-details-marker { display: none; }
+.page-reglages summary:hover { background: var(--surface-douce); }
+.page-reglages[open] form {
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: 280px;
+    display: grid; gap: 8px; padding: 14px; background: var(--surface);
+    border: 1px solid var(--bordure); border-radius: 12px; box-shadow: var(--ombre);
+}
+.bascule-page { display: flex; gap: 8px; align-items: center; }
+.appareils { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-douce); margin: 0 auto; }
+.appareils button {
+    border: 0; background: transparent; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 16px; color: var(--texte);
+}
+.appareils button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.actions-haut { display: flex; align-items: center; gap: 6px; }
+.statut { font-size: 13px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.statut[data-sorte="ok"] { background: var(--succes-doux); color: var(--succes); }
+.statut[data-sorte="attente"] { background: var(--surface-douce); color: var(--texte-discret); }
+.statut[data-sorte="erreur"] { background: var(--danger-doux); color: var(--danger); }
+
+/* --------------------------------------------------------------- panneaux */
+
+.panneau {
+    background: var(--surface); overflow-y: auto; padding: 16px; min-height: 0;
+    scrollbar-width: thin;
+}
+.panneau-blocs { grid-area: blocs; border-right: 1px solid var(--bordure); }
+.panneau-reglages { grid-area: reglages; border-left: 1px solid var(--bordure); }
+.panneau h2 { font-size: 16px; margin: 0 0 6px; }
+.panneau .aide { font-size: 13px; color: var(--texte-discret); margin: 6px 0 12px; }
+
+.palette { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+.tuile {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px;
+    border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface-douce);
+    color: var(--texte); font: inherit; font-size: 13px; font-weight: 600; cursor: grab;
+    touch-action: none; user-select: none; transition: transform .15s, border-color .15s, box-shadow .15s;
+    height: auto; min-height: 0;
+}
+.tuile:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(108, 71, 255, .18); }
+.tuile .icone {
+    font-size: 20px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px;
+    background: linear-gradient(135deg, #6c47ff, #db2777); color: #fff;
+}
+.tuile:nth-child(2n) .icone { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+.tuile:nth-child(3n) .icone { background: linear-gradient(135deg, #f97316, #db2777); }
+.tuile:nth-child(4n) .icone { background: linear-gradient(135deg, #10b981, #0ea5e9); }
+
+/* Les reglages */
+.onglets-reglages { display: flex; gap: 4px; padding: 3px; background: var(--surface-douce); border-radius: 10px; margin: 10px 0 12px; }
+.onglets-reglages button {
+    flex: 1; border: 0; background: transparent; padding: 7px 6px; border-radius: 8px; font: inherit; font-size: 14px;
+    font-weight: 600; color: var(--texte-second); cursor: pointer;
+}
+.onglets-reglages button[aria-selected="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
+.corps-reglages { display: grid; gap: 12px; }
+.groupe-reglages { border: 1px solid var(--bordure); border-radius: 12px; padding: 10px 12px 12px; margin: 0; display: grid; gap: 10px; }
+.groupe-reglages legend { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); padding: 0 6px; }
+.reglage { display: grid; gap: 5px; font-size: 14px; }
+.reglage .libelle { font-weight: 600; color: var(--texte-second); font-size: 13px; }
+.reglage.en-erreur input, .reglage.en-erreur select, .reglage.en-erreur textarea { border-color: var(--danger); }
+.erreur-reglage { color: var(--danger); font-size: 13px; }
+.boutons-reglage { display: flex; flex-wrap: wrap; gap: 4px; }
+.boutons-reglage button, .bouton-rejouer {
+    border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); border-radius: 8px;
+    padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.boutons-reglage button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-encre); }
+.bouton-rejouer { justify-self: start; font-weight: 700; color: var(--accent); }
+.curseur { display: flex; align-items: center; gap: 8px; }
+.curseur input { flex: 1; accent-color: var(--accent); }
+.curseur output { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--texte-discret); }
+.couleur { display: flex; align-items: center; gap: 8px; }
+.couleur input[type=color] { width: 44px; height: 32px; border: 1px solid var(--bordure); border-radius: 8px; padding: 2px; background: var(--surface); }
+.reglage.bascule { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.reglage.bascule input { width: 18px; height: 18px; accent-color: var(--accent); }
+.deux-champs { display: grid; gap: 6px; }
+.reglages-vide { color: var(--texte-second); }
+
+.galerie-editeur { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.galerie-editeur button { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; aspect-ratio: 1; background: var(--surface-douce); }
+.galerie-editeur button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-doux); }
+.galerie-editeur img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.envoi-image {
+    display: grid; place-items: center; aspect-ratio: 1; border: 2px dashed var(--bordure-forte); border-radius: 8px;
+    font-size: 12px; font-weight: 700; color: var(--accent); cursor: pointer; text-align: center;
+}
+.envoi-image input { display: none; }
+.envoi-image.en-cours { opacity: .5; }
+
+/* ------------------------------------------------------------------ toile */
+
+.zone-toile {
+    grid-area: toile; overflow: auto; min-height: 0; padding: 24px;
+    background: radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 40%),
+                var(--surface-douce);
+}
+/* La largeur (celle de l'appareil choisi) et l'echelle sont posees par editeur-site.js. */
+#toile {
+    margin: 0 auto; min-height: calc(100% - 8px);
+    border-radius: 14px; box-shadow: 0 20px 60px rgba(15, 23, 42, .18); overflow: clip;
+    transition: max-width .3s ease;
+}
+
+/* Les sections dans l'editeur : un contour au survol, une barre d'outils. */
+.editeur-section { outline: 2px solid transparent; outline-offset: -2px; transition: outline-color .15s; }
+.editeur-section:hover { outline-color: color-mix(in srgb, #6c47ff 40%, transparent); }
+.editeur-section.choisie { outline: 3px solid #6c47ff; }
+.barre-section {
+    position: absolute; top: 8px; right: 8px; z-index: 6; display: flex; align-items: center; gap: 2px;
+    padding: 3px; border-radius: 10px; background: #1b1d2a; color: #fff; opacity: 0; transition: opacity .15s;
+    font-family: system-ui, sans-serif; font-size: 13px;
+}
+.editeur-section:hover > .barre-section, .editeur-section.choisie > .barre-section { opacity: 1; }
+.barre-section .nom-section { padding: 0 8px; opacity: .8; }
+.barre-section button, .barre-bloc button {
+    border: 0; background: transparent; color: #fff; min-width: 30px; height: 30px; border-radius: 7px;
+    cursor: pointer; font-size: 14px;
+}
+.barre-section button:hover, .barre-bloc button:hover { background: rgba(255, 255, 255, .18); }
+.barre-section button:disabled { opacity: .35; cursor: default; }
+
+.ajout-section { position: relative; height: 0; display: flex; justify-content: center; z-index: 8; }
+.ajout-section > button {
+    position: absolute; top: -15px; border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer;
+    background: linear-gradient(135deg, #6c47ff, #db2777); color: #fff; font: 700 13px system-ui, sans-serif;
+    box-shadow: 0 6px 18px rgba(108, 71, 255, .35); opacity: 0; transform: scale(.9); transition: opacity .15s, transform .15s;
+}
+#toile:hover .ajout-section > button, .ajout-section > button:focus-visible { opacity: .9; transform: none; }
+.ajout-section:first-child > button { top: 8px; }
+.ajout-section:last-child { height: 56px; align-items: center; }
+.ajout-section:last-child > button { position: static; opacity: 1; transform: none; }
+.choix-section {
+    position: absolute; top: 22px; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    padding: 10px; width: min(460px, 92vw); background: var(--surface); color: var(--texte);
+    border: 1px solid var(--bordure); border-radius: 14px; box-shadow: var(--ombre); font-family: system-ui, sans-serif;
+}
+.choix-section button {
+    display: grid; gap: 2px; justify-items: center; border: 1px solid var(--bordure); background: var(--surface-douce);
+    border-radius: 10px; padding: 10px 4px; cursor: pointer; color: var(--texte); font: inherit; font-size: 12px;
+}
+.choix-section button:hover { border-color: var(--accent); }
+.choix-section .icone { font-size: 18px; letter-spacing: -2px; color: var(--accent); }
+
+/* Les blocs dans l'editeur */
+.editeur-bloc { cursor: pointer; outline: 2px dashed transparent; outline-offset: 4px; }
+.editeur-bloc:hover { outline-color: color-mix(in srgb, #6c47ff 55%, transparent); }
+.editeur-bloc.choisi { outline: 2px solid #6c47ff; z-index: 5; }
+.editeur-bloc.a-corriger { outline: 2px solid #d92d33; }
+.zone-libre .editeur-bloc { touch-action: none; cursor: move; }
+.barre-bloc {
+    position: absolute; bottom: calc(100% + 8px); left: -2px; z-index: 7; display: flex; align-items: center; gap: 2px;
+    padding: 3px 4px; border-radius: 9px; background: #6c47ff; color: #fff; white-space: nowrap;
+    font: 600 12px system-ui, sans-serif; box-shadow: 0 6px 18px rgba(108, 71, 255, .35);
+}
+.barre-bloc span { padding: 0 6px; }
+.barre-bloc .poignee { cursor: grab; touch-action: none; font-size: 16px; }
+.poignee-largeur {
+    position: absolute; top: 50%; right: -9px; width: 14px; height: 38px; transform: translateY(-50%);
+    border-radius: 7px; background: #fff; border: 2px solid #6c47ff; cursor: ew-resize; touch-action: none; z-index: 8;
+}
+.poignee-hauteur {
+    position: absolute; left: 50%; bottom: -6px; width: 56px; height: 12px; transform: translateX(-50%);
+    border-radius: 6px; background: #6c47ff; cursor: ns-resize; touch-action: none; opacity: .6; z-index: 6;
+}
+.poignee-hauteur:hover { opacity: 1; }
+/* La zone libre montre une grille discrete, pour aider a aligner. */
+.zone-libre {
+    background-image: radial-gradient(circle, color-mix(in srgb, #6c47ff 22%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px; outline: 1px dashed color-mix(in srgb, #6c47ff 30%, transparent);
+}
+.colonne-site.editeur-colonne { min-height: 70px; border-radius: 10px; }
+.colonne-vide {
+    margin: 0; padding: 22px 10px; text-align: center; font: 600 13px system-ui, sans-serif;
+    color: color-mix(in srgb, currentColor 55%, transparent);
+    border: 2px dashed color-mix(in srgb, currentColor 25%, transparent); border-radius: 10px;
+}
+.invite-editeur { color: color-mix(in srgb, currentColor 60%, transparent); font-style: italic; }
+.vide-editeur { opacity: .45; }
+.texte-editeur { white-space: pre-wrap; }
+[contenteditable] { outline: none; cursor: text; caret-color: #6c47ff; }
+[contenteditable]:focus { background: color-mix(in srgb, #6c47ff 8%, transparent); border-radius: 6px; }
+
+/* Glisser-deposer */
+body.glisse-en-cours, body.glisse-en-cours * { user-select: none; cursor: grabbing !important; }
+.fantome {
+    position: fixed; top: 0; left: 0; z-index: 100; pointer-events: none; padding: 8px 14px; border-radius: 10px;
+    background: #6c47ff; color: #fff; font: 700 13px system-ui, sans-serif; box-shadow: 0 12px 30px rgba(108, 71, 255, .45);
+}
+.ligne-depot { height: 4px; border-radius: 2px; background: #db2777; box-shadow: 0 0 0 3px rgba(219, 39, 119, .2); margin: 2px 0; }
+.ligne-depot.point-libre { position: absolute; width: 18px; height: 18px; border-radius: 50%; margin: 0; }
+
+/* ------------------------------------------------------------------ theme */
+
+.dialogue-theme {
+    width: min(640px, 94vw); max-height: 90vh; border: 0; border-radius: 18px; padding: 20px;
+    background: var(--surface); color: var(--texte); box-shadow: var(--ombre);
+}
+.dialogue-theme::backdrop { background: var(--voile); }
+.tete-theme { display: flex; justify-content: space-between; align-items: center; }
+.tete-theme h2 { margin: 0; }
+.corps-theme { display: grid; gap: 14px; }
+.modeles-theme { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.modele-theme {
+    display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 2px solid transparent; cursor: pointer;
+    text-align: left; font-size: 17px; box-shadow: 0 4px 14px rgba(0, 0, 0, .1);
+}
+.modele-theme[aria-pressed="true"] { border-color: var(--accent); }
+.modele-theme .pastilles { display: flex; gap: 4px; }
+.modele-theme .pastilles span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .1); }
+
+/* ----------------------------------------------- petits ecrans (Fold plie) */
+
+.barre-bas { display: none; }
+@media (max-width: 980px) {
+    .editeur { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-areas: "haut" "toile" "bas"; }
+    .panneau {
+        position: fixed; left: 0; right: 0; bottom: 56px; max-height: 62vh; z-index: 25;
+        border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .25);
+        transform: translateY(110%); transition: transform .25s ease;
+    }
+    .panneau-blocs, .panneau-reglages { border: 0; }
+    .editeur.blocs-ouverts .panneau-blocs, .editeur.reglages-ouverts .panneau-reglages { transform: none; }
+    .barre-bas {
+        grid-area: bas; display: flex; gap: 8px; padding: 8px; background: var(--surface);
+        border-top: 1px solid var(--bordure); z-index: 30;
+    }
+    .barre-bas button {
+        flex: 1; border: 0; border-radius: 12px; padding: 10px; font: inherit; font-weight: 700; cursor: pointer;
+        background: var(--accent-doux); color: var(--accent);
+    }
+    .zone-toile { padding: 10px; }
+    .palette { grid-template-columns: repeat(4, 1fr); }
+    .appareils button { padding: 5px 8px; }
+}
+@media (max-width: 560px) {
+    .actions-haut .bouton { padding: 6px 10px; font-size: 14px; }
+    .statut { display: none; }
+}
+.dialogue-theme .groupe-reglages { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+
+/* Les messages apres « Enregistrer » (reglages de la page) : une bulle en haut, au milieu. */
+.messages-editeur { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 60; width: min(480px, 92vw); }
+.messages-editeur:empty, .messages-editeur .messages:empty { display: none; }
+/* « Ecran entier » : dans l'editeur, la hauteur de la fenetre n'est pas celle de la page ; on montre une hauteur type. */
+.editeur .section-site.hauteur-ecran { min-height: 760px; }
+/* Sur telephone, la palette doit pouvoir defiler au doigt : on y ajoute les blocs d'un appui. */
+@media (max-width: 980px) { .tuile { touch-action: pan-y; } }
