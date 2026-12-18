@@ -548,3 +548,78 @@ textarea.grille-saisie { position: absolute; width: 320px; min-height: 120px; z-
 .case-a-cocher { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin-right: 8px; }
 #atelier-publier { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #atelier-publier[hidden] { display: none; }
+
+/* ------------------------------------------------- les modeles d'apps (Studio) */
+
+/* Une carte par modele : sa couleur en bandeau a gauche et en fond de son icone. */
+.modeles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.modele {
+    display: flex; flex-direction: column; gap: 10px; padding: 16px;
+    background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px;
+    border-left: 6px solid var(--couleur, var(--accent)); box-shadow: 0 4px 14px rgba(31, 27, 74, 0.06);
+}
+.modele-tete { display: flex; gap: 12px; align-items: flex-start; }
+.modele-tete h3 { margin: 0 0 2px; font-size: 17px; }
+.modele-tete p { margin: 0; }
+.modele-icone {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border-radius: 12px; font-size: 24px;
+    background: color-mix(in srgb, var(--couleur, var(--accent)) 16%, var(--surface));
+}
+.modele-champs summary { cursor: pointer; color: var(--texte-second); font-size: 14px; }
+.modele-champs ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.modele-champs li { display: flex; justify-content: space-between; gap: 8px; }
+.modele .bouton { margin-top: auto; background: var(--couleur, var(--accent)); border-color: transparent; }
+.modele .bouton:hover { background: var(--couleur, var(--accent)); border-color: transparent; filter: brightness(1.1); }
+
+/* ------------------------------------------- filtres et totaux des apps (Studio) */
+
+/* La barre des filtres (studio-filtres.js) : une pastille par filtre, puis « ＋ Filtrer ». */
+.vue-filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.filtre-actif {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 12px; border-radius: 999px;
+    background: var(--accent-doux); color: var(--accent-survol); font-size: 14px; font-weight: 600;
+}
+.filtre-nom { white-space: nowrap; }
+/* Les listes des filtres gardent leur taille (les autres listes du site prennent toute la largeur). */
+.vue-filtres select { width: auto; min-height: 0; }
+.filtre-actif select {
+    border: 0; background: transparent; color: inherit; font: inherit; padding: 4px 2px; cursor: pointer;
+    max-width: 220px;
+}
+.filtre-retirer {
+    width: 28px; height: 28px; border: 0; border-radius: 50%; cursor: pointer;
+    background: transparent; color: inherit; font-size: 18px; line-height: 1;
+}
+.filtre-retirer:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.filtre-ajout {
+    padding: 6px 12px; border: 1px dashed var(--bordure-forte); border-radius: 999px;
+    background: var(--surface); color: var(--texte-second); font: inherit; font-size: 14px; cursor: pointer;
+}
+.filtre-ajout:hover { border-color: var(--accent); color: var(--accent); }
+.filtres-effacer {
+    border: 0; background: none; padding: 4px; cursor: pointer;
+    color: var(--texte-discret); font: inherit; font-size: 14px; text-decoration: underline;
+}
+
+/* Les totaux des fiches affichees : une petite tuile coloree par champ. */
+.vue-totaux { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+.total {
+    display: flex; flex-direction: column; gap: 2px; min-width: 140px; padding: 10px 14px;
+    border-radius: 12px; border: 1px solid var(--bordure);
+    background: color-mix(in srgb, var(--couleur-total, var(--accent)) 9%, var(--surface));
+    border-left: 4px solid var(--couleur-total, var(--accent));
+}
+.total-nombre { --couleur-total: #0d9488; }
+.total-oui-non { --couleur-total: #16a34a; }
+.total-choix { --couleur-total: #d97706; }
+.total-nom { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--texte-second); }
+.total-valeur { font-size: 22px; font-variant-numeric: tabular-nums; color: var(--texte); }
+.total-detail { font-size: 13px; color: var(--texte-second); }
+
+/* La ligne « Σ » du tableur : collee en bas de la zone qui defile. */
+.grille tfoot td, .grille tfoot th {
+    position: sticky; bottom: 0; z-index: 1; height: 38px;
+    background: var(--surface-douce); font-weight: 700; border-top: 2px solid var(--bordure-forte);
+}
+.grille tfoot .grille-numero { z-index: 2; }

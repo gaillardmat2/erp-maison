@@ -36,6 +36,38 @@
         </p>
     </section>
 
+    <!-- Les modeles (ModelesApps) : une app toute prete en un clic, avec ses champs et sa vue. -->
+    <section th:if="${moi.peutAdministrer()}" aria-labelledby="titre-modeles">
+        <h2 id="titre-modeles" class="titre-section">Partir d'un modèle</h2>
+        <div class="modeles">
+            <form th:each="m : ${modeles}" th:action="@{/studio/modeles/{code}(code=${m.code})}" method="post"
+                  class="modele" th:style="'--couleur:' + ${m.couleur}">
+                <div class="modele-tete">
+                    <span class="modele-icone" aria-hidden="true" th:text="${m.icone}">💶</span>
+                    <div>
+                        <h3 th:text="${m.nom}">Cotisations</h3>
+                        <p class="aide" th:text="${m.description}">Qui a payé sa cotisation</p>
+                    </div>
+                </div>
+                <details class="modele-champs">
+                    <summary th:text="${m.champs.size()} + ' champs · vue ' + ${m.vue.libelle}">6 champs · vue Tableur</summary>
+                    <ul>
+                        <li th:each="c : ${m.champs}">
+                            <span th:text="${c.nom}">Montant</span>
+                            <span class="aide" th:text="${c.libelle}">Nombre</span>
+                        </li>
+                    </ul>
+                </details>
+                <label class="case-a-cocher">
+                    <input type="checkbox" name="avecExemples" value="true" checked>
+                    Avec 3 fiches d'exemple
+                </label>
+                <button type="submit" class="bouton bouton-principal" th:text="'Créer « ' + ${m.nom} + ' »'">Créer</button>
+            </form>
+        </div>
+        <p class="aide">Les cotisations se relient d'elles-mêmes à votre app « Inscriptions » (sinon « Contacts ») si elle existe : créez-la d'abord.</p>
+    </section>
+
     <a th:if="${moi.peutAdministrer()}" class="carte carte-ia" th:href="@{/atelier}">
         <span class="carte-ia-icone" aria-hidden="true">✨</span>
         <span>

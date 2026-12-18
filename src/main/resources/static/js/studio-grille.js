@@ -22,6 +22,7 @@
 */
 
 import { racine, filtre, compteur, appeler, dire, charger, contient } from './studio-commun.js';
+import { preparerFiltres, passe, nombreDeFiltres, afficherTotaux, sommeLisible } from './studio-filtres.js';
 
 /** L'etat de la grille : donnees du serveur, case selectionnee, ligne nouvelle. */
 const etat = {
@@ -40,10 +41,10 @@ const etat = {
 
 // ------------------------------------------------------------ affichage
 
-/** @returns {Array} les lignes qui passent le filtre de recherche */
+/** @returns {Array} les lignes qui passent la recherche et les filtres (studio-filtres.js) */
 function lignesVisibles() {
   const cherche = etat.recherche.toLowerCase();
-  return etat.lignes.filter(l => contient(l, cherche));
+  return etat.lignes.filter(l => contient(l, cherche) && passe(l));
 }
 
 /** Redessine tout le tableau, a partir de l'etat. */
@@ -74,8 +75,30 @@ function dessiner() {
     corps.appendChild(dessinerLigne({ id: null, cases: casesNouvelles() }, lignes.length));
   }
 
+  // La ligne « Total » sous les colonnes de nombres (fiches affichees seulement).
+  if (etat.colonnes.some(c => c.type === 'NOMBRE') && lignes.length) {
+    const pied = table.createTFoot().insertRow();
+    pied.className = 'grille-total';
+    const titre = document.createElement('th');
+    titre.scope = 'row';
+    titre.className = 'grille-numero';
+    titre.textContent = 'Σ';
+    titre.title = 'Total des fiches affichées';
+    pied.appendChild(titre);
+    for (const colonne of etat.colonnes) {
+      const td = document.createElement('td');
+      if (colonne.type === 'NOMBRE') {
+        td.className = 'grille-nombre';
+        td.textContent = sommeLisible(lignes, colonne.cle);
+      }
+      pied.appendChild(td);
+    }
+  }
+
   racine.replaceChildren(table);
-  compteur.textContent = `${lignes.length} fiche(s)` + (etat.recherche ? ` sur ${etat.lignes.length}` : '');
+  const filtree = etat.recherche || nombreDeFiltres();
+  compteur.textContent = `${lignes.length} fiche(s)` + (filtree ? ` sur ${etat.lignes.length}` : '');
+  afficherTotaux(lignes);
   marquerSelection();
 }
 
@@ -523,6 +546,10 @@ filtre?.addEventListener('input', () => {
     racine.innerHTML = '<p class="vide">Cette app n\'a pas encore de champ.</p>';
     return;
   }
+  preparerFiltres(etat.colonnes, racine.dataset.app, () => {
+    etat.selection = { ligne: 0, colonne: etat.selection.colonne };
+    dessiner();
+  });
   dessiner();
   dire(etat.peutModifier ? 'Cliquez sur une case pour la modifier.' : 'Consultation seulement.');
 })();

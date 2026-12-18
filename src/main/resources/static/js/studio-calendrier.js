@@ -9,6 +9,7 @@
 */
 
 import { racine, base, filtre, compteur, dire, charger, contient, element } from './studio-commun.js';
+import { preparerFiltres, passe, afficherTotaux } from './studio-filtres.js';
 
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const MOIS = new Intl.DateTimeFormat('fr-BE', { month: 'long', year: 'numeric' });
@@ -56,7 +57,7 @@ function fichesParJour() {
   const parJour = new Map();
   for (const ligne of etat.lignes) {
     const jour = ligne.cases[etat.colonneDate.cle]?.valeur;
-    if (!jour || !jour.startsWith(prefixe) || !contient(ligne, cherche)) continue;
+    if (!jour || !jour.startsWith(prefixe) || !contient(ligne, cherche) || !passe(ligne)) continue;
     if (!parJour.has(jour)) parJour.set(jour, []);
     parJour.get(jour).push(ligne);
   }
@@ -146,6 +147,8 @@ function dessiner() {
   racine.replaceChildren(barre, grille, liste);
   const total = [...parJour.values()].reduce((somme, fiches) => somme + fiches.length, 0);
   compteur.textContent = `${total} fiche(s) ce mois-ci`;
+  // Les totaux portent sur les fiches du mois affiche.
+  afficherTotaux([...parJour.values()].flat());
 }
 
 /**
@@ -178,6 +181,7 @@ racine.addEventListener('keydown', (evenement) => {
     dire('');
     return;
   }
+  preparerFiltres(etat.colonnes, racine.dataset.app, dessiner);
   dessiner();
   dire(`Fiches placées selon « ${etat.colonneDate.nom} ».`);
 })();

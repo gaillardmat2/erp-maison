@@ -9,6 +9,7 @@ import fr.erpmaison.domaine.VueApp;
 import fr.erpmaison.securite.CompteConnecte;
 import fr.erpmaison.securite.Droits;
 import fr.erpmaison.service.AccesStudioService;
+import fr.erpmaison.service.ModelesApps;
 import fr.erpmaison.service.StudioService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -43,18 +44,21 @@ public class StudioController {
     private final Droits droits;
     private final StudioService studio;
     private final AccesStudioService acces;
+    private final ModelesApps modeles;
 
     /**
      * Constructeur appele par Spring, qui fournit lui-meme ses outils.
      *
-     * @param droits pour retrouver le membre connecte et verifier son role
-     * @param studio les regles du Studio
-     * @param acces  qui voit et qui modifie chaque app
+     * @param droits  pour retrouver le membre connecte et verifier son role
+     * @param studio  les regles du Studio
+     * @param acces   qui voit et qui modifie chaque app
+     * @param modeles les modeles d'apps (Contacts, Cotisations...)
      */
-    public StudioController(Droits droits, StudioService studio, AccesStudioService acces) {
+    public StudioController(Droits droits, StudioService studio, AccesStudioService acces, ModelesApps modeles) {
         this.droits = droits;
         this.studio = studio;
         this.acces = acces;
+        this.modeles = modeles;
     }
 
     // ================================================================ apps
@@ -80,7 +84,28 @@ public class StudioController {
         model.addAttribute("apps", liste);
         model.addAttribute("niveaux", niveaux);
         model.addAttribute("couleurs", Couleurs.TOUTES);
+        model.addAttribute("modeles", modeles.modeles());
         return "studio/apps";
+    }
+
+    /**
+     * Cree une app a partir d'un modele (Contacts, Cotisations...), puis l'ouvre.
+     *
+     * @param compte       la personne connectee (proprietaire ou administrateur)
+     * @param code         le code du modele (« cotisations »)
+     * @param avecExemples true (case cochee) pour ajouter quelques fiches d'exemple
+     * @param flash        pour le message affiche ensuite
+     * @return l'app creee, dans sa vue
+     */
+    @PostMapping("/modeles/{code}")
+    public String creerDepuisModele(@AuthenticationPrincipal CompteConnecte compte, @PathVariable String code,
+                                    @RequestParam(defaultValue = "false") boolean avecExemples,
+                                    RedirectAttributes flash) {
+        StudioApp app = modeles.creer(droits.administrateur(compte), code, avecExemples);
+        flash.addFlashAttribute("info", "App « " + app.getNom() + " » créée"
+                + (avecExemples ? " avec quelques fiches d'exemple (supprimez-les quand vous voulez)." : ".")
+                + " Ses champs se changent avec « Modifier les champs », en bas de page.");
+        return "redirect:/studio/apps/" + app.getId();
     }
 
     /**

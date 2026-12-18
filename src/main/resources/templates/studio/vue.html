@@ -23,6 +23,9 @@
             <input type="search" id="vue-filtre" placeholder="Rechercher…">
             <span id="vue-compteur" class="aide"></span>
         </div>
+        <!-- Les filtres et les totaux des fiches affichees (studio-filtres.js). -->
+        <div id="vue-filtres" class="vue-filtres" hidden></div>
+        <div id="vue-totaux" class="vue-totaux" hidden></div>
         <p id="vue-annonce" class="aide vue-annonce" role="status" aria-live="polite">Chargement…</p>
         <div id="vue" th:attr="data-app=${app.id}, data-nom=${app.nom}, data-vue=${vue.chemin},
                      data-csrf=${_csrf.token}, data-csrf-entete=${_csrf.headerName}"

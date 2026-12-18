@@ -656,6 +656,75 @@ des onglets permettent de passer aux autres. Toutes montrent les mêmes fiches.<
   rouvre la case. Si la session a expiré, la vue le dit (« rechargez la page ») au lieu de rester sur « Chargement… ».
 </p>
 
+<h3>Partir d'un modèle</h3>
+<p>
+  Sur la page du Studio, les administrateurs trouvent <strong>« Partir d'un modèle »</strong> : une app toute prête pour
+  un club, créée en un clic (<code>ModelesApps</code>, adresse <code>POST /studio/modeles/{code}</code>). Le modèle n'est
+  qu'un point de départ : une fois créée, c'est une app comme les autres (champs, droits, vue se changent).
+  La case « Avec 3 fiches d'exemple » ajoute quelques fiches pour voir l'app remplie ; elles passent par les mêmes
+  vérifications qu'une saisie à l'écran.
+</p>
+<div class="tableau"><table>
+  <thead><tr><th>Modèle</th><th>Vue</th><th>Champs</th></tr></thead>
+  <tbody>
+    <tr><td>📇 Contacts</td><td>Cartes</td><td>Nom, Prénom, Rôle (élève, parent, moniteur, bénévole, autre), Téléphone, E-mail, Notes</td></tr>
+    <tr><td>📝 Inscriptions</td><td>Tableur</td><td>Élève, Date de naissance, Groupe (enfants, ados, adultes), Parent ou responsable, Téléphone, E-mail, Certificat médical, Droit à l'image, Inscrit le</td></tr>
+    <tr><td>💶 Cotisations</td><td>Tableur</td><td>Membre, Saison, Montant, Payée, Payée le, Moyen de paiement (virement, Bancontact, espèces)</td></tr>
+    <tr><td>🥋 Matériel</td><td>Tableur</td><td>Objet, Catégorie, Quantité, État (neuf, bon, usé, à remplacer), Prêté à, Prêté le, Rendu</td></tr>
+    <tr><td>📅 Agenda</td><td>Calendrier</td><td>Événement, Date, Type (cours, stage, compétition, passage de grade, réunion, fête), Lieu, Notes</td></tr>
+  </tbody>
+</table></div>
+<p>
+  Le champ <em>Membre</em> des cotisations est un <strong>lien</strong> vers l'app « Inscriptions » si elle existe, sinon
+  vers « Contacts » ; si aucune n'existe, c'est un simple texte. D'où le conseil : créez les inscriptions d'abord. Un nom
+  déjà pris donne « Cotisations (2) ». Tout est créé d'un coup : en cas de problème, rien n'est créé.
+</p>
+
+<h3>Filtres et totaux</h3>
+<figure>
+<svg viewBox="0 0 900 260" role="img" aria-labelledby="f8bt f8bd">
+  <title id="f8bt">Des fiches aux totaux</title>
+  <desc id="f8bd">Toutes les fiches passent par la recherche puis par les filtres ; ce qui reste est affiché, et les totaux sont calculés sur ces fiches affichées.</desc>
+  <defs><marker id="f8f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#474b60"/></marker></defs>
+  <rect x="20" y="70" width="150" height="80" rx="12" fill="#f2f3fa" stroke="#9599b0"/>
+  <text x="95" y="104" text-anchor="middle" class="t">Toutes les fiches</text>
+  <text x="95" y="126" text-anchor="middle" class="s">GET …/donnees</text>
+  <rect x="220" y="70" width="150" height="80" rx="12" fill="#efebff" stroke="#6c47ff"/>
+  <text x="295" y="104" text-anchor="middle" class="t">Recherche</text>
+  <text x="295" y="126" text-anchor="middle" class="s">« bokken »</text>
+  <rect x="420" y="70" width="170" height="80" rx="12" fill="#efebff" stroke="#6c47ff"/>
+  <text x="505" y="104" text-anchor="middle" class="t">Filtres</text>
+  <text x="505" y="126" text-anchor="middle" class="s">Rendu : non · Prêté : ce mois-ci</text>
+  <rect x="640" y="30" width="240" height="70" rx="12" fill="#e8f7ee" stroke="#15803d"/>
+  <text x="760" y="60" text-anchor="middle" class="t">Fiches affichées</text>
+  <text x="760" y="82" text-anchor="middle" class="s">tableur, cartes, calendrier, liste</text>
+  <rect x="640" y="130" width="240" height="90" rx="12" fill="#fff4d6" stroke="#d97706"/>
+  <text x="760" y="160" text-anchor="middle" class="t">Totaux</text>
+  <text x="760" y="182" text-anchor="middle" class="s">Quantité : 52 au total</text>
+  <text x="760" y="202" text-anchor="middle" class="s">Rendu : 0 oui · 2 non</text>
+  <line x1="170" y1="110" x2="214" y2="110" stroke="#474b60" stroke-width="2" marker-end="url(#f8f)"/>
+  <line x1="370" y1="110" x2="414" y2="110" stroke="#474b60" stroke-width="2" marker-end="url(#f8f)"/>
+  <line x1="590" y1="100" x2="634" y2="72" stroke="#474b60" stroke-width="2" marker-end="url(#f8f)"/>
+  <line x1="590" y1="120" x2="634" y2="160" stroke="#474b60" stroke-width="2" marker-end="url(#f8f)"/>
+</svg>
+<figcaption>Figure 8 ter — Les filtres et les totaux se calculent dans le navigateur (<code>studio-filtres.js</code>), sur
+les fiches déjà lues : aucune requête de plus, et rien n'est enregistré sur le serveur.</figcaption>
+</figure>
+<p>
+  Chaque vue a, sous la recherche, une barre de filtres : « ＋ Filtrer » propose les champs de l'app, et chaque filtre
+  devient une pastille avec sa liste de valeurs et une croix. Liste de choix et lien : une valeur ou « (vide) » ;
+  oui / non ; date : cette semaine, ce mois-ci, le mois dernier, cette année, à venir, passées, vide ; les autres champs :
+  rempli ou vide. Les filtres sont retenus par le navigateur, app par app (<code>localStorage</code>), pour les retrouver
+  en revenant.
+</p>
+<p>
+  Sous les filtres, des <strong>totaux</strong> sur les fiches affichées : total et moyenne des nombres, nombre de « oui »
+  et de « non », nombre de fiches par valeur d'une liste de choix (8 valeurs au plus). Le tableur ajoute une ligne
+  <strong>Σ</strong> sous les colonnes de nombres. La vue Liste est dessinée par le serveur : <code>studio-liste.js</code>
+  lit les fiches à part et cache les lignes qui ne passent pas les filtres (chaque ligne porte son numéro,
+  <code>data-fiche</code>) ; sans JavaScript, la liste et sa recherche marchent comme avant.
+</p>
+
 <h3>Comment les fiches sont rangées</h3>
 <p>
   Trois tables (migration <code>V4__studio.sql</code>) : <code>studio_app</code>, <code>studio_champ</code> et
@@ -1465,7 +1534,11 @@ mvn spring-boot:run</code></pre>
     l'éditeur (24 photos au plus), les chiffres gardent leur forme (« 4,8 », « 2024 ») et attendent le délai
     d'animation du bloc, photos agrandissables au clavier, flèches du carrousel centrées sur les photos, cartes
     qui passent à la ligne dans une colonne étroite, numéro de vidéo revérifié à l'affichage.</li>
-  <li>À venir : connecteur pour utiliser l'Atelier depuis son compte Claude, modèles d'apps prêtes (Contacts, Cotisations, Matériel, Inscriptions, Agenda), totaux et filtres, envoi d'e-mails groupés avec historique.</li>
+  <li>Modèles d'apps : Contacts, Inscriptions, Cotisations (reliées aux inscriptions), Matériel, Agenda, créés en un
+    clic avec leurs champs, leur vue et des fiches d'exemple (<code>ModelesApps</code>).</li>
+  <li>Filtres et totaux dans toutes les vues des apps (<code>studio-filtres.js</code>, <code>studio-liste.js</code>),
+    ligne Σ du tableur.</li>
+  <li>À venir : connecteur pour utiliser l'Atelier depuis son compte Claude, envoi d'e-mails groupés avec historique.</li>
 </ul>
 <h3>Étape 7 — les sites codés (décembre 2026)</h3>
 <ul>

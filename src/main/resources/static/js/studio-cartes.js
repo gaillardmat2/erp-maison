@@ -9,6 +9,7 @@
 */
 
 import { racine, base, filtre, compteur, dire, charger, contient, element } from './studio-commun.js';
+import { preparerFiltres, passe, nombreDeFiltres, afficherTotaux } from './studio-filtres.js';
 
 /** L'etat des cartes : fiches, colonnes, recherche. */
 const etat = { colonnes: [], lignes: [], recherche: '' };
@@ -104,14 +105,15 @@ function carte(ligne) {
   return article;
 }
 
-/** Dessine toutes les cartes qui passent la recherche. */
+/** Dessine toutes les cartes qui passent la recherche et les filtres. */
 function dessiner() {
   const cherche = etat.recherche.toLowerCase();
-  const lignes = etat.lignes.filter(l => contient(l, cherche));
+  const lignes = etat.lignes.filter(l => contient(l, cherche) && passe(l));
   const grille = element('div', 'cartes');
   lignes.forEach(ligne => grille.append(carte(ligne)));
   racine.replaceChildren(lignes.length ? grille : element('p', 'vide', 'Aucune fiche.'));
-  compteur.textContent = `${lignes.length} fiche(s)` + (etat.recherche ? ` sur ${etat.lignes.length}` : '');
+  compteur.textContent = `${lignes.length} fiche(s)` + (etat.recherche || nombreDeFiltres() ? ` sur ${etat.lignes.length}` : '');
+  afficherTotaux(lignes);
 }
 
 filtre?.addEventListener('input', () => {
@@ -130,6 +132,7 @@ filtre?.addEventListener('input', () => {
   }
   // Les plus recentes d'abord : c'est souvent ce qu'on cherche.
   etat.lignes.reverse();
+  preparerFiltres(etat.colonnes, racine.dataset.app, dessiner);
   dessiner();
   dire('Touchez une carte pour ouvrir sa fiche.');
 })();

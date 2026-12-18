@@ -6,6 +6,9 @@
   d'administration viennent de fragments/studio.html.
   « peutModifier » : false si la personne peut seulement consulter ; le bouton
   d'ajout de fiche est alors cache (le serveur refuserait de toute facon).
+  Les filtres et les totaux (studio-liste.js) s'ajoutent par-dessus la liste :
+  ils masquent les lignes qui ne passent pas les filtres. Sans JavaScript, la
+  liste et sa recherche marchent quand meme.
 -->
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/page :: tete(${app.nom})}"></head>
@@ -34,8 +37,15 @@
             <a th:if="${!recherche.isEmpty()}" th:href="@{/studio/apps/{id}(id=${app.id})}">Tout afficher</a>
         </form>
 
-        <p class="aide" th:text="${liste.lignes.size()} + ' fiche(s) sur ' + ${liste.total}">3 fiches sur 3</p>
+        <div id="vue-filtres" class="vue-filtres" hidden></div>
+        <div id="vue-totaux" class="vue-totaux" hidden></div>
+        <p class="aide" id="liste-compteur" th:text="${liste.lignes.size()} + ' fiche(s) sur ' + ${liste.total}">3 fiches sur 3</p>
         <p th:if="${liste.lignes.isEmpty()}" class="vide">Aucune fiche.</p>
+        <p id="liste-vide-filtres" class="vide" hidden>Aucune fiche ne passe les filtres.</p>
+        <!-- Pour studio-liste.js (via studio-commun.js) : le numero de l'app et les messages. -->
+        <div id="vue" hidden th:attr="data-app=${app.id}, data-nom=${app.nom},
+                     data-csrf=${_csrf.token}, data-csrf-entete=${_csrf.headerName}"></div>
+        <p id="vue-annonce" class="aide vue-annonce" role="status" aria-live="polite"></p>
 
         <div class="tableau-defilant" th:unless="${liste.lignes.isEmpty()}">
             <table class="tableau-adaptatif">
@@ -46,7 +56,7 @@
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:each="ligne : ${liste.lignes}">
+                <tr th:each="ligne : ${liste.lignes}" th:attr="data-fiche=${ligne.id}">
                     <td th:each="cellule, etat : ${ligne.cellules}" th:attr="data-titre=${liste.colonnes[etat.index].nom}">
                         <a th:if="${cellule.lien != null}" th:href="${cellule.lien}" th:text="${cellule.texte}">lina@club.be</a>
                         <span th:unless="${cellule.lien != null}" th:text="${cellule.texte}">Ballon</span>
@@ -64,5 +74,6 @@
     <section th:replace="~{fragments/studio :: admin}"></section>
 </main>
 <th:block th:replace="~{fragments/page :: scripts}"></th:block>
+<script type="module" th:if="${!liste.colonnes.isEmpty()}" th:src="@{/js/studio-liste.js}"></script>
 </body>
 </html>
