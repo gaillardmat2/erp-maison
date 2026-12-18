@@ -58,6 +58,17 @@ public class BlocsService {
             + "essayer.\"},\"style\":{\"align\":\"centre\",\"taille\":\"l\",\"animation\":\"fondu\","
             + "\"delai\":\"300\"},\"x\":0,\"y\":0,\"l\":100}]}],\"elements\":[]}]}";
 
+    /** Le nombre de photos permis dans une galerie. */
+    static final int IMAGES_PAR_BLOC = 24;
+
+    /**
+     * Une adresse YouTube : le numero de la video (11 caracteres) est pris apres
+     * « v= », « youtu.be/ », « /shorts/ » ou « /embed/ » ; un numero seul est aussi accepte.
+     */
+    private static final java.util.regex.Pattern VIDEO_YOUTUBE = java.util.regex.Pattern.compile(
+            "(?:https?://)?(?:www\\.|m\\.)?(?:youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|embed/)|youtu\\.be/)"
+                    + "([A-Za-z0-9_-]{11})(?:[?&#].*)?|([A-Za-z0-9_-]{11})");
+
     /** Le nombre de blocs permis sur une page. */
     static final int BLOCS_PAR_PAGE = 80;
 
@@ -623,6 +634,14 @@ public class BlocsService {
             }
             case LIEN -> lien(valeur, contexte.chemins());
             case CASE -> valeur; // deja traite plus haut ; present pour que le compilateur voie tous les cas
+            case IMAGES -> images(valeur, contexte.images());
+            case CHOIX -> {
+                if (!c.choix().contains(valeur)) {
+                    throw new ErreurMetier("Choisissez parmi : " + String.join(", ", c.choix()) + ".");
+                }
+                yield valeur;
+            }
+            case VIDEO -> video(valeur);
         };
     }
 
@@ -661,6 +680,43 @@ public class BlocsService {
      * @return le numero, en texte
      * @throws ErreurMetier si ce n'est pas un numero permis
      */
+    /**
+     * Verifie une liste d'images (« 12,15,18 ») : chacune doit etre une image du site.
+     *
+     * @param valeur les numeros, separes par des virgules
+     * @param permis les numeros des images du site
+     * @return les numeros propres, dans l'ordre, sans doublon (24 au plus)
+     * @throws ErreurMetier si une image n'est pas du site, ou s'il y en a trop
+     */
+    private static String images(String valeur, Set<Long> permis) {
+        java.util.LinkedHashSet<String> numeros = new java.util.LinkedHashSet<>();
+        for (String morceau : valeur.split(",")) {
+            if (!morceau.isBlank()) {
+                numeros.add(numeroParmi(morceau.trim(), permis, "Choisissez des images de la galerie."));
+            }
+        }
+        if (numeros.size() > IMAGES_PAR_BLOC) {
+            throw new ErreurMetier(IMAGES_PAR_BLOC + " photos au plus dans une galerie.");
+        }
+        return String.join(",", numeros);
+    }
+
+    /**
+     * Garde le numero d'une video YouTube, a partir de son adresse (ou du numero lui-meme).
+     * Ainsi, le site n'affiche jamais qu'une video YouTube, jamais une autre page.
+     *
+     * @param valeur l'adresse collee (youtube.com/watch?v=…, youtu.be/…, /shorts/…) ou le numero
+     * @return le numero de la video (11 caracteres)
+     * @throws ErreurMetier si ce n'est pas une adresse YouTube reconnue
+     */
+    static String video(String valeur) {
+        java.util.regex.Matcher m = VIDEO_YOUTUBE.matcher(valeur.trim());
+        if (m.matches()) {
+            return m.group(1) != null ? m.group(1) : m.group(2);
+        }
+        throw new ErreurMetier("Collez l'adresse d'une vidéo YouTube (https://www.youtube.com/watch?v=… ou https://youtu.be/…).");
+    }
+
     private static String numeroParmi(String valeur, Set<Long> permis, String message) {
         try {
             Long numero = Long.valueOf(valeur);

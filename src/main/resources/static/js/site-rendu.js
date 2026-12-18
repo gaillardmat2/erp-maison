@@ -143,6 +143,112 @@ export function dessiner(element, contexte) {
         : '📋 Choisissez l\'app du Studio à afficher.'));
       return { noeud: carte, editable: null };
     }
+    case 'BANNIERE': {
+      const banniere = balise('div', 'bloc banniere-site');
+      const texte = balise('div', 'banniere-texte');
+      const h1 = balise('h1', 'banniere-titre', v.titre || 'Votre grand titre');
+      if (!v.titre) h1.classList.add('vide-editeur');
+      texte.append(h1);
+      paragraphes(texte, v.accroche || 'Une phrase qui donne envie : pour qui, quoi, où.');
+      texte.querySelectorAll('p').forEach(p => p.classList.add('banniere-accroche'));
+      if (v.bouton) texte.append(balise('span', 'bouton-site', v.bouton));
+      banniere.append(texte);
+      if (v.image) {
+        banniere.classList.add('avec-image');
+        const img = balise('img', 'banniere-image');
+        img.src = `${contexte.adresse}/images/${v.image}`;
+        img.alt = '';
+        img.draggable = false;
+        banniere.append(img);
+      }
+      return { noeud: banniere, editable: { balise: h1, cle: 'titre' } };
+    }
+    case 'GALERIE': {
+      const section = balise('section', 'bloc galerie-site');
+      if (v.titre) section.append(balise('h2', '', v.titre));
+      const numeros = (v.images ?? '').split(',').filter(Boolean);
+      if (!numeros.length) return { noeud: invite('🖼 Choisissez les photos de la galerie (réglages à droite)'), editable: null };
+      const sorte = v.affichage || 'Grille';
+      const photos = balise('div', `galerie-photos ${sorte === 'Carrousel' ? 'carrousel' : sorte === 'Mosaïque' ? 'mosaique' : 'grille-photos'}`);
+      numeros.forEach(n => {
+        const img = balise('img');
+        img.src = `${contexte.adresse}/images/${n}`;
+        img.alt = '';
+        img.draggable = false;
+        photos.append(img);
+      });
+      section.append(photos);
+      return { noeud: section, editable: null };
+    }
+    case 'CARTES': {
+      const grille = balise('div', 'bloc cartes-site');
+      grille.style.setProperty('--cartes', v.colonnes || '3');
+      (v.lignes || '🥋 | Aiki-jutsu | Dès 6 ans\n🧘 | Self-défense | Pour les ados et adultes\n🏅 | Stages | Pendant les vacances')
+        .split('\n').filter(l => l.trim()).forEach(ligne => {
+          const [a, b2, c] = ligne.split('|').map(x => x.trim());
+          const carte = balise('article', 'carte-icone');
+          if (b2 !== undefined) carte.append(balise('span', 'icone-carte', a));
+          carte.append(balise('h3', '', b2 ?? a));
+          if (c) carte.append(balise('p', '', c));
+          grille.append(carte);
+        });
+      if (!v.lignes) grille.classList.add('vide-editeur');
+      return { noeud: grille, editable: null };
+    }
+    case 'CHIFFRES': {
+      const grille = balise('div', 'bloc chiffres-site');
+      (v.lignes || '120 | élèves\n15 | ans d\'expérience\n3 | dojos').split('\n').filter(l => l.trim()).forEach(ligne => {
+        const [nombre, libelle] = ligne.split('|').map(x => x.trim());
+        const case_ = balise('div', 'chiffre-site');
+        case_.append(balise('strong', 'chiffre-nombre', nombre));
+        if (libelle) case_.append(balise('span', '', libelle));
+        grille.append(case_);
+      });
+      if (!v.lignes) grille.classList.add('vide-editeur');
+      return { noeud: grille, editable: null };
+    }
+    case 'VIDEO': {
+      // Dans l'editeur : l'image de la video (pas le lecteur, qui capterait les clics).
+      const numero = (v.adresse ?? '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)?([A-Za-z0-9_-]{11})(?:[?&#].*)?$/)?.[1];
+      if (!numero) return { noeud: invite('▶ Collez l\'adresse d\'une vidéo YouTube (réglages à droite)'), editable: null };
+      const figure = balise('figure', 'bloc video-site');
+      const cadre = balise('div', 'cadre-video');
+      const img = balise('img');
+      img.src = `https://i.ytimg.com/vi/${numero}/hqdefault.jpg`;
+      img.alt = 'Aperçu de la vidéo';
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover';
+      img.draggable = false;
+      cadre.append(img, balise('span', 'lecture-editeur', '▶'));
+      figure.append(cadre);
+      if (v.legende) figure.append(balise('figcaption', '', v.legende));
+      return { noeud: figure, editable: null };
+    }
+    case 'PLAN': {
+      const carte = balise('section', 'bloc plan-site carte-site');
+      if (v.adresse) paragraphes(carte, `📍 ${v.adresse}`);
+      else carte.append(invite('🗺 Indiquez l\'adresse de la salle (réglages à droite)'));
+      carte.append(balise('span', 'bouton-site', '🗺 Afficher le plan'));
+      return { noeud: carte, editable: null };
+    }
+    case 'SEPARATEUR': {
+      const zone = balise('div', `bloc separateur-site${v.retourne === 'true' ? ' retourne' : ''}`);
+      const formes = {
+        Vague: 'M0,64 C200,140 400,0 600,64 C800,128 1000,8 1200,64 L1200,120 L0,120 Z',
+        'Vagues douces': 'M0,80 C150,40 300,110 450,80 C600,50 750,110 900,80 C1050,50 1125,90 1200,80 L1200,120 L0,120 Z',
+        Pointes: 'M0,120 L100,40 L200,120 L300,40 L400,120 L500,40 L600,120 L700,40 L800,120 L900,40 L1000,120 L1100,40 L1200,120 Z',
+        Courbe: 'M0,120 Q600,-40 1200,120 Z',
+        Ligne: 'M0,54 L1200,54 L1200,66 L0,66 Z'
+      };
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 1200 120');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      const chemin = document.createElementNS(ns, 'path');
+      chemin.setAttribute('d', formes[v.forme] ?? formes.Vague);
+      svg.append(chemin);
+      zone.append(svg);
+      return { noeud: zone, editable: null };
+    }
     default:
       return { noeud: invite(`Bloc « ${element.type} »`), editable: null };
   }

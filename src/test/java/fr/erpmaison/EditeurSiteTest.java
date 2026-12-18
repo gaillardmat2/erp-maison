@@ -226,6 +226,56 @@ class EditeurSiteTest {
     }
 
     /**
+     * Les blocs de l'etape 9b : banniere, galerie, cartes, chiffres, video,
+     * plan, separateur. Une video qui n'est pas sur YouTube, une photo qui
+     * n'est pas du site ou une forme inconnue sont refusees ; le reste
+     * s'affiche sur le site.
+     *
+     * @throws Exception si MockMvc ne peut pas envoyer une requete
+     */
+    @Test
+    void lesNouveauxBlocs() throws Exception {
+        SiteImage photo = sites.ajouterImage(olga, "stage.png", PNG);
+        String numero = photo.getId().toString();
+        List<Map<String, Object>> elements = List.of(
+                bloc("banniere", "BANNIERE", Map.of("titre", "Le dojo de Ciney", "accroche", "Essai gratuit",
+                        "bouton", "Je viens", "lien", "accueil", "image", numero), Map.of(), 0, 0),
+                bloc("galerie", "GALERIE", Map.of("images", numero, "affichage", "Carrousel"), Map.of(), 0, 0),
+                bloc("galerie2", "GALERIE", Map.of("images", numero + ",999999"), Map.of(), 0, 0),
+                bloc("cartes", "CARTES", Map.of("lignes", "🥋 | Aiki-jutsu | Dès 6 ans", "colonnes", "3"), Map.of(), 0, 0),
+                bloc("chiffres", "CHIFFRES", Map.of("lignes", "120 | élèves"), Map.of(), 0, 0),
+                bloc("video", "VIDEO", Map.of("adresse", "https://youtu.be/dQw4w9WgXcQ?t=4"), Map.of(), 0, 0),
+                bloc("video2", "VIDEO", Map.of("adresse", "https://exemple.com/watch?v=dQw4w9WgXcQ"), Map.of(), 0, 0),
+                bloc("plan", "PLAN", Map.of("adresse", "Rue du Dojo 1, Ciney"), Map.of(), 0, 0),
+                bloc("vague", "SEPARATEUR", Map.of("forme", "Vague"), Map.of("couleurTexte", "#6c47ff"), 0, 0),
+                bloc("etoile", "SEPARATEUR", Map.of("forme", "Étoile"), Map.of(), 0, 0));
+        Map<String, Object> section = Map.of("id", "tout", "mode", "COLONNES", "hauteur", 0, "style", Map.of(),
+                "colonnes", List.of(Map.of("taille", 1, "elements", elements)), "elements", List.of());
+        envoyer(compteOlga, Map.of("sections", List.of(section)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.erreurs.galerie2.images").exists())
+                .andExpect(jsonPath("$.erreurs.video2.adresse").value(containsString("YouTube")))
+                .andExpect(jsonPath("$.erreurs.etoile.forme").value(containsString("Vague")))
+                .andExpect(jsonPath("$.erreurs.video").doesNotExist());
+        // De l'adresse de la video, seul le numero est garde.
+        MiseEnPage lue = blocs.miseEnPage(pages.findById(accueil.getId()).orElseThrow());
+        assertThat(lue.sections().get(0).colonnes().get(0).elements().get(5).valeurs())
+                .containsEntry("adresse", "dQw4w9WgXcQ");
+
+        mvc.perform(get("/s/" + slug).with(user(compteOlga)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("banniere-titre")))
+                .andExpect(content().string(containsString("Le dojo de Ciney")))
+                .andExpect(content().string(containsString("carrousel")))
+                .andExpect(content().string(containsString("Aiki-jutsu")))
+                .andExpect(content().string(containsString("chiffre-nombre")))
+                .andExpect(content().string(containsString("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")))
+                .andExpect(content().string(containsString("data-plan=\"https://maps.google.com/maps?output=embed")))
+                .andExpect(content().string(containsString("C200,140")))
+                .andExpect(content().string(not(containsString("exemple.com"))));
+    }
+
+    /**
      * L'editeur s'ouvre avec toutes ses donnees ; un simple membre ne peut ni
      * l'ouvrir ni enregistrer, et une page vide reste une page valide.
      *

@@ -62,10 +62,31 @@ public class SitePublicService {
      * @param formulaire  FORMULAIRE : les champs a remplir (avec les erreurs apres un refus)
      * @param liste       LISTE : les fiches a afficher
      * @param erreur      FORMULAIRE : le message general apres un refus, sinon null
+     * @param images      GALERIE : les adresses des photos, dans l'ordre
      */
     public record BlocAffiche(int index, BlocsService.Bloc bloc, List<List<String>> paragraphes,
                               List<List<String>> lignes, String lien, String image,
-                              List<StudioService.ChampSaisi> formulaire, StudioService.Liste liste, String erreur) {
+                              List<StudioService.ChampSaisi> formulaire, StudioService.Liste liste, String erreur,
+                              List<String> images) {
+
+        /**
+         * Un bloc sans liste d'images (toutes les sortes sauf la galerie).
+         *
+         * @param index       sa place dans la page
+         * @param bloc        le bloc tel qu'enregistre
+         * @param paragraphes TEXTE, CONTACT, BANNIERE : les paragraphes
+         * @param lignes      HORAIRES, CARTES, CHIFFRES : les lignes, en colonnes
+         * @param lien        BOUTON, BANNIERE : le bouton ; CONTACT : la carte ; VIDEO, PLAN : l'adresse a integrer
+         * @param image       IMAGE, BANNIERE : l'adresse de l'image
+         * @param formulaire  FORMULAIRE : les champs
+         * @param liste       LISTE : les fiches
+         * @param erreur      FORMULAIRE : le message apres un refus
+         */
+        public BlocAffiche(int index, BlocsService.Bloc bloc, List<List<String>> paragraphes,
+                           List<List<String>> lignes, String lien, String image,
+                           List<StudioService.ChampSaisi> formulaire, StudioService.Liste liste, String erreur) {
+            this(index, bloc, paragraphes, lignes, lien, image, formulaire, liste, erreur, null);
+        }
 
         /** @return la sorte du bloc */
         public TypeBloc type() {
@@ -418,6 +439,34 @@ public class SitePublicService {
                     .map(app -> new BlocAffiche(index, bloc, null, null, null, null, null,
                             studio.listePublique(app, nombre(bloc.valeur("nombre"))), null))
                     .orElse(null);
+            case BANNIERE -> {
+                // L'image est facultative ; une image retiree de la galerie est simplement oubliee.
+                String numero = bloc.valeur("image");
+                String image = !numero.isEmpty() && imagesDuSite.contains(Long.valueOf(numero))
+                        ? adresse + "/images/" + numero : null;
+                String lien = bloc.valeur("bouton").isEmpty() || bloc.valeur("lien").isEmpty() ? null
+                        : adresseDuLien(adresse, bloc.valeur("lien"));
+                yield new BlocAffiche(index, bloc, paragraphes(bloc.valeur("accroche")), null, lien, image,
+                        null, null, null);
+            }
+            case GALERIE -> {
+                List<String> photos = Arrays.stream(bloc.valeur("images").split(","))
+                        .filter(n -> !n.isBlank() && imagesDuSite.contains(Long.valueOf(n.trim())))
+                        .map(n -> adresse + "/images/" + n.trim()).toList();
+                yield photos.isEmpty() ? null
+                        : new BlocAffiche(index, bloc, null, null, null, null, null, null, null, photos);
+            }
+            case CARTES, CHIFFRES -> new BlocAffiche(index, bloc, null, colonnes(bloc.valeur("lignes")), null, null,
+                    null, null, null);
+            // La video : le lecteur « sans cookie » de YouTube, avec le seul numero verifie.
+            case VIDEO -> new BlocAffiche(index, bloc, null, null,
+                    "https://www.youtube-nocookie.com/embed/" + bloc.valeur("adresse"), null, null, null, null);
+            // Le plan : Google Maps, charge seulement quand le visiteur le demande (site.js).
+            case PLAN -> new BlocAffiche(index, bloc, paragraphes(bloc.valeur("adresse")), null,
+                    "https://maps.google.com/maps?output=embed&q="
+                            + URLEncoder.encode(bloc.valeur("adresse").replace('\n', ' '), StandardCharsets.UTF_8),
+                    null, null, null, null);
+            case SEPARATEUR -> new BlocAffiche(index, bloc, null, null, null, null, null, null, null);
         };
     }
 

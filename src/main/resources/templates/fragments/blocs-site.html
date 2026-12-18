@@ -127,6 +127,77 @@
             </table>
         </div>
     </section>
+
+    <!-- Etape 9b : banniere, galerie, cartes, chiffres, video, plan, separateur. -->
+
+    <div th:if="${t == 'BANNIERE'}" class="bloc banniere-site" th:classappend="${b.image != null} ? 'avec-image'"
+         th:id="'bloc-' + ${b.index}">
+        <div class="banniere-texte">
+            <h1 class="banniere-titre" th:text="${b.bloc.valeur('titre')}">Bienvenue au dojo</h1>
+            <p class="banniere-accroche" th:each="paragraphe : ${b.paragraphes}">
+                <th:block th:each="ligne, e : ${paragraphe}"><th:block th:text="${ligne}">Accroche</th:block><br th:unless="${e.last}"></th:block>
+            </p>
+            <a th:if="${b.lien != null}" class="bouton-site" th:href="${b.lien}" th:text="${b.bloc.valeur('bouton')}">Essai gratuit</a>
+        </div>
+        <img th:if="${b.image != null}" class="banniere-image" th:src="${b.image}" alt="" loading="lazy">
+    </div>
+
+    <section th:if="${t == 'GALERIE'}" class="bloc galerie-site" th:id="'bloc-' + ${b.index}"
+             th:with="sorte=${b.bloc.valeur('affichage').isEmpty()} ? 'Grille' : ${b.bloc.valeur('affichage')}">
+        <h2 th:if="${!b.bloc.valeur('titre').isEmpty()}" th:text="${b.bloc.valeur('titre')}">Nos photos</h2>
+        <!-- Le carrousel defile au doigt ; site.js ajoute les fleches. Un clic agrandit la photo. -->
+        <div class="galerie-photos"
+             th:classappend="${sorte == 'Carrousel'} ? 'carrousel' : (${sorte == 'Mosaïque'} ? 'mosaique' : 'grille-photos')">
+            <img th:each="photo : ${b.images}" th:src="${photo}" alt="" loading="lazy">
+        </div>
+    </section>
+
+    <div th:if="${t == 'CARTES'}" class="bloc cartes-site" th:id="'bloc-' + ${b.index}"
+         th:style="'--cartes:' + (${b.bloc.valeur('colonnes').isEmpty()} ? '3' : ${b.bloc.valeur('colonnes')})">
+        <article class="carte-icone" th:each="ligne : ${b.lignes}">
+            <span class="icone-carte" th:if="${ligne.size() > 1}" th:text="${ligne[0]}">🥋</span>
+            <h3 th:text="${ligne.size() > 1} ? ${ligne[1]} : ${ligne[0]}">Aiki-jutsu</h3>
+            <p th:if="${ligne.size() > 2}" th:text="${ligne[2]}">Dès 6 ans</p>
+        </article>
+    </div>
+
+    <div th:if="${t == 'CHIFFRES'}" class="bloc chiffres-site" th:id="'bloc-' + ${b.index}">
+        <div class="chiffre-site" th:each="ligne : ${b.lignes}">
+            <!-- site.js fait defiler le nombre de 0 jusqu'a lui quand il arrive a l'ecran. -->
+            <strong class="chiffre-nombre" th:text="${ligne[0]}">120</strong>
+            <span th:if="${ligne.size() > 1}" th:text="${ligne[1]}">élèves</span>
+        </div>
+    </div>
+
+    <figure th:if="${t == 'VIDEO'}" class="bloc video-site" th:id="'bloc-' + ${b.index}">
+        <div class="cadre-video">
+            <iframe th:src="${b.lien}" loading="lazy" allowfullscreen
+                    th:title="${b.bloc.valeur('legende').isEmpty()} ? 'Vidéo' : ${b.bloc.valeur('legende')}"
+                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
+        </div>
+        <figcaption th:if="${!b.bloc.valeur('legende').isEmpty()}" th:text="${b.bloc.valeur('legende')}">Démonstration</figcaption>
+    </figure>
+
+    <section th:if="${t == 'PLAN'}" class="bloc plan-site carte-site" th:id="'bloc-' + ${b.index}">
+        <p class="plan-adresse" th:each="paragraphe : ${b.paragraphes}">
+            📍 <th:block th:each="ligne, e : ${paragraphe}"><th:block th:text="${ligne}">Rue</th:block><br th:unless="${e.last}"></th:block>
+        </p>
+        <!-- Le plan (Google Maps) ne se charge que si le visiteur le demande : pas de suivi sans son accord. -->
+        <button type="button" class="bouton-site plan-charger" th:attr="data-plan=${b.lien}">🗺 Afficher le plan</button>
+    </section>
+
+    <div th:if="${t == 'SEPARATEUR'}" class="bloc separateur-site" th:id="'bloc-' + ${b.index}"
+         th:classappend="${b.bloc.valeur('retourne') == 'true'} ? 'retourne'" aria-hidden="true"
+         th:with="forme=${b.bloc.valeur('forme')}">
+        <!-- La forme prend la couleur du texte du bloc (currentColor) : onglet Style, « Couleur du texte ». -->
+        <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <path th:if="${forme == 'Vague'}" d="M0,64 C200,140 400,0 600,64 C800,128 1000,8 1200,64 L1200,120 L0,120 Z"/>
+            <path th:if="${forme == 'Vagues douces'}" d="M0,80 C150,40 300,110 450,80 C600,50 750,110 900,80 C1050,50 1125,90 1200,80 L1200,120 L0,120 Z"/>
+            <path th:if="${forme == 'Pointes'}" d="M0,120 L100,40 L200,120 L300,40 L400,120 L500,40 L600,120 L700,40 L800,120 L900,40 L1000,120 L1100,40 L1200,120 Z"/>
+            <path th:if="${forme == 'Courbe'}" d="M0,120 Q600,-40 1200,120 Z"/>
+            <rect th:if="${forme == 'Ligne'}" x="0" y="54" width="1200" height="12" rx="6"/>
+        </svg>
+    </div>
 </th:block>
 </body>
 </html>

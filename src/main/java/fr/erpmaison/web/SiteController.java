@@ -356,7 +356,7 @@ public class SiteController {
         for (TypeBloc type : TypeBloc.values()) {
             types.add(Map.of("nom", type.name(), "libelle", type.getLibelle(), "aide", type.getAide(),
                     "cases", type.getCases().stream().map(c -> Map.of("nom", c.nom(), "libelle", c.libelle(),
-                            "sorte", c.sorte().name(), "obligatoire", c.obligatoire())).toList()));
+                            "sorte", c.sorte().name(), "obligatoire", c.obligatoire(), "choix", c.choix())).toList()));
         }
         donnees.put("types", types);
         model.addAttribute("page", page);

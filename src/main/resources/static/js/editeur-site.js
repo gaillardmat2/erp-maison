@@ -580,7 +580,11 @@ function rienChoisir() {
  */
 function nouveauBloc(type) {
   const style = type === 'TITRE' ? { taille: 'l' } : {};
-  return { id: nouvelId(), type, valeurs: {}, style, x: 5, y: 20, l: 40 };
+  // Quelques valeurs de depart, pour que le bloc soit beau tout de suite.
+  const valeurs = { SEPARATEUR: { forme: 'Vague' }, GALERIE: { affichage: 'Grille' } }[type] ?? {};
+  if (type === 'BANNIERE') Object.assign(style, { animation: 'monte' });
+  if (type === 'CHIFFRES' || type === 'CARTES') Object.assign(style, { animation: 'fondu' });
+  return { id: nouvelId(), type, valeurs: { ...valeurs }, style, x: 5, y: 20, l: 40 };
 }
 
 /**
@@ -1148,7 +1152,29 @@ function champCase(bloc, c, erreur) {
       champ = Object.assign(document.createElement('textarea'), { rows: 5, value: valeur, maxLength: 4000 });
       break;
     case 'IMAGE':
-      return enveloppe(libelle, galerie(valeur, id => changerValeur(id)), erreur);
+      return enveloppe(libelle, galerie(valeur, id => changerValeur(valeur === id ? '' : id)), erreur);
+    case 'IMAGES': {
+      // Plusieurs photos : un appui ajoute la photo a la fin, un second l'enleve. Le numero montre l'ordre.
+      const choisies = valeur ? valeur.split(',') : [];
+      const zone = galerie(choisies, id => {
+        const liste = choisies.includes(id) ? choisies.filter(n => n !== id) : [...choisies, id];
+        changerValeur(liste.join(','));
+      });
+      zone.querySelectorAll('button[data-image]').forEach(b => {
+        const rang = choisies.indexOf(b.dataset.image);
+        if (rang >= 0) b.dataset.rang = String(rang + 1);
+      });
+      return enveloppe(libelle, zone, erreur);
+    }
+    case 'CHOIX': {
+      champ = selection([...(c.obligatoire ? [] : [['', '— par défaut —']]), ...c.choix.map(x => [x, x])], valeur);
+      champ.addEventListener('change', () => changerValeur(champ.value));
+      return enveloppe(libelle, champ, erreur);
+    }
+    case 'VIDEO':
+      champ = Object.assign(document.createElement('input'), { type: 'url', value: valeur,
+        placeholder: 'https://www.youtube.com/watch?v=…' });
+      break;
     case 'CASE': {
       return bascule(c.libelle, valeur === 'true', v => changerValeur(v ? 'true' : ''));
     }
@@ -1211,18 +1237,21 @@ function redessinerBloc(id) {
 
 /**
  * La galerie d'images du site, pour choisir (ou envoyer) une image.
- * @param {string} choisie le numero de l'image choisie
+ * @param {string|string[]} choisie le numero de l'image choisie (ou les numeros, pour une galerie)
  * @param {(id: string) => void} choisirImage appele avec le numero choisi
  * @returns {HTMLElement} la galerie
  */
 function galerie(choisie, choisirImage) {
   const zone = document.createElement('div');
   zone.className = 'galerie-editeur';
+  // « choisie » : un numero, ou une liste de numeros (galerie de photos).
+  const choisies = (Array.isArray(choisie) ? choisie : [choisie]).map(String);
   for (const image of etat.images) {
     const bouton = document.createElement('button');
     bouton.type = 'button';
     bouton.title = image.nom;
-    bouton.setAttribute('aria-pressed', String(String(image.id) === String(choisie)));
+    bouton.dataset.image = String(image.id);
+    bouton.setAttribute('aria-pressed', String(choisies.includes(String(image.id))));
     const img = Object.assign(document.createElement('img'), { src: `${D.adresse}/images/${image.id}`, alt: image.nom, loading: 'lazy' });
     bouton.append(img);
     bouton.addEventListener('click', () => choisirImage(String(image.id)));

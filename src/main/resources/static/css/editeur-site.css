@@ -280,3 +280,14 @@ body.glisse-en-cours, body.glisse-en-cours * { user-select: none; cursor: grabbi
 .editeur .section-site.hauteur-ecran { min-height: 760px; }
 /* Sur telephone, la palette doit pouvoir defiler au doigt : on y ajoute les blocs d'un appui. */
 @media (max-width: 980px) { .tuile { touch-action: pan-y; } }
+/* Galerie de photos : le rang de chaque photo choisie. */
+.galerie-editeur button { position: relative; }
+.galerie-editeur button[data-rang]::after {
+    content: attr(data-rang); position: absolute; top: 3px; left: 3px; min-width: 20px; height: 20px; border-radius: 10px;
+    background: var(--accent); color: var(--accent-encre); font: 700 12px/20px system-ui, sans-serif; text-align: center;
+}
+/* Video dans l'editeur : un rond « lecture » par-dessus l'image. */
+.lecture-editeur {
+    position: absolute; inset: 0; margin: auto; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(0, 0, 0, .6); color: #fff; font-size: 30px;
+}

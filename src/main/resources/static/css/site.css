@@ -345,3 +345,93 @@
     max-width: 1200px; margin: 0 auto; padding: 24px 20px 36px;
     color: var(--texte-second); font-size: 14px; border-top: 1px solid var(--bordure);
 }
+
+/* ======================================================== blocs de l'etape 9b */
+
+/* La banniere : le haut de page, titre geant, accroche, bouton ; une image a cote si choisie. */
+.banniere-site { display: grid; gap: 32px; align-items: center; padding: 24px 0; }
+.banniere-site.avec-image { grid-template-columns: 1.1fr 1fr; }
+.banniere-titre {
+    margin: 0 0 16px; font-size: clamp(36px, 6.5vw, 76px); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em;
+}
+.banniere-accroche { margin: 0 0 24px; font-size: clamp(18px, 2.2vw, 22px); color: inherit; opacity: .85; max-width: 56ch; }
+.align-centre .banniere-accroche { margin-left: auto; margin-right: auto; }
+.banniere-image {
+    width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: calc(var(--rayon-theme) * 1.5);
+    box-shadow: 0 30px 70px rgba(15, 23, 42, .25); transform: rotate(1.5deg);
+}
+@container site (max-width: 760px) {
+    .banniere-site.avec-image { grid-template-columns: 1fr; }
+    .banniere-image { transform: none; }
+}
+
+/* La galerie : grille, mosaique (photos de hauteurs differentes) ou carrousel qui defile. */
+.galerie-site { position: relative; }
+.galerie-photos img {
+    display: block; width: 100%; border-radius: var(--rayon-theme); cursor: zoom-in;
+    transition: transform .3s ease, box-shadow .3s ease;
+}
+.galerie-photos img:hover { transform: scale(1.02); box-shadow: 0 16px 40px rgba(15, 23, 42, .2); }
+.grille-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.grille-photos img { aspect-ratio: 1; object-fit: cover; }
+.mosaique { columns: 3 220px; column-gap: 14px; }
+.mosaique img { margin-bottom: 14px; break-inside: avoid; }
+.carrousel {
+    display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    padding-bottom: 4px; -webkit-overflow-scrolling: touch;
+}
+.carrousel::-webkit-scrollbar { display: none; }
+.carrousel img { flex: 0 0 min(78%, 560px); aspect-ratio: 16 / 10; object-fit: cover; scroll-snap-align: center; }
+.fleche-carrousel {
+    position: absolute; top: 50%; width: 46px; height: 46px; border: 0; border-radius: 50%; cursor: pointer;
+    background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--texte); font-size: 28px; line-height: 1;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, .2); backdrop-filter: blur(8px);
+}
+.fleche-carrousel.avant { left: 8px; }
+.fleche-carrousel.apres { right: 8px; }
+.photo-agrandie { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 94vh; cursor: zoom-out; }
+.photo-agrandie::backdrop { background: rgba(8, 8, 16, .85); }
+.photo-agrandie img { display: block; max-width: 94vw; max-height: 90vh; border-radius: 12px; }
+
+/* Les cartes a icone : une grille de --cartes colonnes. */
+.cartes-site { display: grid; grid-template-columns: repeat(var(--cartes, 3), minmax(0, 1fr)); gap: 20px; }
+@container site (max-width: 900px) { .cartes-site { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container site (max-width: 560px) { .cartes-site { grid-template-columns: 1fr; } }
+.carte-icone {
+    background: var(--surface); color: var(--texte); border: 1px solid var(--bordure); border-radius: var(--rayon-theme);
+    padding: 26px 22px; box-shadow: 0 10px 30px rgba(31, 27, 74, .07);
+    transition: transform .3s ease, box-shadow .3s ease;
+}
+.carte-icone:hover { transform: translateY(-6px); box-shadow: 0 22px 50px rgba(31, 27, 74, .14); }
+.icone-carte {
+    display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 14px; border-radius: 16px; font-size: 28px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--couleur) 18%, var(--surface)), color-mix(in srgb, var(--couleur2) 18%, var(--surface)));
+}
+.carte-icone h3 { margin: 0 0 6px; font-size: 21px; }
+.carte-icone p { margin: 0; color: var(--texte-second); }
+
+/* Les chiffres cles : grands nombres en degrade, libelles dessous. */
+.chiffres-site { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 24px; text-align: center; }
+.chiffre-site { display: grid; gap: 4px; }
+.chiffre-nombre {
+    font-family: var(--police-titre); font-size: clamp(40px, 6vw, 64px); font-weight: 800; line-height: 1;
+    background: linear-gradient(135deg, var(--couleur), var(--couleur2)); -webkit-background-clip: text; background-clip: text;
+    color: transparent; font-variant-numeric: tabular-nums;
+}
+.chiffre-site span { color: inherit; opacity: .75; font-weight: 600; }
+
+/* La video : 16/9, coins arrondis. */
+.video-site { margin: 0 0 18px; }
+.cadre-video { position: relative; aspect-ratio: 16 / 9; border-radius: var(--rayon-theme); overflow: hidden;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, .2); background: #000; }
+.cadre-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-site figcaption { margin-top: 8px; color: var(--texte-second); font-size: 15px; text-align: center; }
+
+/* Le plan : l'adresse, puis le bouton qui charge la carte (ou la carte elle-meme). */
+.plan-adresse { margin: 0 0 14px; font-weight: 600; }
+.cadre-plan { display: block; width: 100%; height: 360px; border: 0; border-radius: calc(var(--rayon-theme) * .7); }
+
+/* Le separateur : une forme pleine largeur, de la couleur du texte du bloc. */
+.separateur-site { margin: 0; line-height: 0; color: var(--texte-bloc, var(--couleur)); }
+.separateur-site svg { display: block; width: 100%; height: clamp(40px, 8vw, 110px); fill: currentColor; }
+.separateur-site.retourne svg { transform: scaleY(-1); }

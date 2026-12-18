@@ -36,7 +36,33 @@ public enum TypeBloc {
     LISTE("Liste", "Les fiches d'une app du Studio, affichées publiquement",
             new Case("app", "App du Studio à afficher", Sorte.APP, true),
             new Case("titre", "Titre", Sorte.LIGNE, false),
-            new Case("nombre", "Nombre de fiches affichées (1 à 50)", Sorte.NOMBRE, false));
+            new Case("nombre", "Nombre de fiches affichées (1 à 50)", Sorte.NOMBRE, false)),
+
+    // --- Etape 9b : des blocs pour un site moderne ---
+    BANNIERE("Bannière", "Le haut de page : un grand titre, une phrase d'accroche, un bouton (et une image à côté)",
+            new Case("titre", "Grand titre", Sorte.LIGNE, true),
+            new Case("accroche", "Phrase d'accroche", Sorte.ZONE, false),
+            new Case("bouton", "Texte du bouton", Sorte.LIGNE, false),
+            new Case("lien", "Le bouton mène vers (une page du site, ou https://…)", Sorte.LIEN, false),
+            new Case("image", "Image à côté du texte", Sorte.IMAGE, false)),
+    GALERIE("Galerie", "Plusieurs photos : en grille, en mosaïque ou en carrousel qui défile",
+            new Case("images", "Photos (touchez-les dans l'ordre voulu)", Sorte.IMAGES, true),
+            new Case("affichage", "Affichage", Sorte.CHOIX, false, List.of("Grille", "Mosaïque", "Carrousel")),
+            new Case("titre", "Titre", Sorte.LIGNE, false)),
+    CARTES("Cartes", "Des cartes avec une icône : vos disciplines, vos tarifs, vos valeurs…",
+            new Case("lignes", "Une ligne par carte : Icône | Titre | Texte (ex. 🥋 | Aiki-jutsu | Dès 6 ans)",
+                    Sorte.ZONE, true),
+            new Case("colonnes", "Cartes par ligne", Sorte.CHOIX, false, List.of("2", "3", "4"))),
+    CHIFFRES("Chiffres clés", "Des nombres qui défilent quand on arrive dessus : 120 élèves, 15 ans…",
+            new Case("lignes", "Une ligne par chiffre : Nombre | Libellé (ex. 120 | élèves)", Sorte.ZONE, true)),
+    VIDEO("Vidéo", "Une vidéo YouTube (démonstration, compétition…)",
+            new Case("adresse", "Adresse de la vidéo YouTube", Sorte.VIDEO, true),
+            new Case("legende", "Légende", Sorte.LIGNE, false)),
+    PLAN("Plan", "Un plan pour venir à la salle (il s'affiche quand le visiteur le demande)",
+            new Case("adresse", "Adresse de la salle", Sorte.ZONE, true)),
+    SEPARATEUR("Séparateur", "Une forme entre deux sections : vague, pointes, courbe (sa couleur : onglet Style)",
+            new Case("forme", "Forme", Sorte.CHOIX, true, List.of("Vague", "Vagues douces", "Pointes", "Courbe", "Ligne")),
+            new Case("retourne", "À l'envers (pointe vers le haut)", Sorte.CASE, false));
 
     /**
      * La sorte d'une case de l'editeur : elle choisit le champ de saisie
@@ -60,7 +86,13 @@ public enum TypeBloc {
         /** Le choix d'une app du Studio. */
         APP,
         /** Un nombre entier. */
-        NOMBRE
+        NOMBRE,
+        /** Plusieurs images du site, dans l'ordre (« 12,15,18 »). */
+        IMAGES,
+        /** Une valeur parmi une liste (les « choix » de la case). */
+        CHOIX,
+        /** L'adresse d'une video YouTube (on n'en garde que le numero). */
+        VIDEO
     }
 
     /**
@@ -70,8 +102,21 @@ public enum TypeBloc {
      * @param libelle     le texte affiche a cote de la case
      * @param sorte       sa sorte (champ de saisie et regle)
      * @param obligatoire true si le bloc ne s'affiche pas sans elle
+     * @param choix       CHOIX : les valeurs permises ; vide pour les autres sortes
      */
-    public record Case(String nom, String libelle, Sorte sorte, boolean obligatoire) {
+    public record Case(String nom, String libelle, Sorte sorte, boolean obligatoire, List<String> choix) {
+
+        /**
+         * Une case sans liste de choix (toutes les sortes sauf CHOIX).
+         *
+         * @param nom         son nom dans le JSON du bloc
+         * @param libelle     le texte affiche a cote de la case
+         * @param sorte       sa sorte
+         * @param obligatoire true si le bloc ne s'affiche pas sans elle
+         */
+        public Case(String nom, String libelle, Sorte sorte, boolean obligatoire) {
+            this(nom, libelle, sorte, obligatoire, List.of());
+        }
     }
 
     private final String libelle;
